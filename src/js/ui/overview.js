@@ -1,4 +1,4 @@
-/* Proje özeti: üstte kullanıcının sıraladığı linkler ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
 (function (WN) {
   'use strict';
 
@@ -16,13 +16,14 @@
 
     $host.addClass('overview').append(
       linkCard(ws, project),
+      project.folder !== '' && WN.environments.card(context),
       WN.source.card(context),
       el('div.overview-grid', {}, el('div.overview-column', {},
         card({
           title: 'İşler',
           action: iconButton('Yeni iş', 'plus', () => WN.shell.newTask()),
           rows: tasks.map((task) => ({
-            icon: 'task', title: task.title, when: task.due && WN.formatDue(task.due),
+            dot: WN.tasks.statusOf(task.status)[2], title: task.title, when: task.due && WN.formatDue(task.due), late: WN.tasks.isLate(task),
             detail: [WN.tasks.statusOf(task.status)[1], task.status === 'waiting' && task.waiting_for].filter(Boolean).join(' · '),
             click: () => go('tasks', { taskId: task.id }),
           })),
@@ -105,7 +106,7 @@
     function draw() {
       const links = ws.repo.links(project.id);
       const found = foundAddresses(ws, project, links);
-      $card.empty().append(
+      $card.toggleClass('slim', !links.length).empty().append(
         el('header.card-head', {},
           el('h2', { text: 'Linkler' }),
           links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
@@ -117,7 +118,7 @@
         links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
           ws.repo.orderLinks(ids);
           ws.save();
-        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: test ortamı, kod deposu, iş takibi. Proje açılınca burada, istediğiniz sırada dururlar.' }));
+        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: kod deposu, iş takibi, belgeler. Proje açılınca burada, istediğiniz sırada dururlar.' }));
     }
 
     function item(link) {

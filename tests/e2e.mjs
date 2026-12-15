@@ -233,6 +233,23 @@ try {
     assert.equal(await count(), '1');
   });
 
+  await test('nottaki adresler metnin altında link olur; aynı adres bir kez görünür', async () => {
+    const links = () => js("[...document.querySelectorAll('.note-link')].map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])");
+    const body = await js("document.querySelector('.note-body').value");
+    assert.deepEqual(await links(), []);
+    await js("T.set(document.querySelector('.note-body'), 'Panel: https://panel.ornek.com/giris ve yine https://panel.ornek.com/giris\\njavascript:alert(1)')");
+    assert.deepEqual(await links(), [['Panel', 'https://panel.ornek.com/giris', '_blank', 'noopener noreferrer']]);
+    await js(`T.set(document.querySelector('.note-body'), ${str(body)})`);
+    assert.equal(await js("document.querySelector('.note-links').hidden"), true);
+  });
+
+  await test('sekme değişince klavye odağı sekmede kalır, tarayıcı sekmesi sayfanın adını taşır', async () => {
+    await js("document.getElementById('tab-tasks').focus(); document.getElementById('tab-tasks').click()");
+    await until("T.text('[role=tab][aria-selected=true]') === 'İşler'");
+    assert.deepEqual(await js('[document.activeElement.id, document.title]'), ['tab-tasks', 'Alfa Portal · WorkNote']);
+    await openTab('Notlar');
+  });
+
   console.log('Şifreler');
   await test('şifre kaydeder; dosyada düz metin yoktur', async () => {
     await openProject('Alfa Portal');
@@ -646,6 +663,7 @@ try {
       old.run('DROP TABLE links');
       old.run('DROP TABLE tasks');
       old.run('DROP TABLE journal');
+      for (const table of ['environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
       old.run('PRAGMA user_version = 1');
       const db = await WN.Database.open(old.export());
       const repo = new WN.Repository(db);
@@ -655,7 +673,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [5, 'Eski not', true, false, 0]);
+    })()`), [6, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -666,6 +684,7 @@ try {
       old.run("ALTER TABLE projects ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'waiting', 'done'))");
       old.run('DROP TABLE tasks');
       old.run('DROP TABLE journal');
+      for (const table of ['environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
       old.run('PRAGMA user_version = 2');
       for (const status of ['active', 'waiting', 'done']) {
         const id = repo.addProject(status, status);
@@ -968,6 +987,104 @@ try {
     })()`), [true, false, 1, 0]);
   });
 
+  console.log('Ortamlar ve yayınlar');
+  const environmentButton = (name, label) => `[...document.querySelectorAll('.environment')].find((n) => n.querySelector('h3').textContent === ${str(name)}).querySelector(${str(label === 'Yayın ekle' ? 'footer button' : 'header button')})`;
+  const environments = () => js("[...document.querySelectorAll('.environment')].map((n) => [n.querySelector('h3').textContent, n.querySelector('.version')?.textContent ?? ''])");
+  const addRelease = async (environment, version, offset, detail = '') => {
+    await js(`${environmentButton(environment, 'Yayın ekle')}.click(); T.fill('Sürüm', ${str(version)}); T.field('Gün').value = ${str(await day(offset))}; T.fill('Neler değişti?', ${str(detail)}); T.click('Kaydet')`);
+    await dialogClosed();
+  };
+
+  await test('ortam eklenir: adres, sunucu ve şifre kaydı kartta durur; ad tekrarı ve geçersiz adres reddedilir', async () => {
+    await openProject('Alfa Portal', 'Özet');
+    await js("T.click('Ortam ekle'); T.fill('Ad', 'Canlı'); T.fill('Adres', 'olmaz adres'); T.click('Kaydet')");
+    await until("/Geçerli bir web adresi/.test(T.scope().querySelector('.form-error')?.textContent)");
+    await js("T.fill('Adres', 'portal.ornek.test/giris'); T.fill('Sunucu', 'APP01 <b>x</b>'); T.click('Kaydet')");
+    await dialogClosed();
+    await js("T.click('Ortam ekle'); T.fill('Ad', 'CANLI'); T.click('Kaydet')");
+    await until("/aynı adda/.test(T.scope().querySelector('.form-error')?.textContent)");
+    await js("T.fill('Ad', 'Test'); T.field('Sıra').value = '0'; [...T.scope().querySelectorAll('.pick-list label')].find((n) => /Portal yönetimi/.test(n.textContent)).querySelector('input').click(); T.click('Kaydet')");
+    await dialogClosed();
+    assert.deepEqual(await environments(), [['Test', ''], ['Canlı', '']]);
+    assert.deepEqual(await js("[document.querySelector('.environment a').href, document.querySelector('.environment-server').textContent, document.querySelectorAll('.environments b').length]"), ['https://portal.ornek.test/giris', 'APP01 <b>x</b>', 0]);
+    await js("T.click('Sunucuyu kopyala')");
+    await until("window.copied === 'APP01 <b>x</b>'");
+    await js("[...document.querySelectorAll('.environment-secrets button')].find((n) => n.textContent === 'Portal yönetimi').click()");
+    await until("T.text('[role=tab][aria-selected=true]') === 'Şifreler' && /Portal yönetimi/.test(T.text('.secret.highlight'))");
+  });
+
+  await test('yayın eklenince ortamın sürümü değişir; ileri tarih reddedilir; geçmiş düzenlenir ve silinir', async () => {
+    await openProject('Alfa Portal', 'Özet');
+    await js(`${environmentButton('Canlı', 'Yayın ekle')}.click(); T.fill('Sürüm', '9.9'); T.field('Gün').value = ${str(await day(1))}; T.click('Kaydet')`);
+    await until("/İleri tarihli/.test(T.scope().querySelector('.form-error')?.textContent)");
+    await js("T.click('Vazgeç')");
+    await dialogClosed();
+    await addRelease('Canlı', '2.4.1', -1, 'Yetki hatası düzeltildi\nŞema güncellendi');
+    await addRelease('Canlı', '2.3', -30);
+    await addRelease('Test', '2.5', 0);
+    assert.deepEqual(await environments(), [['Test', '2.5'], ['Canlı', '2.4.1']], 'sonradan girilen eski yayın, yayındaki sürümü değiştirmez');
+    await js("T.click('Yayın geçmişi (3)'); T.click('2.3'); T.fill('Sürüm', '2.3.0'); T.click('Kaydet')");
+    await until("document.querySelectorAll('dialog').length === 1 && T.saved()");
+    assert.deepEqual(await js("[...document.querySelectorAll('.releases tbody tr')].map((n) => [n.children[1].textContent, n.children[2].textContent])"), [['Test', '2.5'], ['Canlı', '2.4.1'], ['Canlı', '2.3.0']]);
+    await js("T.click('2.3.0'); T.click('Yayını sil')");
+    await until("document.querySelectorAll('dialog').length === 3");
+    await js("T.click('Yayını sil')");
+    await until("document.querySelectorAll('dialog').length === 1 && T.saved() && document.querySelectorAll('.releases tbody tr').length === 2");
+    await js("T.click('Kapat')");
+    await dialogClosed();
+    await shot('15-ortamlar');
+  });
+
+  await test('yayın günlükte, raporda ve aramada görünür', async () => {
+    await openJournal();
+    assert.deepEqual((await journal()).filter(([kind]) => kind === 'release'), [['release', '2.5 yayınlandı (Test)']]);
+    assert.equal(await js("[...document.querySelectorAll('.journal-project')].find((n) => n.querySelector('[data-kind=release]')).querySelector('li').dataset.kind"), 'release', 'yayın, projenin o günkü ilk satırı olmalı');
+    const standup = await reportText('Dün / bugün');
+    assert.match(standup, /^Dün \([^)]+\)\nAlfa Portal:\n- 2\.4\.1 yayınlandı \(Canlı\): Yetki hatası düzeltildi\n {2}Şema güncellendi/);
+    await js("T.click('Kapat')");
+    await dialogClosed();
+    assert.match(await search('sema guncellendi'), /Yayınlar.*2\.4\.1 · Canlı.*Alfa Portal/);
+    await js("document.querySelector('.search-panel .result').click()");
+    await until("/2\\.4\\.1 yayınlandı/.test(T.text('.journal-item.highlight'))");
+    assert.match(await search('app01'), /Ortamlar.*Canlı.*Alfa Portal/);
+    await js("[...document.querySelectorAll('.search-panel .result')].find((n) => /^Canlı/.test(n.textContent)).click()");
+    await until("T.text('.environment.highlight h3') === 'Canlı'");
+    await js("T.set(document.getElementById('global-search'), '')");
+  });
+
+  await test('ortam silinince yayın geçmişi ve şifre kaydı kalır', async () => {
+    await openProject('Alfa Portal', 'Özet');
+    await js(`${environmentButton('Canlı', 'Düzenle')}.click(); T.click('Ortamı sil')`);
+    await until("document.querySelectorAll('dialog').length === 2");
+    await js("T.click('Ortamı sil')");
+    await dialogClosed();
+    assert.deepEqual(await environments(), [['Test', '2.5']]);
+    await js("T.click('Yayın geçmişi (2)'); T.click('2.4.1')");
+    assert.equal(await js("T.field('Ortam').selectedOptions[0].text"), 'Canlı (silinmiş ortam)');
+    await js("T.click('Vazgeç')");
+    await until("document.querySelectorAll('dialog').length === 1");
+    await js("T.click('Kapat')");
+    await dialogClosed();
+    const { db } = await readDatabase();
+    assert.deepEqual(Object.values(db.prepare("SELECT environment_id, environment_name FROM releases WHERE version = '2.4.1'").get()), [null, 'Canlı']);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM secrets WHERE title = 'Portal yönetimi'").get().n, 1);
+  });
+
+  await test('yalnızca ortamı olan proje boş sayılmaz; şifre kaydı silinince ortamdaki bağı da kalkar', async () => {
+    assert.deepEqual(await js(`(async () => {
+      const db = await WN.Database.open(null);
+      const repo = new WN.Repository(db);
+      const id = repo.addProject('A', 'A');
+      repo.saveSecret({ id: 's', projectId: id, title: 'Kayıt', kind: 'web', url: '', iv: new Uint8Array(1), payload: new Uint8Array(1) });
+      repo.saveEnvironment({ project_id: id, name: 'Test', url: '', server: '', secrets: ['s'] });
+      const before = repo.environments(id)[0].secrets.length;
+      repo.deleteSecret('s');
+      const result = [before, repo.environments(id)[0].secrets.length, repo.isEmpty(id)];
+      repo.deleteProject(id);
+      return [...result, db.value('SELECT COUNT(*) FROM environments'), db.all('PRAGMA foreign_key_check').length];
+    })()`), [1, 0, false, 0, 0]);
+  });
+
   console.log('Logo');
   const chooseLogo = (file) => js(`(async () => {
     const data = new DataTransfer();
@@ -1057,6 +1174,30 @@ try {
     await page.call('Emulation.clearDeviceMetricsOverride');
   });
 
+  await test('dar pencerede not ve dosya listesi içerikle yer değiştirir, kaydedilmemiş nottan dönerken sorar', async () => {
+    await page.call('Emulation.setDeviceMetricsOverride', { width: 480, height: 800, deviceScaleFactor: 1, mobile: false });
+    const shown = (...selectors) => js(`${str(selectors)}.map((selector) => T.visible(document.querySelector(selector)))`);
+    await openTab('Notlar');
+    assert.deepEqual(await shown('.note-list', '.note-editor'), [true, false]);
+    await js("document.querySelector('.note-item').click()");
+    assert.deepEqual(await shown('.note-list', '.note-editor'), [false, true]);
+    const body = await js("document.querySelector('.note-body').value");
+    await js("T.set(document.querySelector('.note-body'), 'yarım'); T.click('Not listesine dön')");
+    await until("!!T.button('Kaydet ve geç')");
+    await js("T.click('Vazgeç')");
+    assert.deepEqual(await shown('.note-list', '.note-editor'), [false, true]);
+    await js(`T.set(document.querySelector('.note-body'), ${str(body)}); T.click('Not listesine dön')`);
+    assert.deepEqual(await shown('.note-list', '.note-editor'), [true, false]);
+    await openTab('Dosyalar');
+    await until("!!document.querySelector('[data-path=\"okuma.txt\"]')");
+    await js("document.querySelector('[data-path=\"okuma.txt\"]').click()");
+    await until("T.visible(document.querySelector('.file-preview'))");
+    assert.deepEqual(await shown('.file-browser'), [false]);
+    await js("T.click('Dosya listesine dön')");
+    assert.deepEqual(await shown('.file-browser', '.file-preview'), [true, false]);
+    await page.call('Emulation.clearDeviceMetricsOverride');
+  });
+
   await test('dar pencerede menü düğmeyle açılır, proje seçilince ve pencere genişleyince kapanır', async () => {
     const menu = () => js("(() => { const side = document.querySelector('.side'); return [side.matches(':popover-open'), T.visible(side), document.querySelector('.main').inert]; })()");
     const resize = (width) => page.call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -1134,7 +1275,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '5|sig|ş|reddedildi');
+    })()`), '6|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

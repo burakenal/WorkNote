@@ -99,7 +99,7 @@
         el(`small.task-day${late ? '.late' : ''}`, {
           text: day || '', title: done ? `Bitti: ${WN.formatDate(task.done_at)}` : task.due ? `Son tarih: ${WN.formatLongDay(WN.fromDayKey(task.due))}` : null,
         }),
-        select(STATUSES, task.status).attr({ 'aria-label': `${task.title}: durum`, 'data-control': 'status' })
+        select(STATUSES, task.status).attr({ 'aria-label': `${task.title}: durum`, 'data-control': 'status', 'data-status': task.status })
           .on('change', (event) => setStatus(task, event.target.value)));
     }
 

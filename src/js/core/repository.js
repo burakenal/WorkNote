@@ -24,6 +24,9 @@
   /** Önce tarihi yakın olan, aynı günde öncelikli olan; tarihsizler sonda. */
   const TASK_ORDER = 't.due IS NULL, t.due, t.priority DESC, t.created_at';
 
+  /** Yayınlar, ortamın güncel adıyla; ortam silinmişse silindiği andaki adıyla (environment). */
+  const RELEASES = 'SELECT r.*, COALESCE(e.name, r.environment_name) AS environment FROM releases r LEFT JOIN environments e ON e.id = r.environment_id';
+
   class Repository {
     constructor(db) { this.db = db; }
 
@@ -84,19 +87,20 @@
 
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
-    /** Projedeki not, şifre kaydı, link, iş ve günlük kaydı sayısı. */
+    /** Projedeki not, şifre kaydı, link, iş, günlük kaydı, ortam ve yayın sayısı. */
     counts(projectId) {
       return this.db.get(
         `SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets,
            (SELECT COUNT(*) FROM links WHERE project_id = ?1) AS links, (SELECT COUNT(*) FROM tasks WHERE project_id = ?1) AS tasks,
            (SELECT COUNT(*) FROM tasks WHERE project_id = ?1 AND status <> 'done') AS openTasks,
-           (SELECT COUNT(*) FROM journal WHERE project_id = ?1) AS entries`,
+           (SELECT COUNT(*) FROM journal WHERE project_id = ?1) AS entries, (SELECT COUNT(*) FROM environments WHERE project_id = ?1) AS environments,
+           (SELECT COUNT(*) FROM releases WHERE project_id = ?1) AS releases`,
         [projectId]);
     }
 
     isEmpty(projectId) {
-      const { notes, secrets, links, tasks, entries } = this.counts(projectId);
-      return notes + secrets + links + tasks + entries === 0;
+      const { notes, secrets, links, tasks, entries, environments, releases } = this.counts(projectId);
+      return notes + secrets + links + tasks + entries + environments + releases === 0;
     }
 
     /** Diskteki klasörlerle kayıtları eşler; yeni klasörlere kayıt açar, eksik olanları bildirir. Hiçbir şeyi silmez. */
@@ -141,6 +145,59 @@
     }
 
     deleteLink(id) { this.db.run('DELETE FROM links WHERE id = ?', [id]); }
+
+    // ---- Ortamlar ve yayınlar
+    /** Projenin ortamları sırasıyla; secrets: bağlı şifre kayıtlarının kimliği, başlığı ve türü. */
+    environments(projectId) {
+      const secrets = Map.groupBy(this.db.all(
+        `SELECT l.environment_id, s.id, s.title, s.kind FROM environment_secrets l JOIN secrets s ON s.id = l.secret_id
+         WHERE s.project_id = ? ORDER BY s.title`, [projectId]), (row) => row.environment_id);
+      return this.db.all('SELECT * FROM environments WHERE project_id = ? ORDER BY position, created_at', [projectId])
+        .map((row) => ({ ...row, secrets: secrets.get(row.id) ?? [] }));
+    }
+
+    /** secrets: bağlanacak şifre kayıtlarının kimlikleri. position: 0'dan başlayan sıra; verilmezse sona eklenir. */
+    saveEnvironment({ id, project_id: projectId, name, url, server, secrets, position }) {
+      const key = id ?? newId();
+      this.db.transaction(() => {
+        this.db.run(
+          `INSERT INTO environments (id, project_id, name, url, server, position, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6)
+           ON CONFLICT (id) DO UPDATE SET name = excluded.name, url = excluded.url, server = excluded.server, updated_at = excluded.updated_at`,
+          [key, projectId, name, url, server, now()]);
+        this.db.run('DELETE FROM environment_secrets WHERE environment_id = ?', [key]);
+        for (const secret of secrets) this.db.run('INSERT INTO environment_secrets (environment_id, secret_id) VALUES (?, ?)', [key, secret]);
+        const order = this.environments(projectId).map((row) => row.id).filter((other) => other !== key);
+        order.splice(position ?? order.length, 0, key);
+        order.forEach((other, index) => this.db.run('UPDATE environments SET position = ? WHERE id = ?', [index, other]));
+      });
+      return key;
+    }
+
+    /** Yayın geçmişi kalır; ortamın adı yayınlara yazılır. */
+    deleteEnvironment(id) {
+      this.db.transaction(() => {
+        this.db.run('UPDATE releases SET environment_name = (SELECT name FROM environments WHERE id = ?1) WHERE environment_id = ?1', [id]);
+        this.db.run('DELETE FROM environments WHERE id = ?', [id]);
+      });
+    }
+
+    /** Projenin yayınları, yeniden eskiye. */
+    releases(projectId) {
+      return this.db.all(`${RELEASES} WHERE r.project_id = ? ORDER BY r.day DESC, r.created_at DESC`, [projectId]);
+    }
+
+    saveRelease({ id, project_id: projectId, environment_id: environmentId, environment_name: environmentName = '', version, day, detail }) {
+      const key = id ?? newId();
+      this.db.run(
+        `INSERT INTO releases (id, project_id, environment_id, environment_name, version, day, detail, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+         ON CONFLICT (id) DO UPDATE SET environment_id = excluded.environment_id, environment_name = excluded.environment_name,
+           version = excluded.version, day = excluded.day, detail = excluded.detail, updated_at = excluded.updated_at`,
+        [key, projectId, environmentId, environmentId ? '' : environmentName, version, day, detail, now()]);
+      return key;
+    }
+
+    deleteRelease(id) { this.db.run('DELETE FROM releases WHERE id = ?', [id]); }
 
     // ---- Notlar
     notes(projectId) {
@@ -196,10 +253,11 @@
     deleteTask(id) { this.db.run('DELETE FROM tasks WHERE id = ?', [id]); }
 
     // ---- Günlük
-    /** from ile until (hariç) arasındaki günlerde biten işler, elle eklenen kayıtlar, eklenen ya da değişen notlar. */
+    /** from ile until (hariç) arasındaki günlerde yapılan yayınlar, biten işler, elle eklenen kayıtlar, eklenen ya da değişen notlar. */
     journal(from, until) {
       const range = [WN.fromDayKey(from).toISOString(), WN.fromDayKey(until).toISOString()];
       return {
+        releases: this.db.all(`${RELEASES} WHERE r.day >= ? AND r.day < ?`, [from, until]),
         tasks: this.db.all("SELECT id, project_id, title, done_at FROM tasks WHERE status = 'done' AND done_at >= ? AND done_at < ?", range),
         entries: this.db.all('SELECT * FROM journal WHERE day >= ? AND day < ?', [from, until]),
         notes: this.db.all(
@@ -273,7 +331,7 @@
         [createdSince]).map((row) => row.created_at);
       const notes = totals('notes');
       const secrets = totals('secrets');
-      const entries = totals('journal');
+      const others = ['journal', 'environments', 'releases'].map(totals);
       const tasks = new Map(this.db.all(
         "SELECT project_id, SUM(status <> 'done') AS open, MAX(updated_at) AS last FROM tasks GROUP BY project_id")
         .map((row) => [row.project_id, row]));
@@ -287,7 +345,7 @@
             notes: note?.count ?? 0,
             secrets: secret?.count ?? 0,
             tasks: task?.open ?? 0,
-            last: [note?.last, secret?.last, task?.last, entries.get(project.id)?.last].filter(Boolean).sort().at(-1) ?? null,
+            last: [note?.last, secret?.last, task?.last, ...others.map((rows) => rows.get(project.id)?.last)].filter(Boolean).sort().at(-1) ?? null,
           };
         }),
         recentNotes: this.db.all(
@@ -303,7 +361,7 @@
     // ---- Arama (şifreli alanlar aranmaz)
     search(query, limit = 20) {
       const words = WN.terms(query);
-      if (!words.length) return { projects: [], tasks: [], links: [], notes: [], entries: [], secrets: [] };
+      if (!words.length) return { projects: [], tasks: [], links: [], environments: [], notes: [], entries: [], releases: [], secrets: [] };
       const select = (sql, expression, order) => {
         const { where, params } = matchAll(expression, words);
         return this.db.all(`${sql} WHERE ${where} ORDER BY ${order} LIMIT ${limit}`, params);
@@ -321,12 +379,18 @@
         links: select(
           'SELECT l.id, l.title, l.url, p.name AS project FROM links l JOIN projects p ON p.id = l.project_id',
           "l.title || ' ' || l.url", 'p.name, l.position'),
+        environments: select(
+          'SELECT e.id, e.project_id, e.name, e.url, e.server, p.name AS project FROM environments e JOIN projects p ON p.id = e.project_id',
+          "e.name || ' ' || e.url || ' ' || e.server", 'p.name, e.position'),
         notes: select(
           'SELECT n.id, n.project_id, n.title, n.body, p.name AS project FROM notes n JOIN projects p ON p.id = n.project_id',
           "n.title || ' ' || n.body", 'n.updated_at DESC'),
         entries: select(
           'SELECT j.id, j.day, j.text, p.name AS project FROM journal j JOIN projects p ON p.id = j.project_id',
           'j.text', 'j.day DESC, j.created_at DESC'),
+        releases: select(
+          `SELECT r.*, p.name AS project FROM (${RELEASES}) r JOIN projects p ON p.id = r.project_id`,
+          "r.version || ' ' || r.detail", 'r.day DESC, r.created_at DESC'),
         secrets: select(
           'SELECT s.id, s.project_id, s.title, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
           "s.title || ' ' || s.url", 's.title'),

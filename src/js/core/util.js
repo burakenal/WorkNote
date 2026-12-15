@@ -62,13 +62,18 @@ window.WN = window.WN || {};
     return day;
   }
 
-  /** Listelerde kısa tarih: "Bugün 13:22", "Dün", "3 gün önce", "12 Kas", "12 Kas 2025". */
+  /** Kısa gün: "Bugün", "Dün", "3 gün önce", "12 Kas", "12 Kas 2025". */
+  function formatPastDay(date, now = new Date()) {
+    const days = daysBetween(now, date);
+    if (days > 0 || days < -6) return (date.getFullYear() === now.getFullYear() ? shortDay : shortDayYear).format(date);
+    return capital(relativeDay.format(days, 'day'));
+  }
+
+  /** Listelerde kısa tarih: formatPastDay gibi, bugünse saatiyle ("Bugün 13:22"). */
   function formatRelative(value, now = new Date()) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    const days = daysBetween(now, date);
-    if (days > 0 || days < -6) return (date.getFullYear() === now.getFullYear() ? shortDay : shortDayYear).format(date);
-    return `${capital(relativeDay.format(days, 'day'))}${days === 0 ? ` ${time.format(date)}` : ''}`;
+    return `${formatPastDay(date, now)}${daysBetween(now, date) === 0 ? ` ${time.format(date)}` : ''}`;
   }
 
   /** Yerel gün: "2026-12-15". Son tarihler böyle saklanır; ISO zamanı saat dilimi yüzünden günü kaydırırdı. */
@@ -122,7 +127,8 @@ window.WN = window.WN || {};
   function safeUrl(value) {
     try {
       const url = new URL(value);
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+      // Chromium, sunucu adındaki boşluğu hata saymaz, %20'ye çevirir: "olmaz adres" adres değildir.
+      return ['http:', 'https:'].includes(url.protocol) && !url.host.includes('%') ? url.href : null;
     } catch {
       return null;
     }
@@ -165,6 +171,6 @@ window.WN = window.WN || {};
 
   Object.assign(WN, {
     UserError, ConflictError, WrongPasswordError,
-    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatDayRange, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
+    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatDayRange, formatPastDay, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
   });
 })(window.WN);

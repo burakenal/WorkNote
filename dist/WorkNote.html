@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-OTqf10a9YkmTsaArsZyxNLWvnfpp6SRkq64r4n31Jxc=' 'wasm-unsafe-eval'; style-src 'sha256-T9mTMFqoloTUzRYxWR8FRRtZG03UPRFxGEtrlwDYclU='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-JNFCeMCsazOtWoqQYg5L83YL7irm0g0Rb1N1qFePX0U=' 'wasm-unsafe-eval'; style-src 'sha256-I9gFgkAfKpgq5mnJATPMZxjXcATzCm7TyRv9EOINOCo='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -67,8 +67,8 @@
   --muted: light-dark(#6b676b, #9498a0);
   --icon: light-dark(#918c91, #84868a);        /* yanında yazı olan simgeler */
   --icon-button: light-dark(#7f7a7f, #9498a0); /* tek başına düğme olan simgeler */
-  --tile: light-dark(#f6f6f8, #454548);
-  --tile-icon: light-dark(#918c91, #d0d1d5);
+  --tile: light-dark(#f6f6f8, #27292c);
+  --tile-icon: light-dark(#918c91, #9498a0);
   --ok: light-dark(#24733f, #10b981);
 
   /* Grafik ve durum işaretleri: renk körlüğünde de ayrıldığı denetlenmiş değerler. Gri seri bilinçlidir. */
@@ -141,6 +141,8 @@ a, .link { color: var(--text); text-decoration: underline; text-decoration-color
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .form-error, .notice { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font-size: 14px; background: var(--brand-soft); color: var(--brand-ink); border-radius: var(--radius); }
 .form-error:empty { display: none; }
+.notice.quiet { align-items: flex-start; gap: 8px; padding: 0 2px; font-size: 13.5px; color: var(--muted); background: none; }
+.notice.quiet .icon { width: 16px; height: 16px; margin-top: 2px; color: var(--icon); }
 
 /* Simge karosu */
 .tile { --size: 36px; flex: none; display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: calc(var(--size) * .28); background: var(--tile); color: var(--tile-icon); }
@@ -220,6 +222,13 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .card-empty.calm { display: flex; align-items: center; gap: 8px; }
 .card-empty.calm .icon { color: var(--ok); }
 .card-foot { padding: 8px 16px; border-top: 1px solid var(--line); }
+/* Henüz kaydı olmayan kart tek satırdır: ad, ne işe yaradığı, ekleme düğmesi. Boş proje üst üste boş kartlarla dolmaz. */
+.card.slim { flex-flow: row wrap; align-items: center; gap: 4px 16px; padding: 10px 10px 10px 16px; }
+.slim > .card-head { display: contents; }
+.slim > .card-head > h2 { min-width: 86px; } /* alt alta duran satırlarda açıklamalar hizalanır */
+.slim .spacer { display: none; }
+.slim > .card-empty { order: 1; flex: 1 1 320px; max-width: none; padding: 0; font-size: 14px; }
+.slim > .card-head > :is(.btn, .actions) { order: 2; }
 
 .table { --bs-table-bg: transparent; --bs-table-color: var(--text); --bs-table-hover-color: var(--text); --bs-table-hover-bg: var(--surface-2); --bs-table-border-color: var(--line); margin: 0; }
 .table > :not(caption) > * > * { padding: 6px 10px; border-bottom: 0; border-top: 1px solid var(--line); vertical-align: middle; }
@@ -364,8 +373,8 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 :is(.split-bar, .split-legend) .live { background: rgb(255 255 255 / 54%); }
 :is(.split-bar, .split-legend) .waiting { background: repeating-linear-gradient(135deg, #fff 0 1.5px, rgb(255 255 255 / 20%) 1.5px 4px); }
 .split-bar:empty, :is(.split-bar, .split-legend) .done { background: rgb(255 255 255 / 34%); }
-.split-legend, .legend { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px; }
-.legend { color: var(--muted); }
+.split-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, max-content)); gap: 2px 18px; font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 14px; color: var(--muted); }
 .split-legend li, .legend li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .split-legend strong { font-weight: var(--weight-title); font-variant-numeric: tabular-nums; }
 .swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
@@ -380,7 +389,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .columns { position: absolute; inset: 0; display: flex; }
 .column { flex: 1; display: flex; align-items: flex-end; justify-content: center; border-radius: 10px 10px 0 0; }
 .column.active { background: var(--selected); }
-.stack { display: flex; flex-direction: column-reverse; gap: 2px; width: min(30px, 62%); border-radius: 6px 6px 0 0; overflow: hidden; }
+.stack { display: flex; flex-direction: column-reverse; gap: 2px; width: min(22px, 54%); border-radius: 6px 6px 0 0; overflow: hidden; }
 .weeks { display: flex; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .weeks span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
 .tip { position: absolute; z-index: 5; bottom: calc(100% - 40px); display: grid; gap: 3px; padding: 7px 11px; white-space: nowrap; pointer-events: none; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px var(--line); transform: translateX(-50%); }
@@ -399,7 +408,6 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .projects tbody tr { cursor: pointer; }
 .projects th:first-child { width: 42%; }
 .projects .name > div { display: flex; align-items: center; gap: 10px; min-width: 210px; }
-.projects .name > div > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
 .projects .name > div > .icon { color: var(--icon-button); }
 .projects .name .link { padding: 0; font-weight: var(--weight-label); }
 :is(.projects, .crumbs, .alert-links) .link:not(:hover) { text-decoration-color: transparent; }
@@ -416,8 +424,9 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .alerts li { display: flex; gap: 12px; }
 .alerts li > div { min-width: 0; }
 .alerts strong { display: block; line-height: 1.4; }
-.alert-links { display: grid; justify-items: start; margin-top: 2px; }
-.alert-links .link { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; }
+.alert-links { display: grid; justify-items: start; gap: 2px; margin-top: 2px; }
+.alert-links .link { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 1.4; }
+.alert-links .link small { display: block; line-height: 1.35; }
 .alert-links .icon { width: 14px; height: 14px; margin: 4px 0 0 -3px; color: var(--accent); }
 .records { padding: 0 6px 8px; }
 .records button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 5px 10px; text-align: left; background: none; border: 0; border-radius: 10px; }
@@ -425,6 +434,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .records .tile { grid-row: 1 / 3; --size: 34px; }
 .records strong { grid-column: 2 / -1; line-height: 1.4; }
 .records :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.records .late { color: var(--brand-ink); }
 .info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; padding: 2px 16px 14px; font-size: 14px; }
 .info dt { font-weight: 400; color: var(--muted); }
 .info dd { text-align: right; overflow-wrap: anywhere; }
@@ -475,8 +485,9 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .task-group + .task-group { border-top: 1px solid var(--line); }
 .task-group > h2 { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 18px 2px; font-size: 14.5px; }
 .task-group > h2 small { font-weight: 400; font-variant-numeric: tabular-nums; }
+.task-group[data-group="late"] > h2 { color: var(--brand-ink); }
 .task-group > .link { margin: 2px 18px 6px; font-size: 14px; }
-.task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 132px; align-items: center; gap: 2px 12px; min-height: 44px; margin: 0 6px; padding: 5px 8px 5px 12px; border-radius: 10px; }
+.task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 116px; align-items: center; gap: 2px 14px; min-height: 44px; margin: 0 6px; padding: 5px 8px 5px 12px; border-radius: 10px; }
 .task:hover { background: var(--surface-2); }
 .task.highlight { background: var(--selected); }
 .task-text { min-width: 0; line-height: 1.4; }
@@ -496,11 +507,18 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .task-detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-day { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .task-day.late { color: var(--brand-ink); }
-.task > .form-select { min-height: 32px; padding-block: 3px; padding-left: 10px; font-size: 14px; }
-.task > .form-select:not(:hover, :focus) { border-color: transparent; background-color: transparent; }
+/* Durum, satırda yumuşak bir etiket gibi durur; üstüne gelince alana dönüşür. Bekleyen, proje durumundaki gibi soluk kırmızıdır. */
+.task > .form-select { min-height: 30px; padding: 2px 26px 2px 11px; font-size: 13.5px; background-size: 11px; background-position: right 10px center; border-radius: 8px; }
+.task > .form-select:not(:hover, :focus) { border-color: transparent; background-color: var(--surface-2); }
+.task > .form-select[data-status="doing"]:not(:hover, :focus), .task:is(:hover, .highlight) > .form-select:not(:hover, :focus) { background-color: light-dark(#e6e6ea, #2e2f32); }
+.task > .form-select[data-status="waiting"]:not(:hover, :focus) { color: var(--brand-ink); background-color: var(--brand-soft); }
+.task > .form-select[data-status="done"]:not(:hover, :focus) { color: var(--muted); background-color: transparent; }
 
 /* ---------- Günlük ---------- */
 .week-nav { display: flex; align-items: center; gap: 4px; margin-left: 6px; }
+.week-nav .icon-btn:disabled { opacity: .4; }
+.week-nav .icon-btn:disabled:hover { color: var(--icon-button); background: none; }
+.week-nav .btn:disabled { visibility: hidden; } /* zaten bu haftadayken gidecek yer yok; yeri durur ki oklar kaymasın */
 .journal-add { flex-wrap: wrap; max-width: 1720px; margin-bottom: 12px; }
 .journal-add > input[type="text"] { flex: 1 1 260px; }
 .journal-add > input[type="date"] { flex: 0 0 160px; }
@@ -537,6 +555,30 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .report-options { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .report { font-size: 14px; line-height: 1.5; resize: vertical; }
 
+/* ---------- Ortamlar ve yayınlar ---------- */
+.environments .card-head { flex-wrap: wrap; padding-top: 10px; }
+.environment-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 8px; padding: 6px 16px 16px; }
+.environment { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 8px 10px 14px; border-radius: 11px; box-shadow: inset 0 0 0 1px var(--line-mid); }
+.environment.highlight { background: var(--selected); }
+.environment > :is(header, footer) { display: flex; align-items: center; gap: 8px; }
+.environment > footer { margin-top: auto; padding-top: 6px; }
+.environment h3 { min-width: 0; overflow-wrap: anywhere; }
+.version { flex: 0 1 auto; min-width: 0; padding: 0 8px; overflow: hidden; font-size: 13.5px; font-weight: var(--weight-label); line-height: 22px; text-overflow: ellipsis; white-space: nowrap; background: var(--selected); border-radius: 6px; }
+.environment-line { display: flex; align-items: flex-start; gap: 10px; min-width: 0; line-height: 1.5; }
+.environment-line > .icon { width: 16px; height: 16px; margin-top: 4px; color: var(--icon); }
+.environment-line > .icon-btn { width: 24px; height: 24px; }
+.environment-line > .icon-btn .icon { width: 15px; height: 15px; }
+.environment-server { min-width: 0; overflow-wrap: anywhere; }
+.environment-secrets { display: flex; flex-wrap: wrap; gap: 0 14px; min-width: 0; }
+.environment-secrets .link { padding: 0; }
+.environment-line :is(a, .link):not(:hover) { text-decoration-color: var(--line-mid); }
+.releases > tbody > tr > td { vertical-align: top; }
+.releases > * > * > :first-child { padding-left: 0; }
+.releases > * > * > :last-child { padding-right: 0; }
+.releases .link { padding: 0; }
+.release-day { white-space: nowrap; color: var(--muted); }
+.release-detail { width: 60%; white-space: pre-line; overflow-wrap: anywhere; }
+
 /* ---------- Kaynak kod ---------- */
 .source-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .source-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: 4px; overflow-wrap: anywhere; }
@@ -556,6 +598,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .note-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .pane-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 7px 10px 7px 18px; }
 .pane-head h2 { font-size: 15.5px; }
+.pane-back { display: none; } /* yalnızca listeyle içeriğin sırayla göründüğü dar alanda */
 .note-list ul { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 8px; }
 .note-list li + li { margin-top: 1px; }
 .note-item { width: 100%; display: grid; gap: 0; padding: 7px 12px; text-align: left; background: none; border: 0; border-radius: 10px; }
@@ -572,8 +615,14 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .note-meta.dirty { color: var(--brand-ink); }
 /* Düzenleyici bir belge gibi görünür; odak, başlığın altındaki çizgi ve imleçle belli olur. */
 .note-title-input, .note-body { color: inherit; background: none; border: 0; outline: none; }
-.note-title-input { flex: 1; min-width: 0; min-height: 38px; padding: 2px 0; font-size: 22px; font-weight: var(--weight-title); letter-spacing: -.02em; }
+.note-title-input { flex: 1; min-width: 0; min-height: 38px; text-overflow: ellipsis; padding: 2px 0; font-size: 22px; font-weight: var(--weight-title); letter-spacing: -.02em; }
 .note-body { flex: 1; min-height: 80px; max-width: 80ch; resize: none; padding: 12px 0; font-size: 16px; line-height: 1.6; }
+.note-links { flex: none; display: flex; flex-wrap: wrap; gap: 6px; max-height: 84px; padding: 8px 0 10px; overflow-y: auto; }
+.note-links[hidden] { display: none; }
+.note-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 11px 3px 8px; font-size: 13.5px; text-decoration: none; background: var(--surface-2); border-radius: 99px; }
+.note-link:hover { background: var(--selected); }
+.note-link .icon { width: 14px; height: 14px; color: var(--icon-button); }
+.note-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-foot { display: flex; align-items: center; gap: 8px; margin: 0 -24px; padding: 7px 24px; border-top: 1px solid var(--line); }
 .note-foot .icon { width: 15px; height: 15px; color: var(--icon); }
 
@@ -648,6 +697,8 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .search > .icon { position: absolute; left: 12px; inset-block: 0; margin-block: auto; color: var(--icon); pointer-events: none; }
 .search > input { padding-left: 38px; padding-right: 76px; }
 .search > input:not(:focus) { background-color: var(--surface-2); }
+.search > input:placeholder-shown { text-overflow: ellipsis; }
+.search > input:placeholder-shown::-webkit-search-cancel-button { display: none; } /* boşken yer tutup yazıyı kesmesin */
 .search > kbd { position: absolute; right: 8px; inset-block: 0; margin-block: auto; height: 22px; padding: 0 7px; font: 400 13px/20px var(--font); color: var(--muted); background: var(--surface); border: 1px solid var(--line-mid); border-radius: 6px; pointer-events: none; }
 .search > input:not(:placeholder-shown) + kbd { display: none; }
 .search-panel { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: min(72vh, 660px); overflow-y: auto; padding: 6px; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
@@ -659,6 +710,8 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .content-search > .btn { width: 100%; }
 .result { width: 100%; display: flex; align-items: center; gap: 12px; padding: 5px 10px; text-align: left; background: none; border: 0; border-radius: 10px; }
 .result:hover, .result:focus-visible { background: var(--selected); }
+a.result { text-decoration: none; }
+.result > .icon { width: 16px; height: 16px; margin-left: auto; color: var(--icon); }
 .result .tile { --size: 34px; }
 .result .tile .icon { width: 18px; height: 18px; }
 .result-text { display: grid; min-width: 0; line-height: 1.4; }
@@ -752,15 +805,48 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .journal-project h3 { padding: 2px 8px 0; }
   .repositories li { flex-wrap: wrap; padding-block: 4px; }
   .last-commit { order: 1; flex-basis: 100%; padding-left: 28px; }
+  /* Sayfa başlığı: tek düğme başlığın yanında kalır, iki düğme kendi satırını eşit paylaşır. */
+  .home-head { justify-content: space-between; }
+  .home-head > .spacer { display: none; }
+  .home-head > div:first-child { display: grid; }
+  .home-head:has(> .btn ~ .btn) > div:first-child { display: flex; flex: 1 0 100%; }
+  .home-head:has(> .btn ~ .btn) > .btn, .home-head > .actions > .btn { flex: 1; }
+  .home-head > .actions { flex: 1 0 100%; }
+  .journal-day:not(.empty-day) .card-head > small:last-of-type:not(:first-of-type) { display: none; } /* kayıtlar hemen altında */
+  .slim > .card-empty { order: 3; flex-basis: 100%; }
+  .note-title-input { font-size: 19px; }
+  .preview-head > .spacer { flex: 1 0 100%; } /* düğmeler dosya adının altına iner */
+  .preview-head > .pane-back + div { flex: 1; }
+  .slim > .card-head > :is(.btn, .actions):first-of-type { margin-left: auto; }
+  /* Proje tablosu satır satır okunur: üstte ad ve durum, altında yalnızca sıfırdan büyük sayılar ve son kayıt. */
+  .projects thead, .projects td:is([data-key="files"], :has(> .zero), .none) { display: none; }
+  .projects :is(tbody, td) { display: block; }
+  .projects tr { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 12px; padding: 9px 16px 9px 44px; border-top: 1px solid var(--line); }
+  .projects tbody tr::after { content: ""; order: 1; flex-basis: 100%; } /* sayılar hep ikinci satırdan başlar */
+  .projects td:is(.num, .when) { order: 2; }
+  .projects tr:hover { background: var(--surface-2); }
+  .table.projects > tbody > tr > td { width: auto; padding: 0; border: 0; box-shadow: none; }
+  .table.projects > tbody > tr > .name { flex: 1 1 0; margin-left: -28px; }
+  .projects .num { font-size: 13.5px; color: var(--muted); }
+  .projects .num::after { content: " " attr(data-label); }
+  .projects .count { min-width: 0; }
+  .table.projects > tbody > tr > .when { margin-left: auto; font-size: 13.5px; }
 }
 @container main (max-width: 720px) {
   .stats { gap: 8px; }
-  .stat:not(.stat-projects) { padding: 10px 14px; }
+  .stat:not(.stat-projects) { grid-template-rows: auto auto 1fr; padding: 10px 14px; }
   .stat:not(.stat-projects) .tile { display: none; }
+  .chart .card-head { flex-wrap: wrap; padding-top: 10px; }
+  .chart .legend { order: 1; flex: 1 0 100%; }
   .plot-wrap { padding-right: 24px; }
-  .weeks span:nth-child(odd) { visibility: hidden; }
-  .notes, .files { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 2fr) minmax(0, 3fr); }
-  .note-list, .file-browser { border-right: 0; border-bottom: 1px solid var(--line); }
+  .weeks span { display: flex; justify-content: center; }
+  .weeks span:not(:nth-child(3n)) { visibility: hidden; }
+  .weeks span:last-child { justify-content: flex-end; }
+  /* Liste ile içerik yan yana sığmaz: liste görünür, seçilince içerik onun yerini alır. */
+  .notes, .files { grid-template-columns: minmax(0, 1fr); }
+  .detail > :is(.note-list, .file-browser), :is(.notes, .files):not(.detail) > :is(.note-editor, .file-preview) { display: none; }
+  .note-list, .file-browser { border-right: 0; }
+  .pane-back { display: inline-grid; margin-left: -8px; }
   .note-editor { padding-inline: 16px; }
   .note-foot { margin-inline: -16px; padding-inline: 16px; }
 }
@@ -803,11 +889,17 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .settings-nav { display: none; }
   .setting-line { flex-wrap: wrap; gap: 8px 20px; }
   .tree small { display: none; }
+  /* Yayın geçmişi: gün, ortam ve sürüm bir satırda, değişiklikler altında. */
+  .releases thead { position: absolute; clip-path: inset(50%); }
+  .releases tr { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 8px 4px; border-top: 1px solid var(--line); }
+  .table.releases > tbody > tr > td { padding: 0; border: 0; }
+  .releases .release-detail { width: 100%; }
+  .release-detail:empty { display: none; }
 }
 /* Telefon genişliğinde kasa düğmesi yalnızca simgedir; adı ekran okuyucu için durur. */
 @media (max-width: 480px) {
-  .vault-lock .btn { gap: 0; width: 40px; height: 38px; padding: 0; font-size: 0; }
-  .vault-lock .icon { margin: 0; }
+  :is(.vault-lock .btn, .project-edit) { gap: 0; width: 40px; height: 38px; padding: 0; font-size: 0; }
+  :is(.vault-lock, .project-edit) .icon { margin: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @media (max-width: 620px) {
@@ -817,6 +909,13 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
       .side:popover-open { translate: -100%; }
       .side:popover-open::backdrop { opacity: 0; }
     }
+  }
+  /* Pencere, arama sonucu ve bildirim yerine yumuşakça oturur. */
+  :is(dialog[open], .search-panel, .notification) { transition: opacity .16s ease-out, translate .16s ease-out; }
+  dialog::backdrop { transition: opacity .16s; }
+  @starting-style {
+    :is(dialog[open], .search-panel, .notification) { opacity: 0; translate: 0 6px; }
+    dialog[open]::backdrop { opacity: 0; }
   }
   :is(.icon-btn, .nav-item, .project, .note-item, .file-item, .tab, .recents li, .records button, .quick-links li, .settings-nav button) { transition: background-color .15s, color .15s; }
 }
@@ -833,6 +932,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   <symbol id="i-task-add" viewBox="0 0 24 24"><path d="M16 5H3" /><path d="M11 12H3" /><path d="M16 19H3" /><path d="M18 9v6" /><path d="M21 12h-6" /></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol>
   <symbol id="i-entry" viewBox="0 0 24 24"><path d="M13 21h8" /><path d="m15 5 4 4" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+  <symbol id="i-release" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol>
   <symbol id="i-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><line x1="3" x2="9" y1="12" y2="12" /><line x1="15" x2="21" y1="12" y2="12" /></symbol>
   <symbol id="i-branch" viewBox="0 0 24 24"><path d="M15 6a9 9 0 0 0-9 9V3" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></symbol>
@@ -877,6 +977,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
   <symbol id="i-previous" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
   <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 9h18" /><path d="M9 3v18" /><rect x="3" y="3" width="18" height="18" rx="2" /></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1" /><circle cx="9" cy="5" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="19" r="1" /></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
@@ -1410,13 +1511,18 @@ window.WN = window.WN || {};
     return day;
   }
 
-  /** Listelerde kısa tarih: "Bugün 13:22", "Dün", "3 gün önce", "12 Kas", "12 Kas 2025". */
+  /** Kısa gün: "Bugün", "Dün", "3 gün önce", "12 Kas", "12 Kas 2025". */
+  function formatPastDay(date, now = new Date()) {
+    const days = daysBetween(now, date);
+    if (days > 0 || days < -6) return (date.getFullYear() === now.getFullYear() ? shortDay : shortDayYear).format(date);
+    return capital(relativeDay.format(days, 'day'));
+  }
+
+  /** Listelerde kısa tarih: formatPastDay gibi, bugünse saatiyle ("Bugün 13:22"). */
   function formatRelative(value, now = new Date()) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    const days = daysBetween(now, date);
-    if (days > 0 || days < -6) return (date.getFullYear() === now.getFullYear() ? shortDay : shortDayYear).format(date);
-    return `${capital(relativeDay.format(days, 'day'))}${days === 0 ? ` ${time.format(date)}` : ''}`;
+    return `${formatPastDay(date, now)}${daysBetween(now, date) === 0 ? ` ${time.format(date)}` : ''}`;
   }
 
   /** Yerel gün: "2026-12-15". Son tarihler böyle saklanır; ISO zamanı saat dilimi yüzünden günü kaydırırdı. */
@@ -1470,7 +1576,8 @@ window.WN = window.WN || {};
   function safeUrl(value) {
     try {
       const url = new URL(value);
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+      // Chromium, sunucu adındaki boşluğu hata saymaz, %20'ye çevirir: "olmaz adres" adres değildir.
+      return ['http:', 'https:'].includes(url.protocol) && !url.host.includes('%') ? url.href : null;
     } catch {
       return null;
     }
@@ -1513,7 +1620,7 @@ window.WN = window.WN || {};
 
   Object.assign(WN, {
     UserError, ConflictError, WrongPasswordError,
-    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatDayRange, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
+    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatDayRange, formatPastDay, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
   });
 })(window.WN);
 
@@ -1906,6 +2013,37 @@ window.WN = window.WN || {};
     );
     CREATE INDEX ix_journal_day ON journal (day);
     `,
+    `
+    CREATE TABLE environments (
+      id         TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      name       TEXT NOT NULL,                -- Test, Canlı…
+      url        TEXT NOT NULL DEFAULT '',
+      server     TEXT NOT NULL DEFAULT '',
+      position   INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_environments_project ON environments (project_id, position);
+    CREATE TABLE environment_secrets (
+      environment_id TEXT NOT NULL REFERENCES environments (id) ON DELETE CASCADE,
+      secret_id      TEXT NOT NULL REFERENCES secrets (id) ON DELETE CASCADE,
+      PRIMARY KEY (environment_id, secret_id)
+    ) WITHOUT ROWID;
+    CREATE TABLE releases (
+      id               TEXT PRIMARY KEY,
+      project_id       TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      environment_id   TEXT REFERENCES environments (id) ON DELETE SET NULL,
+      environment_name TEXT NOT NULL DEFAULT '', -- yalnızca ortamı silinmiş yayınlarda dolu
+      version          TEXT NOT NULL,
+      day              TEXT NOT NULL,            -- yerel gün: 2026-12-15
+      detail           TEXT NOT NULL DEFAULT '',
+      created_at       TEXT NOT NULL,
+      updated_at       TEXT NOT NULL
+    );
+    CREATE INDEX ix_releases_project ON releases (project_id, day);
+    CREATE INDEX ix_releases_day ON releases (day);
+    `,
   ];
 
   let engine = null;
@@ -2031,6 +2169,9 @@ window.WN = window.WN || {};
   /** Önce tarihi yakın olan, aynı günde öncelikli olan; tarihsizler sonda. */
   const TASK_ORDER = 't.due IS NULL, t.due, t.priority DESC, t.created_at';
 
+  /** Yayınlar, ortamın güncel adıyla; ortam silinmişse silindiği andaki adıyla (environment). */
+  const RELEASES = 'SELECT r.*, COALESCE(e.name, r.environment_name) AS environment FROM releases r LEFT JOIN environments e ON e.id = r.environment_id';
+
   class Repository {
     constructor(db) { this.db = db; }
 
@@ -2091,19 +2232,20 @@ window.WN = window.WN || {};
 
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
-    /** Projedeki not, şifre kaydı, link, iş ve günlük kaydı sayısı. */
+    /** Projedeki not, şifre kaydı, link, iş, günlük kaydı, ortam ve yayın sayısı. */
     counts(projectId) {
       return this.db.get(
         `SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets,
            (SELECT COUNT(*) FROM links WHERE project_id = ?1) AS links, (SELECT COUNT(*) FROM tasks WHERE project_id = ?1) AS tasks,
            (SELECT COUNT(*) FROM tasks WHERE project_id = ?1 AND status <> 'done') AS openTasks,
-           (SELECT COUNT(*) FROM journal WHERE project_id = ?1) AS entries`,
+           (SELECT COUNT(*) FROM journal WHERE project_id = ?1) AS entries, (SELECT COUNT(*) FROM environments WHERE project_id = ?1) AS environments,
+           (SELECT COUNT(*) FROM releases WHERE project_id = ?1) AS releases`,
         [projectId]);
     }
 
     isEmpty(projectId) {
-      const { notes, secrets, links, tasks, entries } = this.counts(projectId);
-      return notes + secrets + links + tasks + entries === 0;
+      const { notes, secrets, links, tasks, entries, environments, releases } = this.counts(projectId);
+      return notes + secrets + links + tasks + entries + environments + releases === 0;
     }
 
     /** Diskteki klasörlerle kayıtları eşler; yeni klasörlere kayıt açar, eksik olanları bildirir. Hiçbir şeyi silmez. */
@@ -2148,6 +2290,59 @@ window.WN = window.WN || {};
     }
 
     deleteLink(id) { this.db.run('DELETE FROM links WHERE id = ?', [id]); }
+
+    // ---- Ortamlar ve yayınlar
+    /** Projenin ortamları sırasıyla; secrets: bağlı şifre kayıtlarının kimliği, başlığı ve türü. */
+    environments(projectId) {
+      const secrets = Map.groupBy(this.db.all(
+        `SELECT l.environment_id, s.id, s.title, s.kind FROM environment_secrets l JOIN secrets s ON s.id = l.secret_id
+         WHERE s.project_id = ? ORDER BY s.title`, [projectId]), (row) => row.environment_id);
+      return this.db.all('SELECT * FROM environments WHERE project_id = ? ORDER BY position, created_at', [projectId])
+        .map((row) => ({ ...row, secrets: secrets.get(row.id) ?? [] }));
+    }
+
+    /** secrets: bağlanacak şifre kayıtlarının kimlikleri. position: 0'dan başlayan sıra; verilmezse sona eklenir. */
+    saveEnvironment({ id, project_id: projectId, name, url, server, secrets, position }) {
+      const key = id ?? newId();
+      this.db.transaction(() => {
+        this.db.run(
+          `INSERT INTO environments (id, project_id, name, url, server, position, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6)
+           ON CONFLICT (id) DO UPDATE SET name = excluded.name, url = excluded.url, server = excluded.server, updated_at = excluded.updated_at`,
+          [key, projectId, name, url, server, now()]);
+        this.db.run('DELETE FROM environment_secrets WHERE environment_id = ?', [key]);
+        for (const secret of secrets) this.db.run('INSERT INTO environment_secrets (environment_id, secret_id) VALUES (?, ?)', [key, secret]);
+        const order = this.environments(projectId).map((row) => row.id).filter((other) => other !== key);
+        order.splice(position ?? order.length, 0, key);
+        order.forEach((other, index) => this.db.run('UPDATE environments SET position = ? WHERE id = ?', [index, other]));
+      });
+      return key;
+    }
+
+    /** Yayın geçmişi kalır; ortamın adı yayınlara yazılır. */
+    deleteEnvironment(id) {
+      this.db.transaction(() => {
+        this.db.run('UPDATE releases SET environment_name = (SELECT name FROM environments WHERE id = ?1) WHERE environment_id = ?1', [id]);
+        this.db.run('DELETE FROM environments WHERE id = ?', [id]);
+      });
+    }
+
+    /** Projenin yayınları, yeniden eskiye. */
+    releases(projectId) {
+      return this.db.all(`${RELEASES} WHERE r.project_id = ? ORDER BY r.day DESC, r.created_at DESC`, [projectId]);
+    }
+
+    saveRelease({ id, project_id: projectId, environment_id: environmentId, environment_name: environmentName = '', version, day, detail }) {
+      const key = id ?? newId();
+      this.db.run(
+        `INSERT INTO releases (id, project_id, environment_id, environment_name, version, day, detail, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+         ON CONFLICT (id) DO UPDATE SET environment_id = excluded.environment_id, environment_name = excluded.environment_name,
+           version = excluded.version, day = excluded.day, detail = excluded.detail, updated_at = excluded.updated_at`,
+        [key, projectId, environmentId, environmentId ? '' : environmentName, version, day, detail, now()]);
+      return key;
+    }
+
+    deleteRelease(id) { this.db.run('DELETE FROM releases WHERE id = ?', [id]); }
 
     // ---- Notlar
     notes(projectId) {
@@ -2203,10 +2398,11 @@ window.WN = window.WN || {};
     deleteTask(id) { this.db.run('DELETE FROM tasks WHERE id = ?', [id]); }
 
     // ---- Günlük
-    /** from ile until (hariç) arasındaki günlerde biten işler, elle eklenen kayıtlar, eklenen ya da değişen notlar. */
+    /** from ile until (hariç) arasındaki günlerde yapılan yayınlar, biten işler, elle eklenen kayıtlar, eklenen ya da değişen notlar. */
     journal(from, until) {
       const range = [WN.fromDayKey(from).toISOString(), WN.fromDayKey(until).toISOString()];
       return {
+        releases: this.db.all(`${RELEASES} WHERE r.day >= ? AND r.day < ?`, [from, until]),
         tasks: this.db.all("SELECT id, project_id, title, done_at FROM tasks WHERE status = 'done' AND done_at >= ? AND done_at < ?", range),
         entries: this.db.all('SELECT * FROM journal WHERE day >= ? AND day < ?', [from, until]),
         notes: this.db.all(
@@ -2280,7 +2476,7 @@ window.WN = window.WN || {};
         [createdSince]).map((row) => row.created_at);
       const notes = totals('notes');
       const secrets = totals('secrets');
-      const entries = totals('journal');
+      const others = ['journal', 'environments', 'releases'].map(totals);
       const tasks = new Map(this.db.all(
         "SELECT project_id, SUM(status <> 'done') AS open, MAX(updated_at) AS last FROM tasks GROUP BY project_id")
         .map((row) => [row.project_id, row]));
@@ -2294,7 +2490,7 @@ window.WN = window.WN || {};
             notes: note?.count ?? 0,
             secrets: secret?.count ?? 0,
             tasks: task?.open ?? 0,
-            last: [note?.last, secret?.last, task?.last, entries.get(project.id)?.last].filter(Boolean).sort().at(-1) ?? null,
+            last: [note?.last, secret?.last, task?.last, ...others.map((rows) => rows.get(project.id)?.last)].filter(Boolean).sort().at(-1) ?? null,
           };
         }),
         recentNotes: this.db.all(
@@ -2310,7 +2506,7 @@ window.WN = window.WN || {};
     // ---- Arama (şifreli alanlar aranmaz)
     search(query, limit = 20) {
       const words = WN.terms(query);
-      if (!words.length) return { projects: [], tasks: [], links: [], notes: [], entries: [], secrets: [] };
+      if (!words.length) return { projects: [], tasks: [], links: [], environments: [], notes: [], entries: [], releases: [], secrets: [] };
       const select = (sql, expression, order) => {
         const { where, params } = matchAll(expression, words);
         return this.db.all(`${sql} WHERE ${where} ORDER BY ${order} LIMIT ${limit}`, params);
@@ -2328,12 +2524,18 @@ window.WN = window.WN || {};
         links: select(
           'SELECT l.id, l.title, l.url, p.name AS project FROM links l JOIN projects p ON p.id = l.project_id',
           "l.title || ' ' || l.url", 'p.name, l.position'),
+        environments: select(
+          'SELECT e.id, e.project_id, e.name, e.url, e.server, p.name AS project FROM environments e JOIN projects p ON p.id = e.project_id',
+          "e.name || ' ' || e.url || ' ' || e.server", 'p.name, e.position'),
         notes: select(
           'SELECT n.id, n.project_id, n.title, n.body, p.name AS project FROM notes n JOIN projects p ON p.id = n.project_id',
           "n.title || ' ' || n.body", 'n.updated_at DESC'),
         entries: select(
           'SELECT j.id, j.day, j.text, p.name AS project FROM journal j JOIN projects p ON p.id = j.project_id',
           'j.text', 'j.day DESC, j.created_at DESC'),
+        releases: select(
+          `SELECT r.*, p.name AS project FROM (${RELEASES}) r JOIN projects p ON p.id = r.project_id`,
+          "r.version || ' ' || r.detail", 'r.day DESC, r.created_at DESC'),
         secrets: select(
           'SELECT s.id, s.project_id, s.title, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
           "s.title || ' ' || s.url", 's.title'),
@@ -2865,11 +3067,11 @@ window.WN = window.WN || {};
   };
 })(window.WN);
 
-/* Günlük: biten işler, elle eklenen kayıtlar, notlar ve commit'ler tek listede; "dün / bugün" ve haftalık rapor metinleri. */
+/* Günlük: yayınlar, biten işler, elle eklenen kayıtlar, notlar ve commit'ler tek listede; "dün / bugün" ve haftalık rapor metinleri. */
 (function (WN) {
   'use strict';
 
-  const KINDS = ['task', 'entry', 'note', 'commit']; // bir günün içindeki sıra
+  const KINDS = ['release', 'task', 'entry', 'note', 'commit']; // bir günün içindeki sıra
   const LOOK_BACK = 7; // "dün": son bir haftada kayıt olan en yakın gün (pazartesi günü cuma)
 
   function addDays(day, count) {
@@ -2877,6 +3079,9 @@ window.WN = window.WN || {};
     date.setDate(date.getDate() + count);
     return WN.dayKey(date);
   }
+
+  /** Günlük satırı ve rapor maddesi: "2.4.1 yayınlandı (Canlı): Giriş hatası düzeltildi" */
+  const releaseText = ({ version, environment, detail }) => `${version} yayınlandı (${environment})${detail && `: ${detail}`}`;
 
   /**
    * from ile until (hariç) arasındaki günlerin maddeleri; gün, proje, tür ve saat sırasında.
@@ -2888,6 +3093,7 @@ window.WN = window.WN || {};
     const at = (iso) => ({ day: WN.dayKey(new Date(iso)), at: Date.parse(iso) });
     const stored = repo.journal(from, until);
     return [
+      ...stored.releases.map((row) => ({ kind: 'release', id: row.id, project_id: row.project_id, title: releaseText(row), day: row.day, at: Date.parse(row.created_at), release: row })),
       ...stored.tasks.map((row) => ({ kind: 'task', id: row.id, project_id: row.project_id, title: row.title, ...at(row.done_at) })),
       ...stored.entries.map((row) => ({ kind: 'entry', id: row.id, project_id: row.project_id, title: row.text, day: row.day, at: Date.parse(row.created_at) })),
       ...stored.notes.flatMap((row) => {
@@ -2905,7 +3111,7 @@ window.WN = window.WN || {};
 
   const bullet = (text) => `- ${text.trim().replace(/\s*\n\s*/g, '\n  ')}`;
 
-  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır. */
+  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; yayınlar ve biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır. */
   function byProject(repo, rows, separator) {
     const groups = Map.groupBy(rows, (row) => row.project_id);
     const rank = ({ kind }) => (kind ? KINDS.indexOf(kind) : KINDS.length);
@@ -3051,13 +3257,16 @@ window.WN = window.WN || {};
     return archived ? 'archive' : PROJECT_ICONS[key];
   }
 
-  /** Kayıt listesi: simge, başlık, altında kısa bilgi ve tarih. rows: { icon, title, detail, at, click }; at yerine hazır yazı (when) verilebilir. */
+  /**
+   * Kayıt listesi: simge, başlık, altında kısa bilgi ve tarih. rows: { icon, title, detail, at, click }.
+   * icon yerine durum noktası (dot), at yerine hazır yazı (when) verilebilir; late, yazıyı gecikmiş gösterir.
+   */
   function records(rows) {
     return el('ul.records', {}, rows.map((row) => el('li', {}, el('button', { type: 'button', on: { click: row.click } },
-      tile(row.icon),
+      row.dot ? el('span.tile', {}, el(`span.dot.${row.dot}`)) : tile(row.icon),
       el('strong', { text: row.title }),
       el('small', { text: row.detail }),
-      row.when && el('small.when', { text: row.when }),
+      row.when && el(`small.when${row.late ? '.late' : ''}`, { text: row.when }),
       row.at && el('small.when', { text: WN.formatRelative(row.at), title: WN.formatDate(row.at) })))));
   }
 
@@ -3393,6 +3602,7 @@ window.WN = window.WN || {};
   const { el, icon, button, iconButton, field, checkbox, select, status, tile, projectIcon, toast, reportError, modal, confirm } = WN.ui;
 
   const TABS = [['overview', 'Özet', 'home'], ['tasks', 'İşler', 'task'], ['notes', 'Notlar', 'note'], ['secrets', 'Şifreler', 'key'], ['files', 'Dosyalar', 'folder']];
+  const PAGES = { today: 'Bugün', journal: 'Günlük', overview: 'Özet' };
   const STATUSES = [
     ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
   ];
@@ -3489,6 +3699,7 @@ window.WN = window.WN || {};
     ws.onState = () => {};
     ws.onIndex = () => {};
     ws = null;
+    document.title = 'WorkNote';
   }
 
   // ---- Dar pencerede menü
@@ -3643,9 +3854,9 @@ window.WN = window.WN || {};
     const scroll = $sidebar.find('.project-list').scrollTop() ?? 0;
     $sidebar.empty().append(
       el('h2.nav-label', { text: 'Çalışma alanı' }),
-      pageItem('today', 'Bugün', 'today', dueCount()),
-      pageItem('journal', 'Günlük', 'journal'),
-      pageItem('overview', 'Özet', 'home'),
+      pageItem('today', PAGES.today, 'today', dueCount()),
+      pageItem('journal', PAGES.journal, 'journal'),
+      pageItem('overview', PAGES.overview, 'home'),
       el('ul', {}, projectItem(general)),
       el('div.sidebar-head', {}, el('h2.nav-label', { text: 'Projeler' }), el('span.spacer'), iconButton('Yeni proje', 'plus', newProject)),
       el('div.filter', {}, icon('search'), $filter),
@@ -3732,7 +3943,7 @@ window.WN = window.WN || {};
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
             title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm işleri, günlük kayıtları, notları, şifreleri ve linkleri silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
+            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, şifreleri, linkleri ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
             submit: 'Kayıtları sil',
           });
           if (!accepted) return;
@@ -3764,6 +3975,7 @@ window.WN = window.WN || {};
         await ws.save();
         renderSidebar();
         renderHeader(ws.repo.project(project.id));
+        renderTitle();
         if (current.tab === 'files' || current.tab === 'overview') renderTab();
       },
     });
@@ -3839,12 +4051,22 @@ window.WN = window.WN || {};
   }
 
   function show(projectId, tab, options = {}) {
+    const from = document.activeElement?.closest('.tabs, .sidebar')?.className;
     leaveGuard = null;
     current = { projectId, tab };
     closeMenu();
     renderSidebar();
     renderMain(options);
+    renderTitle();
+    // Menü ve sekmeler yeniden çizilir; görünüm kendi alanına odaklanmadıysa klavye aynı yerden sürer.
+    if (from && document.activeElement === document.body) $(`.${from} :is([aria-current], [aria-selected="true"])`).trigger('focus');
     if (recent) sessionStorage.setItem(POSITION_KEY, JSON.stringify({ workspace: recent.id, projectId, tab }));
+  }
+
+  /** Tarayıcı sekmesinin adı; birkaç WorkNote sekmesi açıkken ayırt edilir. */
+  function renderTitle() {
+    const name = current.projectId === null ? PAGES[current.tab] : ws.repo.project(current.projectId).name;
+    document.title = `${name} · WorkNote`;
   }
 
   function refresh() {
@@ -3853,6 +4075,7 @@ window.WN = window.WN || {};
     if (current.projectId !== null && !ws.repo.project(current.projectId)) current = { projectId: null, tab: 'overview' };
     renderSidebar();
     renderMain();
+    renderTitle();
   }
 
   function renderProject(options) {
@@ -3893,7 +4116,7 @@ window.WN = window.WN || {};
             project.folder !== '' && status(project.status, label),
             project.tags.map((tag) => el('span.tag', { text: tag }))),
           project.description && el('p.project-description', { text: project.description })),
-        button('Düzenle', { icon: 'edit', click: () => editProject(ws.repo.project(project.id)) })),
+        button('Düzenle', { icon: 'edit', click: () => editProject(ws.repo.project(project.id)) }).addClass('project-edit')),
       missing && el('p.notice', {}, icon('alert'),
         el('span', { text: `"${project.folder}" klasörü bulunamadı. Adı değiştiyse Düzenle'den yeni klasörü seçin.` })));
   }
@@ -4162,7 +4385,7 @@ window.WN = window.WN || {};
     function count(project, key, tab, label) {
       const value = project[key];
       const text = value === null ? '—' : `${number(value)}${key === 'files' && ws.index.truncated.includes(project.folder) ? '+' : ''}`;
-      return el('td.num', {}, el(`button.count${value ? '' : '.zero'}`, {
+      return el('td.num', { 'data-key': key, 'data-label': label }, el(`button.count${value ? '' : '.zero'}`, {
         type: 'button', 'aria-label': `${project.name}: ${text} ${label}`, on: { click: () => go(project.id, tab) },
       }, text));
     }
@@ -4182,7 +4405,7 @@ window.WN = window.WN || {};
         count(project, 'notes', 'notes', 'not'),
         count(project, 'secrets', 'secrets', 'şifre'),
         count(project, 'files', 'files', 'dosya'),
-        el('td.when', { text: project.last ? WN.formatRelative(project.last) : '—', title: project.last ? WN.formatDate(project.last) : null }));
+        el(`td.when${project.last ? '' : '.none'}`, { text: project.last ? WN.formatRelative(project.last) : '—', title: project.last ? WN.formatDate(project.last) : null }));
     }
 
     function draw() {
@@ -4223,11 +4446,11 @@ window.WN = window.WN || {};
       },
       late.length && {
         icon: 'task', urgent: true, title: `${late.length} işin son tarihi geçti`,
-        links: late.map((task) => [`${task.title} (${task.project})`, [task.project_id, 'tasks', { taskId: task.id }]]),
+        links: late.map((task) => [task.title, [task.project_id, 'tasks', { taskId: task.id }], task.project]),
       },
       oldSecrets.length && {
         icon: 'key', title: `${oldSecrets.length} şifre kaydı bir yıldır güncellenmedi`,
-        links: oldSecrets.map((row) => [`${row.title} (${row.project})`, [row.project_id, 'secrets', { secretId: row.id }]]),
+        links: oldSecrets.map((row) => [row.title, [row.project_id, 'secrets', { secretId: row.id }], row.project]),
       },
       quiet.length && {
         icon: 'clock', title: `Geliştirme ya da testteki ${quiet.length} projede ${QUIET_DAYS} gündür kayıt yok`,
@@ -4243,7 +4466,8 @@ window.WN = window.WN || {};
           el('strong', { text: item.title }),
           item.text && el('p.hint', { text: item.text }),
           el('div.alert-links', {},
-            item.links.slice(0, LINKS).map(([label, target]) => el('button.link', { type: 'button', on: { click: () => go(...target) } }, icon('chevron'), el('span', { text: label }))),
+            item.links.slice(0, LINKS).map(([label, target, project]) => el('button.link', { type: 'button', on: { click: () => go(...target) } },
+              icon('chevron'), el('span', {}, label, project && el('small', { text: project })))),
             item.links.length > LINKS && el('small', { text: `ve ${item.links.length - LINKS} tane daha` }))))))
         : el('p.card-empty.calm', {}, icon('check'), 'Bekleyen bir şey yok.'));
   }
@@ -4380,7 +4604,7 @@ window.WN = window.WN || {};
         el(`small.task-day${late ? '.late' : ''}`, {
           text: day || '', title: done ? `Bitti: ${WN.formatDate(task.done_at)}` : task.due ? `Son tarih: ${WN.formatLongDay(WN.fromDayKey(task.due))}` : null,
         }),
-        select(STATUSES, task.status).attr({ 'aria-label': `${task.title}: durum`, 'data-control': 'status' })
+        select(STATUSES, task.status).attr({ 'aria-label': `${task.title}: durum`, 'data-control': 'status', 'data-status': task.status })
           .on('change', (event) => setStatus(task, event.target.value)));
     }
 
@@ -4529,13 +4753,13 @@ window.WN = window.WN || {};
   WN.views.today = { render };
 })(window.WN);
 
-/* Günlük sayfası: haftanın günleri; biten işler, elle eklenen kayıtlar, notlar ve commit'ler. Kopyalanacak raporlar da buradan açılır. */
+/* Günlük sayfası: haftanın günleri; yayınlar, biten işler, elle eklenen kayıtlar, notlar ve commit'ler. Kopyalanacak raporlar da buradan açılır. */
 (function (WN, $) {
   'use strict';
 
   const { el, icon, button, iconButton, field, checkbox, select, modal, confirm, copy, reportError } = WN.ui;
 
-  const KINDS = { task: ['Biten iş', 'check', 'iş'], entry: ['Kayıt', 'entry', 'kayıt'], note: ['Not', 'note', 'not'], commit: ['Commit', 'commit', 'commit'] };
+  const KINDS = { release: ['Yayın', 'release', 'yayın'], task: ['Biten iş', 'check', 'iş'], entry: ['Kayıt', 'entry', 'kayıt'], note: ['Not', 'note', 'not'], commit: ['Commit', 'commit', 'commit'] };
   const COMMIT_ROWS = 5;
 
   let shownWeek = null; // pazartesinin gün anahtarı; null: içinde bulunulan hafta
@@ -4615,7 +4839,8 @@ window.WN = window.WN || {};
           button('İzin ver', { small: true, click: () => allow(waiting).catch(reportError) })),
         failed.length > 0 && el('p.notice', {}, icon('alert'),
           el('span', { text: `Kaynak klasörü okunamadı: ${names(failed)}. Projenin Özet sekmesinden yeniden seçin.` })),
-        loaded && sources === 0 && el('p.hint', { text: 'Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.' }));
+        loaded && sources === 0 && el('p.notice.quiet', {}, icon('info'),
+          el('span', { text: 'Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.' })));
     }
 
     async function allow(waiting) {
@@ -4682,12 +4907,20 @@ window.WN = window.WN || {};
         task: () => WN.shell.open(item.project_id, 'tasks', { taskId: item.id }),
         note: () => WN.shell.open(item.project_id, 'notes', { noteId: item.id }),
         entry: () => edit(item),
+        release: () => WN.environments.editRelease(ws, item.release, { onDone: () => redraw(item) }),
       }[item.kind];
       return el(`li.journal-item${options?.entryId === item.id ? '.highlight' : ''}`, { 'data-id': item.id, 'data-kind': item.kind },
         el('span.journal-kind', { title: label }, icon(iconName), el('span.visually-hidden', { text: label })),
-        open ? el('button.link', { type: 'button', text: item.title, title: item.kind === 'entry' ? 'Düzenle' : 'Aç', on: { click: open } }) : el('span', { text: item.title }),
+        open ? el('button.link', { type: 'button', text: item.title, title: ['entry', 'release'].includes(item.kind) ? 'Düzenle' : 'Aç', on: { click: open } }) : el('span', { text: item.title }),
         el('small', { text: [item.detail, item.count > 1 && `${item.count} kez`].filter(Boolean).join(' · ') }),
-        el('small.journal-time', { text: item.kind === 'entry' ? '' : WN.formatTime(item.at) }));
+        el('small.journal-time', { text: ['entry', 'release'].includes(item.kind) ? '' : WN.formatTime(item.at) }));
+    }
+
+    /** Günlükten düzenlenen ya da silinen kayıttan sonra. */
+    function redraw(item) {
+      if (!isCurrent()) return;
+      draw();
+      $days.find(`[data-id="${item.id}"] button`).trigger('focus');
     }
 
     function edit(item) {
@@ -4716,11 +4949,7 @@ window.WN = window.WN || {};
           changed = true;
           await ws.save({ sparse: true });
         },
-        onClose: () => {
-          if (!changed || !isCurrent()) return;
-          draw();
-          $days.find(`[data-id="${item.id}"] button`).trigger('focus');
-        },
+        onClose: () => { if (changed) redraw(item); },
       });
     }
 
@@ -4861,7 +5090,7 @@ window.WN = window.WN || {};
         ready: 'Bu klasörde ve bir alt düzeyinde git deposu bulunamadı. Deponun kendi klasörünü seçin.',
         failed: text,
       }[state];
-      $card.empty().append(
+      $card.toggleClass('slim', !repositories.length).empty().append(
         el('header.card-head', {},
           el('h2', { text: 'Kaynak kod' }),
           folder && el('small', { text: folder }),
@@ -4892,7 +5121,196 @@ window.WN = window.WN || {};
   WN.source = { field, card };
 })(window.WN, window.jQuery);
 
-/* Proje özeti: üstte kullanıcının sıraladığı linkler ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+/* Projenin ortamları (Test, Canlı…) ve yayın kaydı: proje özetindeki kart, yayın penceresi ve yayın geçmişi. */
+(function (WN) {
+  'use strict';
+
+  const { el, icon, button, iconButton, field, select, modal, confirm, copy, reportError } = WN.ui;
+
+  const NAMES = ['Geliştirme', 'Test', 'Ön canlı', 'Canlı'];
+  const VERSION_HINTS = 10;
+
+  /** Alanın altında açılan öneri listesi. field() çağrıldıktan sonra bağlanır. */
+  function suggest($input, values) {
+    const id = `${$input.attr('id')}-list`;
+    $input.attr({ list: id, autocomplete: 'off' });
+    return el('datalist', { id }, values.map((value) => el('option', { value })));
+  }
+
+  /** Proje özetindeki kart. options.environmentId: aramadan gelinen ortam. */
+  function card({ ws, project, options }) {
+    const $card = el('section.card.environments', { 'aria-label': 'Ortamlar' });
+
+    function draw() {
+      const environments = ws.repo.environments(project.id);
+      const releases = ws.repo.releases(project.id);
+      $card.toggleClass('slim', !environments.length).empty().append(
+        el('header.card-head', {},
+          el('h2', { text: 'Ortamlar' }),
+          el('span.spacer'),
+          el('div.actions', {},
+            releases.length > 0 && button(`Yayın geçmişi (${releases.length})`, { small: true, icon: 'clock', click: () => history(ws, project, draw) }),
+            button('Ortam ekle', { icon: 'plus', small: true, click: () => edit(null, environments) }))),
+        environments.length
+          ? el('ul.environment-list', {}, environments.map((environment) => item(environment, environments, releases.find((release) => release.environment_id === environment.id))))
+          : el('p.card-empty', { text: 'Test ve canlı ortamı ekleyin: adresi, sunucusu, şifre kayıtları ve yayındaki sürümü burada durur.' }));
+    }
+
+    /** last: ortamdaki son yayın; yayındaki sürüm odur. */
+    function item(environment, environments, last) {
+      const { name, url, server, secrets } = environment;
+      const line = (iconName, label, ...content) => el('div.environment-line', { title: label }, icon(iconName), el('span.visually-hidden', { text: `${label}: ` }), content);
+      return el(`li.environment${environment.id === options.environmentId ? '.highlight' : ''}`, { 'data-id': environment.id },
+        el('header', {},
+          el('h3', { text: name }),
+          last && el('span.version', { text: last.version, title: 'Yayındaki sürüm' }),
+          el('span.spacer'),
+          iconButton(`${name} ortamını düzenle`, 'edit', () => edit(environment, environments))),
+        url && line('globe', 'Adres', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url })),
+        server && line('server', 'Sunucu', el('span.environment-server', { text: server }), iconButton('Sunucuyu kopyala', 'copy', () => copy(server, 'Sunucu kopyalandı.'))),
+        secrets.length > 0 && line('key', 'Şifreler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
+          type: 'button', text: secret.title, title: 'Şifre kaydını aç', on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
+        })))),
+        el('footer', {},
+          el('small', { text: last ? `Son yayın: ${WN.formatPastDay(WN.fromDayKey(last.day))}` : 'Yayın kaydı yok', title: last && WN.formatLongDay(WN.fromDayKey(last.day)) }),
+          el('span.spacer'),
+          button('Yayın ekle', { icon: 'release', small: true, click: () => editRelease(ws, { project_id: project.id, environment_id: environment.id }, { onDone: draw }) })));
+    }
+
+    function edit(environment, environments) {
+      const others = environments.filter((other) => other.id !== environment?.id);
+      const places = [...others.map((other) => `${other.name} ortamından önce`), 'En sonda'];
+      const linked = new Set(environment?.secrets.map((secret) => secret.id));
+      const $name = el('input', { type: 'text', val: environment?.name ?? '', maxlength: 60 });
+      const $url = el('input', { type: 'text', inputmode: 'url', val: environment?.url ?? '', autocomplete: 'off', spellcheck: 'false' });
+      const $server = el('input', { type: 'text', val: environment?.server ?? '', maxlength: 200, autocomplete: 'off', spellcheck: 'false', placeholder: 'app01 ya da \\\\app01\\Siteler\\Portal' });
+      const $place = select(places.map((text, index) => [String(index), text]), String(environment ? environments.indexOf(environment) : others.length));
+      const secrets = ws.repo.secrets(project.id).map((secret) => ({
+        ...secret, $input: el('input.form-check-input', { type: 'checkbox', prop: { checked: linked.has(secret.id) } }),
+      }));
+      const $nameField = field('Ad', $name);
+
+      const dialog = modal({
+        title: environment ? 'Ortamı düzenle' : 'Ortam ekle',
+        body: [
+          others.length ? el('div.field-row', {}, $nameField, field('Sıra', $place)) : $nameField,
+          suggest($name, NAMES.filter((name) => !others.some((other) => WN.fold(other.name) === WN.fold(name)))),
+          field('Adres', $url),
+          field('Sunucu', $server, 'Şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'),
+          el('div.field', { role: 'group', 'aria-label': 'Şifre kayıtları' },
+            el('span.form-label', { text: 'Şifre kayıtları' }),
+            secrets.length ? el('ul.pick-list', {}, secrets.map(({ $input, title, kind, url }) => el('li', {}, el('label.form-check', {}, $input,
+              el('span', {}, el('strong', { text: title }), el('small', { text: [WN.views.secrets.kindOf(kind)[1], url].filter(Boolean).join(' · ') })))))) : null,
+            el('p.form-text', { text: secrets.length ? 'Seçtikleriniz ortamın kartında görünür; şifre yine kasada kalır.' : 'Bu projede şifre kaydı yok. Şifreler sekmesinde ekledikten sonra burada seçebilirsiniz.' })),
+        ],
+        extra: environment && button('Ortamı sil', {
+          variant: 'danger', icon: 'trash', click: async () => {
+            const accepted = await confirm({
+              title: 'Ortam silinsin mi?', text: `"${environment.name}" ortamı silinir. Yayın geçmişi ve şifre kayıtları kalır.`, submit: 'Ortamı sil',
+            });
+            if (!accepted) return;
+            dialog.close();
+            ws.repo.deleteEnvironment(environment.id);
+            draw();
+            await ws.save();
+          },
+        }),
+        submit: 'Kaydet',
+        onSubmit: async () => {
+          const name = $name.val().trim();
+          if (!name) throw new WN.UserError('Ortamın adını yazın.');
+          if (others.some((other) => WN.fold(other.name) === WN.fold(name))) throw new WN.UserError('Bu projede aynı adda bir ortam var.');
+          const url = $url.val().trim() ? WN.typedUrl($url.val()) : '';
+          if (url === null) throw new WN.UserError('Geçerli bir web adresi yazın. Örnek: https://test.ornek.com');
+          ws.repo.saveEnvironment({
+            id: environment?.id, project_id: project.id, name, url, server: $server.val().trim(), position: Number($place.val()),
+            secrets: secrets.filter(({ $input }) => $input.prop('checked')).map((secret) => secret.id),
+          });
+          draw();
+          await ws.save();
+        },
+      });
+    }
+
+    draw();
+    return $card;
+  }
+
+  /**
+   * Yayın penceresi. release.id yoksa yeni yayın ekler; ortam seçili gelir.
+   * onDone, kayıt ya da silmeden sonra pencere kapanınca bir kez çağrılır.
+   */
+  function editRelease(ws, release, { onDone }) {
+    const environments = ws.repo.environments(release.project_id).map((environment) => [environment.id, environment.name]);
+    if (!release.environment_id) environments.push(['', `${release.environment} (silinmiş ortam)`]);
+    const $version = el('input', { type: 'text', val: release.version ?? '', maxlength: 60, spellcheck: 'false' });
+    const $environment = select(environments, release.environment_id ?? '');
+    const $day = el('input', { type: 'date', val: release.day ?? WN.dayKey(), max: WN.dayKey() });
+    const $detail = el('textarea', { rows: 4, val: release.detail ?? '', maxlength: 2000 });
+    const $versionField = field('Sürüm', $version);
+    const versions = [...new Set(ws.repo.releases(release.project_id).map((row) => row.version))].slice(0, VERSION_HINTS);
+    let changed = false;
+
+    const dialog = modal({
+      title: release.id ? 'Yayını düzenle' : 'Yayın ekle',
+      body: [
+        $versionField, suggest($version, versions),
+        el('div.field-row', {}, field('Ortam', $environment), field('Gün', $day)),
+        field('Neler değişti?', $detail, 'İsteğe bağlı. Yayın, bu notla birlikte Günlük\'te ve haftalık raporda görünür.'),
+      ],
+      extra: release.id && button('Yayını sil', {
+        variant: 'danger', icon: 'trash', click: async () => {
+          const accepted = await confirm({
+            title: 'Yayın kaydı silinsin mi?', text: `"${release.version}" yayını geçmişten ve Günlük'ten silinir. Yalnızca yedekten geri getirilebilir.`, submit: 'Yayını sil',
+          });
+          if (!accepted) return;
+          ws.repo.deleteRelease(release.id);
+          changed = true;
+          dialog.close();
+          await ws.save();
+        },
+      }),
+      submit: 'Kaydet',
+      onSubmit: async () => {
+        const version = $version.val().trim();
+        if (!version) throw new WN.UserError('Sürümü yazın. Sürüm numaranız yoksa kısa bir ad verin.');
+        if ($day[0].validity.badInput || !$day.val()) throw new WN.UserError('Günü seçin.');
+        if ($day.val() > WN.dayKey()) throw new WN.UserError('İleri tarihli yayın kaydedilemez. Planlanan yayın için iş ekleyin.');
+        ws.repo.saveRelease({
+          id: release.id, project_id: release.project_id, environment_id: $environment.val() || null, environment_name: release.environment,
+          version, day: $day.val(), detail: $detail.val().trim(),
+        });
+        changed = true;
+        await ws.save();
+      },
+      onClose: () => { if (changed) onDone(); },
+    });
+  }
+
+  /** Projenin bütün yayınları; sürüme tıklanınca yayın penceresi açılır. */
+  function history(ws, project, onChange) {
+    const $host = el('div');
+
+    function draw() {
+      const releases = ws.repo.releases(project.id);
+      $host.empty().append(releases.length ? el('table.table.releases', {},
+        el('thead', {}, el('tr', {}, ['Gün', 'Ortam', 'Sürüm', 'Neler değişti'].map((text) => el('th', { scope: 'col', text })))),
+        el('tbody', {}, releases.map((release) => el('tr', {},
+          el('td.release-day', { text: WN.formatPastDay(WN.fromDayKey(release.day)), title: WN.formatLongDay(WN.fromDayKey(release.day)) }),
+          el('td', { text: release.environment }),
+          el('td', {}, el('button.link', { type: 'button', text: release.version, title: 'Düzenle', on: { click: () => editRelease(ws, release, { onDone: () => { draw(); onChange(); } }) } })),
+          el('td.release-detail', { text: release.detail })))))
+        : el('p.hint', { text: 'Yayın kaydı yok.' }));
+    }
+
+    draw();
+    modal({ title: `Yayın geçmişi: ${project.name}`, body: $host, wide: true, cancel: 'Kapat' });
+  }
+
+  WN.environments = { card, editRelease };
+})(window.WN);
+
+/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
 (function (WN) {
   'use strict';
 
@@ -4910,13 +5328,14 @@ window.WN = window.WN || {};
 
     $host.addClass('overview').append(
       linkCard(ws, project),
+      project.folder !== '' && WN.environments.card(context),
       WN.source.card(context),
       el('div.overview-grid', {}, el('div.overview-column', {},
         card({
           title: 'İşler',
           action: iconButton('Yeni iş', 'plus', () => WN.shell.newTask()),
           rows: tasks.map((task) => ({
-            icon: 'task', title: task.title, when: task.due && WN.formatDue(task.due),
+            dot: WN.tasks.statusOf(task.status)[2], title: task.title, when: task.due && WN.formatDue(task.due), late: WN.tasks.isLate(task),
             detail: [WN.tasks.statusOf(task.status)[1], task.status === 'waiting' && task.waiting_for].filter(Boolean).join(' · '),
             click: () => go('tasks', { taskId: task.id }),
           })),
@@ -4999,7 +5418,7 @@ window.WN = window.WN || {};
     function draw() {
       const links = ws.repo.links(project.id);
       const found = foundAddresses(ws, project, links);
-      $card.empty().append(
+      $card.toggleClass('slim', !links.length).empty().append(
         el('header.card-head', {},
           el('h2', { text: 'Linkler' }),
           links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
@@ -5011,7 +5430,7 @@ window.WN = window.WN || {};
         links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
           ws.repo.orderLinks(ids);
           ws.save();
-        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: test ortamı, kod deposu, iş takibi. Proje açılınca burada, istediğiniz sırada dururlar.' }));
+        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: kod deposu, iş takibi, belgeler. Proje açılınca burada, istediğiniz sırada dururlar.' }));
     }
 
     function item(link) {
@@ -5168,7 +5587,7 @@ window.WN = window.WN || {};
   WN.views.overview = { render };
 })(window.WN);
 
-/* Notlar sekmesi: solda liste, sağda düzenleyici. */
+/* Notlar sekmesi: solda liste, sağda düzenleyici. Dar alanda biri görünür; .detail düzenleyicinin açık olduğunu söyler (app.css). */
 (function (WN) {
   'use strict';
 
@@ -5184,17 +5603,28 @@ window.WN = window.WN || {};
     const blank = () => ({ id: null, project_id: project.id, title: '', body: '', pinned: 0 });
 
     function renderList() {
+      const focused = $list[0].contains(document.activeElement);
       recount();
       $list.empty().append(
         el('div.pane-head', {}, el('h2', { text: notes.length ? `${notes.length} not` : 'Notlar' }), el('span.spacer'),
           button('Yeni not', { icon: 'plus', click: () => leaveThen(() => edit(blank())) })),
         el('ul', {}, notes.map((note) => el('li', {}, el('button.note-item', {
           type: 'button', 'aria-current': note.id === draft?.id ? 'true' : null,
-          on: { click: () => leaveThen(() => edit(note)) },
+          on: { click: () => { if (note.id === draft?.id) $host.addClass('detail'); else leaveThen(() => edit(note)); } },
         },
         el('span.note-title', {}, el('strong', { text: note.title }), !!note.pinned && icon('pin')),
         el('span.note-snippet', { text: note.body.slice(0, 140).replace(/\s+/g, ' ') }),
         el('small', { text: WN.formatRelative(note.updated_at), title: WN.formatDate(note.updated_at) }))))));
+      if (focused) $list.find('[aria-current]').trigger('focus');
+    }
+
+    /** Dar alanda düzenleyiciden listeye döner. Kaydedilmemiş not listede görünmeyeceği için önce sorulur. */
+    function backToList() {
+      leaveThen(() => {
+        if (!notes.length) { openFirst(); return; }
+        $host.removeClass('detail');
+        $list.find('[aria-current], .btn').last().trigger('focus');
+      });
     }
 
     /** Aynı sekmede başka nota geçerken de kaydedilmemiş değişikliği sorar. */
@@ -5214,7 +5644,8 @@ window.WN = window.WN || {};
       }
     }
 
-    function edit(note) {
+    /** inList: dar alanda liste görünür kalır; not yalnızca geniş alandaki boşluğu doldurmak için açılmıştır. */
+    function edit(note, inList = false) {
       const $title = el('input.note-title-input', { type: 'text', val: note.title, placeholder: 'Başlık', 'aria-label': 'Not başlığı', maxlength: 200 });
       const $body = el('textarea.note-body', { val: note.body, placeholder: 'Notunuzu yazın', 'aria-label': 'Not metni', spellcheck: 'false' });
       const $save = button('Kaydet', { variant: 'primary', title: 'Ctrl+S', click: () => save().catch(reportError) });
@@ -5222,6 +5653,8 @@ window.WN = window.WN || {};
       let pinned = !!note.pinned;
 
       const $meta = el('p.note-meta');
+      const $links = el('nav.note-links', { 'aria-label': 'Nottaki linkler' });
+      let shownLinks = null;
       const isDirty = () => $title.val() !== saved.title || $body.val() !== saved.body;
 
       function update() {
@@ -5230,6 +5663,17 @@ window.WN = window.WN || {};
         $meta.toggleClass('dirty', dirty)
           .text(dirty ? 'Kaydedilmemiş değişiklikler var' : note.id ? `Son düzenleme: ${WN.formatRelative(note.updated_at)}` : 'Yeni not')
           .attr('title', note.id ? `Oluşturuldu: ${WN.formatDate(note.created_at)}` : null);
+        renderLinks();
+      }
+
+      /** Metin kutusundaki adres tıklanamaz; nottaki adresler altta link olarak durur. */
+      function renderLinks() {
+        const links = [...Map.groupBy(WN.findUrls($body.val()), (link) => link.url).values()].map(([first]) => first);
+        const signature = JSON.stringify(links);
+        if (signature === shownLinks) return;
+        shownLinks = signature;
+        $links.prop('hidden', !links.length).empty().append(links.map(({ title, url }) =>
+          el('a.note-link', { href: url, target: '_blank', rel: 'noopener noreferrer', title: url }, icon('external'), el('span', { text: title || WN.shortUrl(url) }))));
       }
 
       async function save() {
@@ -5281,21 +5725,24 @@ window.WN = window.WN || {};
       guard({ dirty: isDirty, save });
       $title.add($body).on('input', update);
       $editor.empty().append(
-        el('div.note-head', {}, $title, $actions, $save),
+        el('div.note-head', {}, iconButton('Not listesine dön', 'previous', backToList).addClass('pane-back'), $title, $actions, $save),
         $meta,
         $body,
+        $links,
         el('p.hint.note-foot', {}, icon('info'), 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'));
       renderActions();
       renderList();
       update();
+      $host.toggleClass('detail', !inList);
       if (!note.id) $title.trigger('focus');
     }
 
     function openFirst() {
-      if (notes.length) { edit(notes[0]); return; }
+      if (notes.length) { edit(notes[0], true); return; }
       draft = null;
       guard(null);
       renderList();
+      $host.addClass('detail');
       $editor.empty().append(empty('note', 'Bu projede henüz not yok', 'Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.',
         button('İlk notu yaz', { variant: 'primary', click: () => edit(blank()) })));
     }
@@ -5529,7 +5976,7 @@ window.WN = window.WN || {};
   WN.views.secrets = { render, kindOf };
 })(window.WN);
 
-/* Dosyalar sekmesi: proje klasöründe canlı gezinme ve önizleme. Dosyalara yalnızca okuma yapılır. */
+/* Dosyalar sekmesi: proje klasöründe canlı gezinme ve önizleme. Dosyalara yalnızca okuma yapılır. Dar alanda liste ya da önizleme görünür (.detail, app.css). */
 (function (WN) {
   'use strict';
 
@@ -5569,8 +6016,14 @@ window.WN = window.WN || {};
       objectUrl = null;
     }
 
+    const back = () => iconButton('Dosya listesine dön', 'previous', () => {
+      $host.removeClass('detail');
+      $browser.find('[aria-current]').trigger('focus');
+    }).addClass('pane-back');
+
     function hint() {
       release();
+      $host.removeClass('detail');
       $preview.empty().append(empty('file-text', 'Dosya seçin', 'Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.'));
     }
 
@@ -5584,6 +6037,7 @@ window.WN = window.WN || {};
         return;
       }
       if (!isCurrent()) return;
+      const focused = $browser[0].contains(document.activeElement);
       $browser.empty().append(
         crumbs(parts),
         rows.length > 0 && el('div.file-columns', { 'aria-hidden': 'true' }, ['Ad', 'Boyut', 'Değiştirilme'].map((text) => el('span', { text }))),
@@ -5595,6 +6049,7 @@ window.WN = window.WN || {};
             row.size !== undefined && el('small.file-size', { text: WN.formatSize(row.size) }),
             row.modified && el('small.file-date', { text: WN.formatRelative(row.modified), title: WN.formatDate(row.modified) })));
         })) : empty('folder', 'Klasör boş', 'Bu klasörde dosya yok.'));
+      if (focused) $browser.find('.file-item, .link').last().trigger('focus');
     }
 
     function crumbs(parts) {
@@ -5625,8 +6080,9 @@ window.WN = window.WN || {};
         const content = await preview(file);
         if (ticket !== request || !isCurrent()) return;
         release();
+        $host.addClass('detail');
         $preview.empty().append(
-          el('div.preview-head', {},
+          el('div.preview-head', {}, back(),
             el('div', {}, el('strong', { text: name }), el('small', { text: `${WN.formatSize(file.size)} · ${WN.formatDate(file.lastModified)}` })),
             el('span.spacer'),
             content.text !== undefined && !content.truncated && button('Nota aktar', {
@@ -5638,7 +6094,8 @@ window.WN = window.WN || {};
       } catch (error) {
         if (ticket === request && isCurrent()) {
           release();
-          $preview.empty().append(empty('alert', 'Dosya açılamadı', WN.errorText(error)));
+          $host.addClass('detail');
+          $preview.empty().append(el('div.preview-head', {}, back(), el('strong', { text: name })), empty('alert', 'Dosya açılamadı', WN.errorText(error)));
         }
       }
     }
@@ -5677,7 +6134,7 @@ window.WN = window.WN || {};
   WN.views.files = { render, entries };
 })(window.WN);
 
-/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, notlar, günlük kayıtları, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
+/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, ortamlar, notlar, günlük ve yayın kayıtları, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
 (function (WN, $) {
   'use strict';
 
@@ -5724,7 +6181,7 @@ window.WN = window.WN || {};
     /** Link, projeye gitmeden doğrudan yeni sekmede açılır. */
     function linkResult({ title, url, project }) {
       return el('li', {}, el('a.result', { href: url, target: '_blank', rel: 'noopener noreferrer', on: { click: close } },
-        tile('globe'), el('span.result-text', {}, el('strong', { text: title }), el('small', { text: `${project} · ${WN.shortUrl(url)}` }))));
+        tile('globe'), el('span.result-text', {}, el('strong', { text: title }), el('small', { text: `${project} · ${WN.shortUrl(url)}` })), icon('external')));
     }
 
     function group(title, items) {
@@ -5742,8 +6199,12 @@ window.WN = window.WN || {};
         group('İşler', found.tasks.map((row) => result('task', row.title,
           [row.project, WN.tasks.statusOf(row.status)[1], row.waiting_for || row.detail.slice(0, 140)].filter(Boolean).join(' · '), [row.project_id, 'tasks', { taskId: row.id }]))),
         group('Linkler', found.links.map(linkResult)),
+        group('Ortamlar', found.environments.map((row) => result('server', row.name,
+          [row.project, row.url && WN.shortUrl(row.url), row.server].filter(Boolean).join(' · '), [row.project_id, 'overview', { environmentId: row.id }]))),
         group('Notlar', found.notes.map((row) => result('note', row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'notes', { noteId: row.id }]))),
         group('Günlük', found.entries.map((row) => result('entry', snippet(row.text, query), `${row.project} · ${WN.formatLongDay(WN.fromDayKey(row.day))}`, [null, 'journal', { day: row.day, entryId: row.id }]))),
+        group('Yayınlar', found.releases.map((row) => result('release', `${row.version} · ${row.environment}`,
+          [row.project, WN.formatLongDay(WN.fromDayKey(row.day)), row.detail.slice(0, 140)].filter(Boolean).join(' · '), [null, 'journal', { day: row.day, entryId: row.id }]))),
         group('Şifreler', found.secrets.map((row) => result('key', row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
         group('Dosya adları', files.map(({ project, path }) => result(fileIcon(path), path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
       ].filter(Boolean);

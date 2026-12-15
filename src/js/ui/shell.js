@@ -5,6 +5,7 @@
   const { el, icon, button, iconButton, field, checkbox, select, status, tile, projectIcon, toast, reportError, modal, confirm } = WN.ui;
 
   const TABS = [['overview', 'Özet', 'home'], ['tasks', 'İşler', 'task'], ['notes', 'Notlar', 'note'], ['secrets', 'Şifreler', 'key'], ['files', 'Dosyalar', 'folder']];
+  const PAGES = { today: 'Bugün', journal: 'Günlük', overview: 'Özet' };
   const STATUSES = [
     ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
   ];
@@ -101,6 +102,7 @@
     ws.onState = () => {};
     ws.onIndex = () => {};
     ws = null;
+    document.title = 'WorkNote';
   }
 
   // ---- Dar pencerede menü
@@ -255,9 +257,9 @@
     const scroll = $sidebar.find('.project-list').scrollTop() ?? 0;
     $sidebar.empty().append(
       el('h2.nav-label', { text: 'Çalışma alanı' }),
-      pageItem('today', 'Bugün', 'today', dueCount()),
-      pageItem('journal', 'Günlük', 'journal'),
-      pageItem('overview', 'Özet', 'home'),
+      pageItem('today', PAGES.today, 'today', dueCount()),
+      pageItem('journal', PAGES.journal, 'journal'),
+      pageItem('overview', PAGES.overview, 'home'),
       el('ul', {}, projectItem(general)),
       el('div.sidebar-head', {}, el('h2.nav-label', { text: 'Projeler' }), el('span.spacer'), iconButton('Yeni proje', 'plus', newProject)),
       el('div.filter', {}, icon('search'), $filter),
@@ -344,7 +346,7 @@
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
             title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm işleri, günlük kayıtları, notları, şifreleri ve linkleri silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
+            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, şifreleri, linkleri ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
             submit: 'Kayıtları sil',
           });
           if (!accepted) return;
@@ -376,6 +378,7 @@
         await ws.save();
         renderSidebar();
         renderHeader(ws.repo.project(project.id));
+        renderTitle();
         if (current.tab === 'files' || current.tab === 'overview') renderTab();
       },
     });
@@ -451,12 +454,22 @@
   }
 
   function show(projectId, tab, options = {}) {
+    const from = document.activeElement?.closest('.tabs, .sidebar')?.className;
     leaveGuard = null;
     current = { projectId, tab };
     closeMenu();
     renderSidebar();
     renderMain(options);
+    renderTitle();
+    // Menü ve sekmeler yeniden çizilir; görünüm kendi alanına odaklanmadıysa klavye aynı yerden sürer.
+    if (from && document.activeElement === document.body) $(`.${from} :is([aria-current], [aria-selected="true"])`).trigger('focus');
     if (recent) sessionStorage.setItem(POSITION_KEY, JSON.stringify({ workspace: recent.id, projectId, tab }));
+  }
+
+  /** Tarayıcı sekmesinin adı; birkaç WorkNote sekmesi açıkken ayırt edilir. */
+  function renderTitle() {
+    const name = current.projectId === null ? PAGES[current.tab] : ws.repo.project(current.projectId).name;
+    document.title = `${name} · WorkNote`;
   }
 
   function refresh() {
@@ -465,6 +478,7 @@
     if (current.projectId !== null && !ws.repo.project(current.projectId)) current = { projectId: null, tab: 'overview' };
     renderSidebar();
     renderMain();
+    renderTitle();
   }
 
   function renderProject(options) {
@@ -505,7 +519,7 @@
             project.folder !== '' && status(project.status, label),
             project.tags.map((tag) => el('span.tag', { text: tag }))),
           project.description && el('p.project-description', { text: project.description })),
-        button('Düzenle', { icon: 'edit', click: () => editProject(ws.repo.project(project.id)) })),
+        button('Düzenle', { icon: 'edit', click: () => editProject(ws.repo.project(project.id)) }).addClass('project-edit')),
       missing && el('p.notice', {}, icon('alert'),
         el('span', { text: `"${project.folder}" klasörü bulunamadı. Adı değiştiyse Düzenle'den yeni klasörü seçin.` })));
   }

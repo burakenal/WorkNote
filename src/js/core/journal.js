@@ -1,8 +1,8 @@
-/* Günlük: biten işler, elle eklenen kayıtlar, notlar ve commit'ler tek listede; "dün / bugün" ve haftalık rapor metinleri. */
+/* Günlük: yayınlar, biten işler, elle eklenen kayıtlar, notlar ve commit'ler tek listede; "dün / bugün" ve haftalık rapor metinleri. */
 (function (WN) {
   'use strict';
 
-  const KINDS = ['task', 'entry', 'note', 'commit']; // bir günün içindeki sıra
+  const KINDS = ['release', 'task', 'entry', 'note', 'commit']; // bir günün içindeki sıra
   const LOOK_BACK = 7; // "dün": son bir haftada kayıt olan en yakın gün (pazartesi günü cuma)
 
   function addDays(day, count) {
@@ -10,6 +10,9 @@
     date.setDate(date.getDate() + count);
     return WN.dayKey(date);
   }
+
+  /** Günlük satırı ve rapor maddesi: "2.4.1 yayınlandı (Canlı): Giriş hatası düzeltildi" */
+  const releaseText = ({ version, environment, detail }) => `${version} yayınlandı (${environment})${detail && `: ${detail}`}`;
 
   /**
    * from ile until (hariç) arasındaki günlerin maddeleri; gün, proje, tür ve saat sırasında.
@@ -21,6 +24,7 @@
     const at = (iso) => ({ day: WN.dayKey(new Date(iso)), at: Date.parse(iso) });
     const stored = repo.journal(from, until);
     return [
+      ...stored.releases.map((row) => ({ kind: 'release', id: row.id, project_id: row.project_id, title: releaseText(row), day: row.day, at: Date.parse(row.created_at), release: row })),
       ...stored.tasks.map((row) => ({ kind: 'task', id: row.id, project_id: row.project_id, title: row.title, ...at(row.done_at) })),
       ...stored.entries.map((row) => ({ kind: 'entry', id: row.id, project_id: row.project_id, title: row.text, day: row.day, at: Date.parse(row.created_at) })),
       ...stored.notes.flatMap((row) => {
@@ -38,7 +42,7 @@
 
   const bullet = (text) => `- ${text.trim().replace(/\s*\n\s*/g, '\n  ')}`;
 
-  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır. */
+  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; yayınlar ve biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır. */
   function byProject(repo, rows, separator) {
     const groups = Map.groupBy(rows, (row) => row.project_id);
     const rank = ({ kind }) => (kind ? KINDS.indexOf(kind) : KINDS.length);

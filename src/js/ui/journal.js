@@ -1,10 +1,10 @@
-/* Günlük sayfası: haftanın günleri; biten işler, elle eklenen kayıtlar, notlar ve commit'ler. Kopyalanacak raporlar da buradan açılır. */
+/* Günlük sayfası: haftanın günleri; yayınlar, biten işler, elle eklenen kayıtlar, notlar ve commit'ler. Kopyalanacak raporlar da buradan açılır. */
 (function (WN, $) {
   'use strict';
 
   const { el, icon, button, iconButton, field, checkbox, select, modal, confirm, copy, reportError } = WN.ui;
 
-  const KINDS = { task: ['Biten iş', 'check', 'iş'], entry: ['Kayıt', 'entry', 'kayıt'], note: ['Not', 'note', 'not'], commit: ['Commit', 'commit', 'commit'] };
+  const KINDS = { release: ['Yayın', 'release', 'yayın'], task: ['Biten iş', 'check', 'iş'], entry: ['Kayıt', 'entry', 'kayıt'], note: ['Not', 'note', 'not'], commit: ['Commit', 'commit', 'commit'] };
   const COMMIT_ROWS = 5;
 
   let shownWeek = null; // pazartesinin gün anahtarı; null: içinde bulunulan hafta
@@ -84,7 +84,8 @@
           button('İzin ver', { small: true, click: () => allow(waiting).catch(reportError) })),
         failed.length > 0 && el('p.notice', {}, icon('alert'),
           el('span', { text: `Kaynak klasörü okunamadı: ${names(failed)}. Projenin Özet sekmesinden yeniden seçin.` })),
-        loaded && sources === 0 && el('p.hint', { text: 'Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.' }));
+        loaded && sources === 0 && el('p.notice.quiet', {}, icon('info'),
+          el('span', { text: 'Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.' })));
     }
 
     async function allow(waiting) {
@@ -151,12 +152,20 @@
         task: () => WN.shell.open(item.project_id, 'tasks', { taskId: item.id }),
         note: () => WN.shell.open(item.project_id, 'notes', { noteId: item.id }),
         entry: () => edit(item),
+        release: () => WN.environments.editRelease(ws, item.release, { onDone: () => redraw(item) }),
       }[item.kind];
       return el(`li.journal-item${options?.entryId === item.id ? '.highlight' : ''}`, { 'data-id': item.id, 'data-kind': item.kind },
         el('span.journal-kind', { title: label }, icon(iconName), el('span.visually-hidden', { text: label })),
-        open ? el('button.link', { type: 'button', text: item.title, title: item.kind === 'entry' ? 'Düzenle' : 'Aç', on: { click: open } }) : el('span', { text: item.title }),
+        open ? el('button.link', { type: 'button', text: item.title, title: ['entry', 'release'].includes(item.kind) ? 'Düzenle' : 'Aç', on: { click: open } }) : el('span', { text: item.title }),
         el('small', { text: [item.detail, item.count > 1 && `${item.count} kez`].filter(Boolean).join(' · ') }),
-        el('small.journal-time', { text: item.kind === 'entry' ? '' : WN.formatTime(item.at) }));
+        el('small.journal-time', { text: ['entry', 'release'].includes(item.kind) ? '' : WN.formatTime(item.at) }));
+    }
+
+    /** Günlükten düzenlenen ya da silinen kayıttan sonra. */
+    function redraw(item) {
+      if (!isCurrent()) return;
+      draw();
+      $days.find(`[data-id="${item.id}"] button`).trigger('focus');
     }
 
     function edit(item) {
@@ -185,11 +194,7 @@
           changed = true;
           await ws.save({ sparse: true });
         },
-        onClose: () => {
-          if (!changed || !isCurrent()) return;
-          draw();
-          $days.find(`[data-id="${item.id}"] button`).trigger('focus');
-        },
+        onClose: () => { if (changed) redraw(item); },
       });
     }
 

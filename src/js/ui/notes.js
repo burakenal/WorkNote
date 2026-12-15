@@ -1,4 +1,4 @@
-/* Notlar sekmesi: solda liste, sağda düzenleyici. */
+/* Notlar sekmesi: solda liste, sağda düzenleyici. Dar alanda biri görünür; .detail düzenleyicinin açık olduğunu söyler (app.css). */
 (function (WN) {
   'use strict';
 
@@ -14,17 +14,28 @@
     const blank = () => ({ id: null, project_id: project.id, title: '', body: '', pinned: 0 });
 
     function renderList() {
+      const focused = $list[0].contains(document.activeElement);
       recount();
       $list.empty().append(
         el('div.pane-head', {}, el('h2', { text: notes.length ? `${notes.length} not` : 'Notlar' }), el('span.spacer'),
           button('Yeni not', { icon: 'plus', click: () => leaveThen(() => edit(blank())) })),
         el('ul', {}, notes.map((note) => el('li', {}, el('button.note-item', {
           type: 'button', 'aria-current': note.id === draft?.id ? 'true' : null,
-          on: { click: () => leaveThen(() => edit(note)) },
+          on: { click: () => { if (note.id === draft?.id) $host.addClass('detail'); else leaveThen(() => edit(note)); } },
         },
         el('span.note-title', {}, el('strong', { text: note.title }), !!note.pinned && icon('pin')),
         el('span.note-snippet', { text: note.body.slice(0, 140).replace(/\s+/g, ' ') }),
         el('small', { text: WN.formatRelative(note.updated_at), title: WN.formatDate(note.updated_at) }))))));
+      if (focused) $list.find('[aria-current]').trigger('focus');
+    }
+
+    /** Dar alanda düzenleyiciden listeye döner. Kaydedilmemiş not listede görünmeyeceği için önce sorulur. */
+    function backToList() {
+      leaveThen(() => {
+        if (!notes.length) { openFirst(); return; }
+        $host.removeClass('detail');
+        $list.find('[aria-current], .btn').last().trigger('focus');
+      });
     }
 
     /** Aynı sekmede başka nota geçerken de kaydedilmemiş değişikliği sorar. */
@@ -44,7 +55,8 @@
       }
     }
 
-    function edit(note) {
+    /** inList: dar alanda liste görünür kalır; not yalnızca geniş alandaki boşluğu doldurmak için açılmıştır. */
+    function edit(note, inList = false) {
       const $title = el('input.note-title-input', { type: 'text', val: note.title, placeholder: 'Başlık', 'aria-label': 'Not başlığı', maxlength: 200 });
       const $body = el('textarea.note-body', { val: note.body, placeholder: 'Notunuzu yazın', 'aria-label': 'Not metni', spellcheck: 'false' });
       const $save = button('Kaydet', { variant: 'primary', title: 'Ctrl+S', click: () => save().catch(reportError) });
@@ -52,6 +64,8 @@
       let pinned = !!note.pinned;
 
       const $meta = el('p.note-meta');
+      const $links = el('nav.note-links', { 'aria-label': 'Nottaki linkler' });
+      let shownLinks = null;
       const isDirty = () => $title.val() !== saved.title || $body.val() !== saved.body;
 
       function update() {
@@ -60,6 +74,17 @@
         $meta.toggleClass('dirty', dirty)
           .text(dirty ? 'Kaydedilmemiş değişiklikler var' : note.id ? `Son düzenleme: ${WN.formatRelative(note.updated_at)}` : 'Yeni not')
           .attr('title', note.id ? `Oluşturuldu: ${WN.formatDate(note.created_at)}` : null);
+        renderLinks();
+      }
+
+      /** Metin kutusundaki adres tıklanamaz; nottaki adresler altta link olarak durur. */
+      function renderLinks() {
+        const links = [...Map.groupBy(WN.findUrls($body.val()), (link) => link.url).values()].map(([first]) => first);
+        const signature = JSON.stringify(links);
+        if (signature === shownLinks) return;
+        shownLinks = signature;
+        $links.prop('hidden', !links.length).empty().append(links.map(({ title, url }) =>
+          el('a.note-link', { href: url, target: '_blank', rel: 'noopener noreferrer', title: url }, icon('external'), el('span', { text: title || WN.shortUrl(url) }))));
       }
 
       async function save() {
@@ -111,21 +136,24 @@
       guard({ dirty: isDirty, save });
       $title.add($body).on('input', update);
       $editor.empty().append(
-        el('div.note-head', {}, $title, $actions, $save),
+        el('div.note-head', {}, iconButton('Not listesine dön', 'previous', backToList).addClass('pane-back'), $title, $actions, $save),
         $meta,
         $body,
+        $links,
         el('p.hint.note-foot', {}, icon('info'), 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'));
       renderActions();
       renderList();
       update();
+      $host.toggleClass('detail', !inList);
       if (!note.id) $title.trigger('focus');
     }
 
     function openFirst() {
-      if (notes.length) { edit(notes[0]); return; }
+      if (notes.length) { edit(notes[0], true); return; }
       draft = null;
       guard(null);
       renderList();
+      $host.addClass('detail');
       $editor.empty().append(empty('note', 'Bu projede henüz not yok', 'Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.',
         button('İlk notu yaz', { variant: 'primary', click: () => edit(blank()) })));
     }

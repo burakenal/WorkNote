@@ -33,11 +33,20 @@ Hatırlatma bildirimi yoktur; geciken işler uygulama açıkken Bugün ve Özet 
 
 ### Günlük
 
-Menüdeki **Günlük** sayfası haftayı gün gün gösterir. Biten işler, eklenen ve değişen notlar, commit'ler kendiliğinden gelir; toplantı gibi eksik kalanları üstteki kutudan siz eklersiniz. Kaydı düzeltmek ya da silmek için üzerine tıklayın.
+Menüdeki **Günlük** sayfası haftayı gün gün gösterir. Yayınlar, biten işler, eklenen ve değişen notlar, commit'ler kendiliğinden gelir; toplantı gibi eksik kalanları üstteki kutudan siz eklersiniz. Kaydı düzeltmek ya da silmek için üzerine tıklayın.
 
 - **Dün / bugün** kısa durum metnini, **Haftalık rapor** gösterilen haftanın raporunu hazırlar. Metni kopyalamadan önce görür ve düzeltebilirsiniz. Commit'ler ve not başlıkları isteğe bağlıdır.
 - "Dün", son bir haftada kayıt olan en yakın gündür; pazartesi günü cuma gelir.
 - Arşivdeki projelerin geçmiş kayıtları Günlük'te kalır.
+
+### Ortamlar ve yayınlar
+
+Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamlar durur: adresi, sunucusu, ilgili şifre kayıtları ve yayındaki sürüm.
+
+- **Ortam ekle** ile yeni ortam açın. Şifre kayıtları **Şifreler** sekmesindekilerden seçilir; karttaki ada basınca o kayıt açılır. Kullanıcı adı ve şifre yalnızca kasada durur.
+- Yeni sürümü yayınlayınca ortamın kartında **Yayın ekle**'ye basın: sürüm, gün ve isterseniz neler değiştiği. Yayın, Günlük'e ve raporlara kendiliğinden girer. Yayını WorkNote yapmaz, yalnızca kaydını tutar.
+- **Yayın geçmişi** bütün ortamların yayınlarını listeler; düzeltmek ya da silmek için sürüme tıklayın. Ortam silinse de yayınları geçmişte ve Günlük'te kalır.
+- Ortamlar ve yayınlar Ctrl+K aramasında da çıkar.
 
 ### Kaynak klasörü
 
@@ -51,14 +60,16 @@ Kaynak kod, çalışma alanından başka bir yerde durabilir. Her projenin klas�
 
 ### Projeler
 
-Dar pencerede yan menü gizlenir; sol üstteki **Menü** düğmesiyle açılır.
+Dar pencerede yan menü gizlenir; sol üstteki **Menü** düğmesiyle açılır. Notlar ve Dosyalar sekmelerinde önce liste görünür; seçtiğiniz not ya da dosya listenin yerini alır, geri okuyla listeye dönülür.
 
-Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler ve kaynak kod, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
+Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, ortamlar ve kaynak kod, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
 
 - **Link ekle** ile adres ve isterseniz başlık girin. Link yeni sekmede açılır; Ctrl+K aramasında da çıkar.
 - Sırayı değiştirmek için linki sürükleyin (Esc geri alır). Klavyede linkin sağındaki tutamaca gelip ok tuşlarını kullanın.
 - **Kayıtlardan seç**, projenin şifre kayıtlarında ve notlarında geçen adresleri listeler; seçtikleriniz linklere kopyalanır.
 - Düzenlemek veya silmek için linkin üzerine gelip kalem simgesine basın.
+
+Notta geçen web adresleri, metnin altında tıklanabilir link olarak da görünür.
 
 Her projenin bir durumu vardır: **Planlandı**, **Geliştirmede**, **Testte**, **Canlıda**, **Beklemede** veya **Tamamlandı**. Projede **Düzenle > Durum** alanından değiştirilir; menüdeki klasör simgesi durumu gösterir. Yeni projeler **Geliştirmede** olarak açılır.
 
@@ -83,7 +94,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
   Proje A/
   Proje B/
   .worknote/
-    worknote.db      projeler, linkler, işler, günlük kayıtları, notlar, şifreli kayıtlar
+    worknote.db      projeler, linkler, ortamlar, yayınlar, işler, günlük kayıtları, notlar, şifreli kayıtlar
     index.json       dosya adı indeksi (silinirse yeniden oluşur)
     backups/         kayıttan önce alınan yedekler
 ```
@@ -97,7 +108,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 | Şifrelenir | Şifrelenmez |
 | --- | --- |
-| Kullanıcı adı, şifre, ek bilgi | İşler, günlük kayıtları, notlar, linkler, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
+| Kullanıcı adı, şifre, ek bilgi | İşler, günlük kayıtları, notlar, linkler, ortamlar, yayınlar, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
 
 - Şifreli alanlar AES-256-GCM ile korunur. Anahtar, ana paroladan PBKDF2-SHA256 (600.000 tur) ile türetilen bir anahtarla sarılır.
 - **Ana parola unutulursa şifreler geri getirilemez.** Kurtarma yolu yoktur; yalnızca kasa sıfırlanabilir.
@@ -119,7 +130,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), overview (proje özeti ve linkler), notes, secrets, files, search, settings; logo: çalışma alanı logosu
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), overview (proje özeti ve linkler), notes, secrets, files, search, settings; logo: çalışma alanı logosu
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
 build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri
 tests/          uçtan uca test (kurulu Edge/Chrome ile)

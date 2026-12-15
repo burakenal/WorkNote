@@ -104,6 +104,37 @@
     );
     CREATE INDEX ix_journal_day ON journal (day);
     `,
+    `
+    CREATE TABLE environments (
+      id         TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      name       TEXT NOT NULL,                -- Test, Canlı…
+      url        TEXT NOT NULL DEFAULT '',
+      server     TEXT NOT NULL DEFAULT '',
+      position   INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_environments_project ON environments (project_id, position);
+    CREATE TABLE environment_secrets (
+      environment_id TEXT NOT NULL REFERENCES environments (id) ON DELETE CASCADE,
+      secret_id      TEXT NOT NULL REFERENCES secrets (id) ON DELETE CASCADE,
+      PRIMARY KEY (environment_id, secret_id)
+    ) WITHOUT ROWID;
+    CREATE TABLE releases (
+      id               TEXT PRIMARY KEY,
+      project_id       TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      environment_id   TEXT REFERENCES environments (id) ON DELETE SET NULL,
+      environment_name TEXT NOT NULL DEFAULT '', -- yalnızca ortamı silinmiş yayınlarda dolu
+      version          TEXT NOT NULL,
+      day              TEXT NOT NULL,            -- yerel gün: 2026-12-15
+      detail           TEXT NOT NULL DEFAULT '',
+      created_at       TEXT NOT NULL,
+      updated_at       TEXT NOT NULL
+    );
+    CREATE INDEX ix_releases_project ON releases (project_id, day);
+    CREATE INDEX ix_releases_day ON releases (day);
+    `,
   ];
 
   let engine = null;

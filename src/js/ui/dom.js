@@ -95,13 +95,16 @@
     return archived ? 'archive' : PROJECT_ICONS[key];
   }
 
-  /** Kayıt listesi: simge, başlık, altında kısa bilgi ve tarih. rows: { icon, title, detail, at, click }; at yerine hazır yazı (when) verilebilir. */
+  /**
+   * Kayıt listesi: simge, başlık, altında kısa bilgi ve tarih. rows: { icon, title, detail, at, click }.
+   * icon yerine durum noktası (dot), at yerine hazır yazı (when) verilebilir; late, yazıyı gecikmiş gösterir.
+   */
   function records(rows) {
     return el('ul.records', {}, rows.map((row) => el('li', {}, el('button', { type: 'button', on: { click: row.click } },
-      tile(row.icon),
+      row.dot ? el('span.tile', {}, el(`span.dot.${row.dot}`)) : tile(row.icon),
       el('strong', { text: row.title }),
       el('small', { text: row.detail }),
-      row.when && el('small.when', { text: row.when }),
+      row.when && el(`small.when${row.late ? '.late' : ''}`, { text: row.when }),
       row.at && el('small.when', { text: WN.formatRelative(row.at), title: WN.formatDate(row.at) })))));
   }
 

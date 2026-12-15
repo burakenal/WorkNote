@@ -81,7 +81,7 @@
         ready: 'Bu klasörde ve bir alt düzeyinde git deposu bulunamadı. Deponun kendi klasörünü seçin.',
         failed: text,
       }[state];
-      $card.empty().append(
+      $card.toggleClass('slim', !repositories.length).empty().append(
         el('header.card-head', {},
           el('h2', { text: 'Kaynak kod' }),
           folder && el('small', { text: folder }),

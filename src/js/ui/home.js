@@ -212,7 +212,7 @@
     function count(project, key, tab, label) {
       const value = project[key];
       const text = value === null ? '—' : `${number(value)}${key === 'files' && ws.index.truncated.includes(project.folder) ? '+' : ''}`;
-      return el('td.num', {}, el(`button.count${value ? '' : '.zero'}`, {
+      return el('td.num', { 'data-key': key, 'data-label': label }, el(`button.count${value ? '' : '.zero'}`, {
         type: 'button', 'aria-label': `${project.name}: ${text} ${label}`, on: { click: () => go(project.id, tab) },
       }, text));
     }
@@ -232,7 +232,7 @@
         count(project, 'notes', 'notes', 'not'),
         count(project, 'secrets', 'secrets', 'şifre'),
         count(project, 'files', 'files', 'dosya'),
-        el('td.when', { text: project.last ? WN.formatRelative(project.last) : '—', title: project.last ? WN.formatDate(project.last) : null }));
+        el(`td.when${project.last ? '' : '.none'}`, { text: project.last ? WN.formatRelative(project.last) : '—', title: project.last ? WN.formatDate(project.last) : null }));
     }
 
     function draw() {
@@ -273,11 +273,11 @@
       },
       late.length && {
         icon: 'task', urgent: true, title: `${late.length} işin son tarihi geçti`,
-        links: late.map((task) => [`${task.title} (${task.project})`, [task.project_id, 'tasks', { taskId: task.id }]]),
+        links: late.map((task) => [task.title, [task.project_id, 'tasks', { taskId: task.id }], task.project]),
       },
       oldSecrets.length && {
         icon: 'key', title: `${oldSecrets.length} şifre kaydı bir yıldır güncellenmedi`,
-        links: oldSecrets.map((row) => [`${row.title} (${row.project})`, [row.project_id, 'secrets', { secretId: row.id }]]),
+        links: oldSecrets.map((row) => [row.title, [row.project_id, 'secrets', { secretId: row.id }], row.project]),
       },
       quiet.length && {
         icon: 'clock', title: `Geliştirme ya da testteki ${quiet.length} projede ${QUIET_DAYS} gündür kayıt yok`,
@@ -293,7 +293,8 @@
           el('strong', { text: item.title }),
           item.text && el('p.hint', { text: item.text }),
           el('div.alert-links', {},
-            item.links.slice(0, LINKS).map(([label, target]) => el('button.link', { type: 'button', on: { click: () => go(...target) } }, icon('chevron'), el('span', { text: label }))),
+            item.links.slice(0, LINKS).map(([label, target, project]) => el('button.link', { type: 'button', on: { click: () => go(...target) } },
+              icon('chevron'), el('span', {}, label, project && el('small', { text: project })))),
             item.links.length > LINKS && el('small', { text: `ve ${item.links.length - LINKS} tane daha` }))))))
         : el('p.card-empty.calm', {}, icon('check'), 'Bekleyen bir şey yok.'));
   }

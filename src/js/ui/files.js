@@ -1,4 +1,4 @@
-/* Dosyalar sekmesi: proje klasöründe canlı gezinme ve önizleme. Dosyalara yalnızca okuma yapılır. */
+/* Dosyalar sekmesi: proje klasöründe canlı gezinme ve önizleme. Dosyalara yalnızca okuma yapılır. Dar alanda liste ya da önizleme görünür (.detail, app.css). */
 (function (WN) {
   'use strict';
 
@@ -38,8 +38,14 @@
       objectUrl = null;
     }
 
+    const back = () => iconButton('Dosya listesine dön', 'previous', () => {
+      $host.removeClass('detail');
+      $browser.find('[aria-current]').trigger('focus');
+    }).addClass('pane-back');
+
     function hint() {
       release();
+      $host.removeClass('detail');
       $preview.empty().append(empty('file-text', 'Dosya seçin', 'Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.'));
     }
 
@@ -53,6 +59,7 @@
         return;
       }
       if (!isCurrent()) return;
+      const focused = $browser[0].contains(document.activeElement);
       $browser.empty().append(
         crumbs(parts),
         rows.length > 0 && el('div.file-columns', { 'aria-hidden': 'true' }, ['Ad', 'Boyut', 'Değiştirilme'].map((text) => el('span', { text }))),
@@ -64,6 +71,7 @@
             row.size !== undefined && el('small.file-size', { text: WN.formatSize(row.size) }),
             row.modified && el('small.file-date', { text: WN.formatRelative(row.modified), title: WN.formatDate(row.modified) })));
         })) : empty('folder', 'Klasör boş', 'Bu klasörde dosya yok.'));
+      if (focused) $browser.find('.file-item, .link').last().trigger('focus');
     }
 
     function crumbs(parts) {
@@ -94,8 +102,9 @@
         const content = await preview(file);
         if (ticket !== request || !isCurrent()) return;
         release();
+        $host.addClass('detail');
         $preview.empty().append(
-          el('div.preview-head', {},
+          el('div.preview-head', {}, back(),
             el('div', {}, el('strong', { text: name }), el('small', { text: `${WN.formatSize(file.size)} · ${WN.formatDate(file.lastModified)}` })),
             el('span.spacer'),
             content.text !== undefined && !content.truncated && button('Nota aktar', {
@@ -107,7 +116,8 @@
       } catch (error) {
         if (ticket === request && isCurrent()) {
           release();
-          $preview.empty().append(empty('alert', 'Dosya açılamadı', WN.errorText(error)));
+          $host.addClass('detail');
+          $preview.empty().append(el('div.preview-head', {}, back(), el('strong', { text: name })), empty('alert', 'Dosya açılamadı', WN.errorText(error)));
         }
       }
     }

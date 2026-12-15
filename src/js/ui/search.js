@@ -1,0 +1,109 @@
+/* Üst çubuktaki genel arama (Ctrl+K): projeler, notlar, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
+(function (WN, $) {
+  'use strict';
+
+  const { el, icon, button } = WN.ui;
+
+  /** Eşleşmenin çevresinden kısa bir parça. */
+  function snippet(text, query) {
+    const flat = text.replace(/\s+/g, ' ');
+    // fold() bazı karakterlerde uzunluğu değiştirebilir; konum yaklaşık olsa da yeterlidir.
+    const at = WN.fold(flat).indexOf(WN.terms(query)[0]);
+    const start = Math.max(0, at - 40);
+    return `${start > 0 ? '…' : ''}${flat.slice(start, start + 140)}`;
+  }
+
+  function create(ws) {
+    let contentSearch = null;
+    const $input = el('input', {
+      type: 'search', id: 'global-search', placeholder: 'Tüm projelerde ara', 'aria-label': 'Tüm projelerde ara', autocomplete: 'off',
+    });
+    const $panel = el('div.search-panel').prop('hidden', true);
+    const $root = el('div.search', {}, icon('search'), $input, el('kbd', { 'aria-hidden': 'true', text: 'Ctrl K' }), $panel);
+
+    function stopContentSearch() {
+      contentSearch?.abort();
+      contentSearch = null;
+    }
+
+    function close() {
+      stopContentSearch();
+      $panel.prop('hidden', true);
+    }
+
+    function go(...target) {
+      close();
+      $input.trigger('blur');
+      WN.shell.open(...target);
+    }
+
+    function result(iconName, title, detail, target) {
+      return el('li', {}, el('button.result', { type: 'button', on: { click: () => go(...target) } },
+        icon(iconName), el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
+    }
+
+    function group(title, items) {
+      return items.length ? el('section', {}, el('h3', { text: title }), el('ul', {}, items)) : null;
+    }
+
+    function render() {
+      stopContentSearch();
+      const query = $input.val().trim();
+      if (!query) { close(); return; }
+      const found = ws.repo.search(query);
+      const files = ws.searchFiles(query);
+      const groups = [
+        group('Projeler', found.projects.map((row) => result('folder', row.name, row.archived ? 'Arşivde' : '', [row.id]))),
+        group('Notlar', found.notes.map((row) => result('note', row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'notes', { noteId: row.id }]))),
+        group('Şifreler', found.secrets.map((row) => result('key', row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
+        group('Dosya adları', files.map(({ project, path }) => result('file', path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
+      ].filter(Boolean);
+
+      const $contents = el('div.content-search');
+      $panel.empty().prop('hidden', false).append(
+        groups.length ? groups : el('p.hint', { text: 'Kayıtlarda ve dosya adlarında sonuç yok.' }),
+        ws.scanning && el('p.hint', { text: 'Dosya adları hâlâ taranıyor; sonuçlar eksik olabilir.' }),
+        $contents);
+      if (query.length >= 3) {
+        $contents.append(button('Metin dosyalarının içinde de ara', { icon: 'search', click: () => searchContents(query, $contents) }));
+      }
+    }
+
+    async function searchContents(query, $contents) {
+      const controller = new AbortController();
+      contentSearch = controller;
+      const $list = el('ul');
+      const $status = el('p.hint', { text: 'Dosyaların içinde aranıyor…' });
+      $contents.empty().append(el('h3', { text: 'Dosya içerikleri' }), $list, $status);
+      let count = 0;
+      await ws.searchContents(query, {
+        signal: controller.signal,
+        onHit: ({ project, path, line, text }) => {
+          count += 1;
+          $list.append(result('file', path.split('/').at(-1), `${project.name} · satır ${line}: ${text}`, [project.id, 'files', { path }]));
+        },
+      });
+      if (!controller.signal.aborted) $status.text(count ? `${count} dosyada bulundu.` : 'Dosya içeriklerinde sonuç yok.');
+    }
+
+    $input.on('input', WN.debounce(render, 150));
+    $input.on('focus', () => { if ($input.val().trim() && $panel.prop('hidden')) render(); });
+    $root.on('keydown', (event) => {
+      if (event.key === 'Escape') { close(); $input.trigger('blur'); return; }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+        if (event.key === 'Enter' && event.target === $input[0]) $panel.find('.result').first().trigger('click');
+        return;
+      }
+      event.preventDefault();
+      const items = [$input[0], ...$panel.find('button').get()];
+      const next = items.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
+      items[Math.min(Math.max(next, 0), items.length - 1)].focus();
+    });
+    $(document).off('pointerdown.search').on('pointerdown.search', (event) => {
+      if (!$root[0].contains(event.target)) close();
+    });
+    return $root;
+  }
+
+  WN.search = { create };
+})(window.WN, window.jQuery);

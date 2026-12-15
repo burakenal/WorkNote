@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>WorkNote</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23da0d16'/%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>{{CSS}}</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" class="logo-bg"/><path d="M8 10l4 12 4-9 4 9 4-12" class="logo-line"/></symbol>
+{{ICONS}}
+</svg>
+<div id="app"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript>WorkNote için JavaScript gereklidir.</noscript>
+<script type="text/plain" id="sqlite-wasm">{{WASM}}</script>
+<script type="text/plain" id="licenses">{{LICENSES}}</script>
+{{SCRIPTS}}
+</body>
+</html>

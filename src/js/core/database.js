@@ -1,0 +1,155 @@
+/* sql.js sarmalayıcısı ve şema sürümleri. Şema değişikliği = MIGRATIONS dizisinin sonuna yeni adım. */
+(function (WN) {
+  'use strict';
+
+  const MIGRATIONS = [
+    `
+    CREATE TABLE settings (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE projects (
+      id          TEXT PRIMARY KEY,
+      folder      TEXT UNIQUE,               -- kök klasör altındaki klasör adı; '' = Genel
+      name        TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'waiting', 'done')),
+      pinned      INTEGER NOT NULL DEFAULT 0,
+      archived    INTEGER NOT NULL DEFAULT 0,
+      created_at  TEXT NOT NULL,
+      updated_at  TEXT NOT NULL
+    );
+    CREATE TABLE project_tags (
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      tag        TEXT NOT NULL,
+      PRIMARY KEY (project_id, tag)
+    ) WITHOUT ROWID;
+    CREATE TABLE notes (
+      id         TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      title      TEXT NOT NULL,
+      body       TEXT NOT NULL DEFAULT '',
+      pinned     INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_notes_project ON notes (project_id, updated_at);
+    CREATE TABLE vault (
+      id          INTEGER PRIMARY KEY CHECK (id = 1),
+      kdf         TEXT NOT NULL,
+      iterations  INTEGER NOT NULL,
+      salt        BLOB NOT NULL,
+      wrap_iv     BLOB NOT NULL,
+      wrapped_key BLOB NOT NULL
+    );
+    CREATE TABLE secrets (
+      id         TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      title      TEXT NOT NULL,
+      kind       TEXT NOT NULL,
+      url        TEXT NOT NULL DEFAULT '',
+      iv         BLOB NOT NULL,
+      payload    BLOB NOT NULL,              -- AES-GCM: kullanıcı adı, şifre, ek bilgi
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_secrets_project ON secrets (project_id, title);
+    `,
+  ];
+
+  let engine = null;
+
+  async function loadEngine() {
+    if (!engine) {
+      const encoded = document.getElementById('sqlite-wasm').textContent.trim();
+      const wasmBinary = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+      engine = await window.initSqlJs({ wasmBinary });
+    }
+    return engine;
+  }
+
+  class Database {
+    #db;
+
+    constructor(db) {
+      this.#db = db;
+      this.#configure();
+    }
+
+    /** bytes verilmezse boş veritabanı açar. Her iki durumda da şemayı güncel sürüme getirir. */
+    static async open(bytes) {
+      const SQL = await loadEngine();
+      let database;
+      try {
+        database = new Database(new SQL.Database(bytes));
+        if (bytes && database.value('PRAGMA quick_check') !== 'ok') throw new Error('quick_check');
+      } catch {
+        throw new WN.UserError('Veritabanı dosyası okunamadı ya da bozuk. .worknote/backups klasöründeki son yedeği worknote.db adıyla geri koyabilirsiniz.');
+      }
+      database.#migrate();
+      return database;
+    }
+
+    // export() bağlantıyı kapatıp yeniden açar; PRAGMA'lar ve özel fonksiyonlar her seferinde yeniden kurulmalıdır.
+    #configure() {
+      this.#db.run('PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;');
+      this.#db.create_function('fold', (value) => WN.fold(value));
+    }
+
+    #migrate() {
+      const version = this.value('PRAGMA user_version');
+      if (version > MIGRATIONS.length) {
+        throw new WN.UserError('Bu çalışma alanı daha yeni bir WorkNote sürümüyle oluşturulmuş. WorkNote.html dosyanızı güncelleyin.');
+      }
+      for (let next = version; next < MIGRATIONS.length; next += 1) {
+        this.transaction(() => {
+          this.#db.exec(MIGRATIONS[next]);
+          this.#db.exec(`PRAGMA user_version = ${next + 1}`);
+        });
+      }
+    }
+
+    run(sql, params = []) { this.#db.run(sql, params); }
+
+    all(sql, params = []) {
+      const statement = this.#db.prepare(sql);
+      try {
+        statement.bind(params);
+        const rows = [];
+        while (statement.step()) rows.push(statement.getAsObject());
+        return rows;
+      } finally {
+        statement.free();
+      }
+    }
+
+    get(sql, params) { return this.all(sql, params)[0] ?? null; }
+
+    value(sql, params) {
+      const row = this.get(sql, params);
+      return row ? Object.values(row)[0] : null;
+    }
+
+    transaction(work) {
+      this.#db.run('BEGIN');
+      try {
+        const result = work();
+        this.#db.run('COMMIT');
+        return result;
+      } catch (error) {
+        this.#db.run('ROLLBACK');
+        throw error;
+      }
+    }
+
+    export() {
+      const bytes = this.#db.export();
+      this.#configure();
+      return bytes;
+    }
+
+    close() { this.#db.close(); }
+  }
+
+  WN.Database = Database;
+})(window.WN);

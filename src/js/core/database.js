@@ -2,6 +2,16 @@
 (function (WN) {
   'use strict';
 
+  // 7. adımla gelen hazır not şablonları. Kullanıcı değiştirip silebildiği için sonradan düzeltmek, var olan alanları etkilemez.
+  const TEMPLATES = [
+    ['meeting', 'Toplantı {tarih}', ['Katılanlar:', '', 'Konular:', '', 'Kararlar:', '', 'Yapılacaklar:', '☐ ']],
+    ['release', 'Yayın kontrolü {tarih}', ['Sürüm:', 'Ortam:', '', 'Yayından önce', '☐ Değişiklikler test ortamında denendi', '☐ Veritabanı yedeği alındı',
+      '☐ Ayar dosyaları kontrol edildi', '☐ İlgililere haber verildi', '', 'Yayından sonra', '☐ Giriş ve ana ekranlar denendi', '☐ Hata kayıtlarına bakıldı',
+      '☐ Yayın, ortamın kartına eklendi', '', 'Sorun çıkarsa geri dönüş:']],
+    ['bug', 'Hata incelemesi {tarih}', ['Belirti:', 'Ne zaman başladı:', 'Nasıl tekrarlanır:', '', 'Bakılanlar:', '', 'Neden:', 'Çözüm:', '',
+      '☐ Düzeltme denendi', '☐ Bildirene dönüş yapıldı']],
+  ];
+
   const MIGRATIONS = [
     `
     CREATE TABLE settings (
@@ -134,6 +144,27 @@
     );
     CREATE INDEX ix_releases_project ON releases (project_id, day);
     CREATE INDEX ix_releases_day ON releases (day);
+    `,
+    `
+    CREATE TABLE snippets (
+      id         TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      title      TEXT NOT NULL,
+      kind       TEXT NOT NULL,                -- command, sql
+      body       TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_snippets_project ON snippets (project_id);
+    CREATE TABLE templates (                   -- not şablonları; bütün projelerde aynı
+      id         TEXT PRIMARY KEY,
+      title      TEXT NOT NULL,                -- {tarih} ve {proje} yeni notta dolar
+      body       TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    ${TEMPLATES.map(([id, title, lines]) => `INSERT INTO templates VALUES ('${id}', '${title}', '${lines.join('\n')}',
+      strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));`).join('\n')}
     `,
   ];
 

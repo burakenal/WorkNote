@@ -21,6 +21,7 @@
     }
     return {
       all: () => run('readonly', (table) => table.getAll()),
+      get: (key) => run('readonly', (table) => table.get(key)),
       put: (row) => run('readwrite', (table) => table.put(row)),
       remove: (key) => run('readwrite', (table) => table.delete(key)),
     };
@@ -53,7 +54,15 @@
   WN.sources = {
     /** Proje kimliği → klasör tanıtıcısı. */
     all: async () => new Map((await sources.all()).map((row) => [row.project, row.handle])),
-    set: (project, handle) => sources.put({ project, handle }),
+    /** Elle yazılan tam yol, aynı klasör yeniden seçilirse kalır; başka klasörde geçersizdir. */
+    async set(project, handle) {
+      const row = await sources.get(project);
+      const same = row && await row.handle.isSameEntry(handle);
+      await sources.put({ project, handle, path: same ? row.path : undefined });
+    },
     clear: sources.remove,
+    /** Klasörün kullanıcının yazdığı tam yolu; yazılmadıysa boş. Tarayıcı yolu kendisi bildirmez. */
+    path: async (project) => (await sources.get(project))?.path ?? '',
+    setPath: async (project, path) => sources.put({ ...await sources.get(project), path }),
   };
 })(window.WN);

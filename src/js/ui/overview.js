@@ -1,4 +1,4 @@
-/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar, komutlar ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
 (function (WN) {
   'use strict';
 
@@ -17,6 +17,7 @@
     $host.addClass('overview').append(
       linkCard(ws, project),
       project.folder !== '' && WN.environments.card(context),
+      WN.snippets.card(context),
       WN.source.card(context),
       el('div.overview-grid', {}, el('div.overview-column', {},
         card({
@@ -53,6 +54,7 @@
           empty: 'Bu projede kayıtlı şifre yok.',
         }),
         fileCard(context, go))));
+    $host.find('.highlight')[0]?.scrollIntoView({ block: 'nearest' });
   }
 
   function card({ title, hint, action, rows, more, showMore, empty }) {

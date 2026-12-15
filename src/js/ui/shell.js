@@ -346,7 +346,7 @@
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
             title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, şifreleri, linkleri ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
+            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, şifreleri, linkleri, komutları ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
             submit: 'Kayıtları sil',
           });
           if (!accepted) return;
@@ -553,7 +553,7 @@
       if (key === 'k') { event.preventDefault(); closeMenu(); $('#global-search').trigger('focus').trigger('select'); }
       if (key === 's') {
         event.preventDefault();
-        if (leaveGuard?.dirty() && !$('dialog[open]').length) leaveGuard.save().catch(reportError);
+        if (leaveGuard?.canSave() && !$('dialog[open]').length) leaveGuard.save().catch(reportError);
       }
     });
     $(window).on('focus', () => {

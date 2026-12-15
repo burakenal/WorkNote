@@ -4,7 +4,7 @@ export const ICONS = {
   'folder-planned': 'folder-kanban', 'folder-active': 'folder-code', 'folder-testing': 'folder-search', 'folder-live': 'folder-up',
   'folder-waiting': 'folder-clock', 'folder-done': 'folder-check',
   'folder-missing': 'folder-x', 'folder-plus': 'folder-plus', archive: 'archive', note: 'notebook-text',
-  key: 'key-round', lock: 'lock', unlock: 'lock-open', shield: 'shield-check', globe: 'globe', database: 'database', server: 'server', code: 'braces',
+  key: 'key-round', lock: 'lock', unlock: 'lock-open', shield: 'shield-check', globe: 'globe', database: 'database', server: 'server', code: 'braces', terminal: 'square-terminal', editor: 'code-xml', template: 'layout-template', 'template-add': 'copy-plus', checkbox: 'square-check-big',
   clock: 'history', check: 'check', alert: 'triangle-alert', info: 'info', search: 'search', plus: 'plus', edit: 'square-pen', trash: 'trash-2',
   copy: 'copy', download: 'download', refresh: 'refresh-cw', pin: 'pin', eye: 'eye', 'eye-off': 'eye-off', settings: 'settings',
   sliders: 'sliders-horizontal', swap: 'arrow-left-right', theme: 'sun-moon', close: 'x', chevron: 'chevron-right', previous: 'chevron-left', sort: 'chevron-down', external: 'arrow-up-right', table: 'table-2', grip: 'grip-vertical',

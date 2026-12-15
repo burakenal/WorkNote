@@ -549,7 +549,7 @@ try {
     await js("T.click('Özet')");
     await until("document.querySelectorAll('.alerts li').length === 2");
     assert.match(await js("T.text('.alerts')"), /1 projenin klasörü bulunamadı.*Zeta.*1 şifre kaydı bir yıldır güncellenmedi.*Portal yönetimi/);
-    await js("T.click('Portal yönetimi (Alfa Portal)')");
+    await js("T.click('Portal yönetimi' + 'Alfa Portal')");
     await until("T.text('.secret.highlight strong') === 'Portal yönetimi'");
   });
 
@@ -673,7 +673,7 @@ try {
       old.run('DROP TABLE links');
       old.run('DROP TABLE tasks');
       old.run('DROP TABLE journal');
-      for (const table of ['environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
+      for (const table of ['snippets', 'templates', 'environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
       old.run('PRAGMA user_version = 1');
       const db = await WN.Database.open(old.export());
       const repo = new WN.Repository(db);
@@ -683,7 +683,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [6, 'Eski not', true, false, 0]);
+    })()`), [7, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -694,7 +694,7 @@ try {
       old.run("ALTER TABLE projects ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'waiting', 'done'))");
       old.run('DROP TABLE tasks');
       old.run('DROP TABLE journal');
-      for (const table of ['environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
+      for (const table of ['snippets', 'templates', 'environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
       old.run('PRAGMA user_version = 2');
       for (const status of ['active', 'waiting', 'done']) {
         const id = repo.addProject(status, status);
@@ -818,7 +818,7 @@ try {
     await js("localStorage.setItem('worknote.theme', 'dark')");
     await page.goto(url);
     await until("T.text('.home h1') === 'Bugün'");
-    assert.deepEqual(await js("[getComputedStyle(document.documentElement).colorScheme, !!document.querySelector('head > script')?.textContent.includes('worknote.theme')]"), ['dark', true]);
+    assert.deepEqual(await js("[getComputedStyle(document.documentElement).colorScheme, [...document.querySelectorAll('head > script')].some((n) => n.textContent.includes('worknote.theme'))]"), ['dark', true]);
     await shot('13b-bugun-koyu');
     await js("localStorage.removeItem('worknote.theme'); WN.theme.apply()");
     assert.equal(await js('getComputedStyle(document.documentElement).colorScheme'), 'light');
@@ -827,7 +827,7 @@ try {
   await test('geciken iş Özet uyarısında çıkar ve işe götürür; aramada bulunur', async () => {
     await js("T.click('Özet')");
     await until("/1 işin son tarihi geçti/.test(T.text('.alerts'))");
-    await js("T.click('Oturum hatası (Alfa Portal)')");
+    await js("T.click('Oturum hatası' + 'Alfa Portal')");
     await until("T.text('.task.highlight [data-control=title]') === 'Oturum hatası'");
     assert.match(await search('test ekibinden'), /İşler.*Yayın notları.*Alfa Portal · Bekliyor/);
     await js("T.set(document.getElementById('global-search'), '')");
@@ -1120,6 +1120,157 @@ try {
     })()`), [1, 0, false, 0, 0]);
   });
 
+  console.log('Komutlar, şablonlar ve VS Code');
+  const snippets = () => js("[...document.querySelectorAll('.snippets .record')].map((n) => [n.querySelector('strong').textContent, n.querySelector('.code').textContent])");
+  const noteBody = "document.querySelector('.note-body')";
+  const setBody = (text) => js(`T.set(${noteBody}, ${str(text)})`);
+
+  await test('komut ve SQL eklenir, kopyalanır, düzenlenir; boş metin reddedilir, HTML çalışmaz', async () => {
+    await openProject('Alfa Portal', 'Özet');
+    await js("T.click('Komut ekle'); T.click('Kaydet')");
+    await until("/Komutu ya da sorguyu yazın/.test(T.scope().querySelector('.form-error')?.textContent)");
+    await js("T.fill('Metin', '\\n  \\nSELECT *\\n  FROM Uyeler <b>x</b>\\n\\n'); T.field('Tür').value = 'sql'; T.click('Kaydet')");
+    await dialogClosed();
+    await js("T.click('Komut ekle'); T.fill('Ad', 'Çalıştır'); T.fill('Metin', 'dotnet run\\n'); T.click('Kaydet')");
+    await dialogClosed();
+    assert.deepEqual(await snippets(), [['Çalıştır', 'dotnet run'], ['SELECT *', 'SELECT * FROM Uyeler <b>x</b>']]);
+    assert.equal(await js("document.querySelectorAll('.snippets b').length"), 0);
+    await js("T.click('Kopyala: Çalıştır')");
+    await until("window.copied === 'dotnet run'", 'sondaki satır sonu kopyalanmamalı');
+    await js("[...document.querySelectorAll('.snippets .record')].at(-1).click(); T.fill('Ad', 'Üye listesi'); T.click('Kaydet')");
+    await dialogClosed();
+    await js("T.click('Kopyala: Üye listesi')");
+    await until("window.copied === 'SELECT *\\n  FROM Uyeler <b>x</b>'");
+    await shot('16-komutlar');
+  });
+
+  await test('komut aramada bulunur ve özetinde açılır; Genel\'de de eklenebilir, silinince gider', async () => {
+    await openProject('Zeta');
+    assert.match(await search('uyeler'), /Komutlar.*Üye listesi.*Alfa Portal/);
+    await js("document.querySelector('.search-panel .result').click()");
+    await until("T.text('.snippets .highlight strong') === 'Üye listesi'");
+    await js("T.set(document.getElementById('global-search'), '')");
+    await openProject('Genel', 'Özet');
+    for (let i = 1; i <= 9; i += 1) {
+      await js(`T.click('Komut ekle'); T.fill('Metin', 'komut ${i}'); T.click('Kaydet')`);
+      await dialogClosed();
+    }
+    assert.equal((await snippets()).length, 8);
+    await js("T.click('Tümünü göster (9)')");
+    assert.equal((await snippets()).length, 9);
+    await js("[...document.querySelectorAll('.snippets .record')].at(-1).click(); T.click('Komutu sil')");
+    await until("document.querySelectorAll('dialog').length === 2");
+    await js("T.click('Komutu sil')");
+    await dialogClosed();
+    assert.equal((await snippets()).length, 8);
+  });
+
+  await test('onay kutusu: satıra eklenir, Ctrl+Enter işaretler, Enter sürdürür; kayıtlı notta hemen kaydedilir', async () => {
+    await openProject('Alfa Portal');
+    const key = (name, ctrlKey = false) => js(`${noteBody}.dispatchEvent(new KeyboardEvent('keydown', { key: ${str(name)}, ctrlKey: ${ctrlKey}, bubbles: true, cancelable: true }))`);
+    await js("T.click('Yeni not'); T.set(document.querySelector('.note-title-input'), 'Kontrol')");
+    await setBody('- yedek al\n\n  haber ver');
+    await js(`${noteBody}.focus(); ${noteBody}.select(); T.click('Onay kutusu')`);
+    assert.equal(await js(`${noteBody}.value`), '☐ yedek al\n\n  ☐ haber ver');
+    assert.equal(await js("T.text('.note-progress')"), '0/2');
+    await js("T.click('Kaydet')");
+    await until("T.saved() && T.text('.note-item[aria-current] strong') === 'Kontrol'");
+    await js(`${noteBody}.setSelectionRange(4, 4)`);
+    await key('Enter', true);
+    await until("T.saved() && /· 1\\/2$/.test(T.text('.note-item[aria-current] small'))", 'işaretleme ayrıca Kaydet istememeli');
+    assert.equal((await readDatabase()).db.prepare("SELECT body FROM notes WHERE title = 'Kontrol'").get().body, '☑ yedek al\n\n  ☐ haber ver');
+    await js(`${noteBody}.setSelectionRange(99, 99)`);
+    await key('Enter');
+    assert.equal(await js(`${noteBody}.value`), '☑ yedek al\n\n  ☐ haber ver\n  ☐ ');
+    await key('Enter');
+    assert.equal(await js(`${noteBody}.value`), '☑ yedek al\n\n  ☐ haber ver\n', 'boş kutuda Enter listeyi bitirir');
+    await js("T.click('Kaydet')");
+    await until("T.saved() && T.button('Kaydet').disabled");
+  });
+
+  await test('kutuya tıklamak işaretler; yanındaki yazıya ve alttaki boşluğa tıklamak işaretlemez', async () => {
+    // Konum, sayfadakiyle aynı biçimdeki ölçümden değil, satır yüksekliğinden hesaplanır.
+    const click = (x, line) => js(`(() => {
+      const area = ${noteBody}; const style = getComputedStyle(area); const box = area.getBoundingClientRect();
+      const start = area.value.split('\\n').slice(0, ${line}).join('\\n').length + (${line} ? 1 : 0);
+      area.setSelectionRange(start, start);
+      area.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: box.left + parseFloat(style.paddingLeft) + ${x}, clientY: box.top + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) * (${line} + .5) - area.scrollTop }));
+      return area.value.split('\\n')[${line}][0];
+    })()`);
+    await setBody('☐ bir\n☐ iki');
+    assert.deepEqual([await click(5, 0), await click(60, 1), await click(5, 1), await click(5, 1)], ['☑', '☐', '☑', '☐']);
+    const below = await js(`(() => { const area = ${noteBody}; const box = area.getBoundingClientRect(); area.setSelectionRange(6, 6); area.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: box.left + 5, clientY: box.bottom - 4 })); return area.value; })()`);
+    assert.equal(below, '☑ bir\n☐ iki');
+    await js("T.click('Kaydet')");
+    await until("T.saved() && T.button('Kaydet').disabled");
+  });
+
+  await test('hazır şablon tarihi ve kutularıyla açılır; dokunulmadan çıkılırsa kaydedilmez ve sorulmaz', async () => {
+    const before = await js("document.querySelectorAll('.note-item').length");
+    await js("T.click('Şablondan yeni not')");
+    assert.equal(await js("document.querySelectorAll('dialog .record').length"), 3);
+    await js("[...document.querySelectorAll('dialog .record')].find((n) => /^Yayın kontrolü/.test(n.textContent)).click()");
+    assert.equal(await js("document.querySelector('.note-title-input').value === 'Yayın kontrolü ' + WN.formatLongDay(new Date())"), true);
+    assert.deepEqual(await js("[T.text('.note-progress'), T.button('Kaydet').disabled, document.querySelectorAll('dialog[open]').length]"), ['0/7', false, 0]);
+    await dialogClosed();
+    await openProject('Alfa Portal');
+    assert.equal(await js("document.querySelectorAll('.note-item').length"), before);
+  });
+
+  await test('not şablon olarak kaydedilir: işaretler boşalır; şablon her projede açılır, düzenlenir ve silinir', async () => {
+    await js("[...document.querySelectorAll('.note-item')].find((n) => /Kontrol/.test(n.textContent)).click(); T.click('Şablon olarak kaydet')");
+    assert.equal(await js("T.field('Metin').value"), '☐ bir\n☐ iki');
+    await js("T.fill('Başlık', ''); T.click('Kaydet')");
+    await until("/başlığını yazın/.test(T.scope().querySelector('.form-error')?.textContent)");
+    await js("T.fill('Başlık', 'Nöbet <b>{proje}</b>'); T.fill('Metin', '{proje}: ☐ bak'); T.click('Kaydet')");
+    await dialogClosed();
+    await until("/Şablon kaydedildi/.test(T.text('#toasts'))");
+    await openProject('Zeta');
+    await js("T.click('Şablondan yeni not')");
+    assert.equal(await js("document.querySelectorAll('dialog b').length"), 0);
+    await js("[...document.querySelectorAll('dialog .record')].find((n) => /^Nöbet/.test(n.textContent)).click()");
+    assert.deepEqual(await js(`[document.querySelector('.note-title-input').value, ${noteBody}.value]`), ['Nöbet <b>Zeta</b>', 'Zeta: ☐ bak']);
+    await js("T.click('Kaydet')");
+    await until("T.saved() && T.text('.note-item[aria-current] strong') === 'Nöbet <b>Zeta</b>'");
+    await js("T.click('Şablondan yeni not'); T.click('Şablonu düzenle: Nöbet <b>Zeta</b>'); T.click('Şablonu sil')");
+    await until("document.querySelectorAll('dialog').length === 3");
+    await js("T.click('Şablonu sil')");
+    await until("document.querySelectorAll('dialog').length === 1 && document.querySelectorAll('dialog .record').length === 3");
+    await js("T.click('Kapat'); T.click('Notu sil'); T.scope().querySelector('[type=submit]').click()");
+    await dialogClosed();
+  });
+
+  await test('VS Code bağlantısı yalnızca klasör seçilince çıkar; yol bir kez sorulur ve seçilen klasörle denetlenir', async () => {
+    await openProject('Alfa Portal', 'Özet');
+    await until("T.button('Kaynak klasörü seç')");
+    assert.equal(await js("!!T.button(\"VS Code'da aç\")"), false);
+    // Bağlantı gerçekten açılmaz; yalnızca adresi yakalanır.
+    await js("window.editorLinks = []; document.addEventListener('click', (event) => { const link = event.target.closest?.('a[href^=vscode]'); if (link) { event.preventDefault(); window.editorLinks.push(link.getAttribute('href')); } }, true)");
+    await js("window.pickName = 'Kaynak'; T.click('Kaynak klasörü seç')");
+    await until("T.button(\"VS Code'da aç\")");
+    await js("T.click(\"VS Code'da aç\")");
+    for (const [path, error] of [['Kaynak', 'tam yolunu yazın'], ['C:\\Projeler\\Baska', 'klasörüyle bitmeli']]) {
+      await js(`T.fill('Yol', ${str(path)}); T.click('Kaydet ve aç')`);
+      await until(`(T.scope().querySelector('.form-error')?.textContent ?? '').includes(${str(error)})`);
+    }
+    await js(`T.fill('Yol', ${str('"C:/Projeler #1/Kaynak/"')}); T.click('Kaydet ve aç')`);
+    await dialogClosed();
+    assert.deepEqual(await js('window.editorLinks'), ['vscode://file/C:/Projeler%20%231/Kaynak/']);
+    assert.deepEqual(await js("[...document.querySelectorAll('.source a')].map((n) => n.getAttribute('href'))"), ['vscode://file/C:/Projeler%20%231/Kaynak/', 'vscode://file/C:/Projeler%20%231/Kaynak/api/']);
+    await js("T.click('Yolu kopyala')");
+    await until(`window.copied === ${str('C:\\Projeler #1\\Kaynak')}`);
+    await page.goto(url);
+    await until("document.querySelectorAll('.source a').length === 2", 'yol tarayıcıda kalmalı');
+    const { bytes } = await readDatabase();
+    assert.equal(bytes.includes(Buffer.from('Projeler #1')), false, 'yol çalışma alanına yazılmamalı');
+    await js("window.pickName = 'Projeler'; T.click('Klasörü değiştir')");
+    await until("!document.querySelector('.source a') && !document.querySelector('.source-path') && T.button(\"VS Code'da aç\")", 'başka klasörde eski yol kullanılmamalı');
+    await js("window.pickName = undefined; T.click('Düzenle')");
+    await until("T.text('dialog[open] .source-name') === 'Projeler'");
+    await js("T.click('Kaldır'); T.click('Kaydet')");
+    await dialogClosed();
+  });
+
   console.log('Logo');
   const chooseLogo = (file) => js(`(async () => {
     const data = new DataTransfer();
@@ -1310,7 +1461,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '6|sig|ş|reddedildi');
+    })()`), '7|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

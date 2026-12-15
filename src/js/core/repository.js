@@ -21,6 +21,8 @@
     };
   }
 
+  const byTitle = (a, b) => a.title.localeCompare(b.title, 'tr', { numeric: true, sensitivity: 'base' });
+
   /** Önce tarihi yakın olan, aynı günde öncelikli olan; tarihsizler sonda. */
   const TASK_ORDER = 't.due IS NULL, t.due, t.priority DESC, t.created_at';
 
@@ -87,20 +89,20 @@
 
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
-    /** Projedeki not, şifre kaydı, link, iş, günlük kaydı, ortam ve yayın sayısı. */
+    /** Projedeki not, şifre kaydı, link, iş, günlük kaydı, ortam, yayın ve komut sayısı. */
     counts(projectId) {
       return this.db.get(
         `SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets,
            (SELECT COUNT(*) FROM links WHERE project_id = ?1) AS links, (SELECT COUNT(*) FROM tasks WHERE project_id = ?1) AS tasks,
            (SELECT COUNT(*) FROM tasks WHERE project_id = ?1 AND status <> 'done') AS openTasks,
            (SELECT COUNT(*) FROM journal WHERE project_id = ?1) AS entries, (SELECT COUNT(*) FROM environments WHERE project_id = ?1) AS environments,
-           (SELECT COUNT(*) FROM releases WHERE project_id = ?1) AS releases`,
+           (SELECT COUNT(*) FROM releases WHERE project_id = ?1) AS releases, (SELECT COUNT(*) FROM snippets WHERE project_id = ?1) AS snippets`,
         [projectId]);
     }
 
     isEmpty(projectId) {
-      const { notes, secrets, links, tasks, entries, environments, releases } = this.counts(projectId);
-      return notes + secrets + links + tasks + entries + environments + releases === 0;
+      const { notes, secrets, links, tasks, entries, environments, releases, snippets } = this.counts(projectId);
+      return notes + secrets + links + tasks + entries + environments + releases + snippets === 0;
     }
 
     /** Diskteki klasörlerle kayıtları eşler; yeni klasörlere kayıt açar, eksik olanları bildirir. Hiçbir şeyi silmez. */
@@ -198,6 +200,34 @@
     }
 
     deleteRelease(id) { this.db.run('DELETE FROM releases WHERE id = ?', [id]); }
+
+    // ---- Komut ve SQL parçaları
+    snippets(projectId) { return this.db.all('SELECT * FROM snippets WHERE project_id = ?', [projectId]).sort(byTitle); }
+
+    saveSnippet({ id, project_id: projectId, title, kind, body }) {
+      const key = id ?? newId();
+      this.db.run(
+        `INSERT INTO snippets (id, project_id, title, kind, body, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
+         ON CONFLICT (id) DO UPDATE SET title = excluded.title, kind = excluded.kind, body = excluded.body, updated_at = excluded.updated_at`,
+        [key, projectId, title, kind, body, now()]);
+      return key;
+    }
+
+    deleteSnippet(id) { this.db.run('DELETE FROM snippets WHERE id = ?', [id]); }
+
+    // ---- Not şablonları (bütün projelerde aynı)
+    templates() { return this.db.all('SELECT * FROM templates').sort(byTitle); }
+
+    saveTemplate({ id, title, body }) {
+      const key = id ?? newId();
+      this.db.run(
+        `INSERT INTO templates (id, title, body, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)
+         ON CONFLICT (id) DO UPDATE SET title = excluded.title, body = excluded.body, updated_at = excluded.updated_at`,
+        [key, title, body, now()]);
+      return key;
+    }
+
+    deleteTemplate(id) { this.db.run('DELETE FROM templates WHERE id = ?', [id]); }
 
     // ---- Notlar
     notes(projectId) {
@@ -303,8 +333,7 @@
     secretCount() { return this.db.value('SELECT COUNT(*) FROM secrets'); }
 
     secrets(projectId) {
-      return this.db.all('SELECT * FROM secrets WHERE project_id = ?', [projectId])
-        .sort((a, b) => a.title.localeCompare(b.title, 'tr', { numeric: true, sensitivity: 'base' }));
+      return this.db.all('SELECT * FROM secrets WHERE project_id = ?', [projectId]).sort(byTitle);
     }
 
     newSecretId() { return newId(); }
@@ -331,7 +360,7 @@
         [createdSince]).map((row) => row.created_at);
       const notes = totals('notes');
       const secrets = totals('secrets');
-      const others = ['journal', 'environments', 'releases'].map(totals);
+      const others = ['journal', 'environments', 'releases', 'snippets'].map(totals);
       const tasks = new Map(this.db.all(
         "SELECT project_id, SUM(status <> 'done') AS open, MAX(updated_at) AS last FROM tasks GROUP BY project_id")
         .map((row) => [row.project_id, row]));
@@ -361,7 +390,7 @@
     // ---- Arama (şifreli alanlar aranmaz)
     search(query, limit = 20) {
       const words = WN.terms(query);
-      if (!words.length) return { projects: [], tasks: [], links: [], environments: [], notes: [], entries: [], releases: [], secrets: [] };
+      if (!words.length) return { projects: [], tasks: [], links: [], environments: [], snippets: [], notes: [], entries: [], releases: [], secrets: [] };
       const select = (sql, expression, order) => {
         const { where, params } = matchAll(expression, words);
         return this.db.all(`${sql} WHERE ${where} ORDER BY ${order} LIMIT ${limit}`, params);
@@ -382,6 +411,9 @@
         environments: select(
           'SELECT e.id, e.project_id, e.name, e.url, e.server, p.name AS project FROM environments e JOIN projects p ON p.id = e.project_id',
           "e.name || ' ' || e.url || ' ' || e.server", 'p.name, e.position'),
+        snippets: select(
+          'SELECT s.id, s.project_id, s.title, s.kind, s.body, p.name AS project FROM snippets s JOIN projects p ON p.id = s.project_id',
+          "s.title || ' ' || s.body", 's.title'),
         notes: select(
           'SELECT n.id, n.project_id, n.title, n.body, p.name AS project FROM notes n JOIN projects p ON p.id = n.project_id',
           "n.title || ' ' || n.body", 'n.updated_at DESC'),

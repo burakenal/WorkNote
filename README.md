@@ -48,11 +48,30 @@ Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamla
 - **Yayın geçmişi** bütün ortamların yayınlarını listeler; düzeltmek ya da silmek için sürüme tıklayın. Ortam silinse de yayınları geçmişte ve Günlük'te kalır.
 - Ortamlar ve yayınlar Ctrl+K aramasında da çıkar.
 
+### Komutlar ve SQL
+
+Projenin **Özet** sekmesindeki **Komutlar** kartı, sık kullandığınız komutları ve SQL sorgularını saklar. Her projede kullandıklarınızı **Genel** altına ekleyin.
+
+- Sağdaki simge metni kopyalar; adına basınca tam metni açılır ve düzenlenir. WorkNote komutu çalıştırmaz.
+- Ctrl+K araması komutların adında ve metninde de arar.
+- Komutlar şifrelenmez. Parola geçen bağlantı cümlelerini **Şifreler** sekmesine kaydedin.
+
+### Onay kutuları ve not şablonları
+
+Not düz metindir; satır başındaki ☐ ve ☑ işaretleri onay kutusu olarak çalışır.
+
+- **Onay kutusu** düğmesi bulunduğunuz ya da seçtiğiniz satırlara kutu koyar, ikinci basışta kaldırır. Satır başına `[]` ve boşluk yazmak da aynı işi görür.
+- Kutuya tıklayarak ya da o satırdayken Ctrl+Enter ile işaretleyin. Kayıtlı bir notta yalnızca kutuyu işaretlediyseniz not kendiliğinden kaydedilir.
+- Enter yeni kutu açar, boş kutuda Enter listeyi bitirir. Not listesinde `3/5` gibi ilerleme görünür.
+
+**Yeni not**'un yanındaki simge şablonları açar: toplantı, yayın kontrolü ve hata incelemesi hazır gelir. Hepsini değiştirebilir, silebilir, kendi şablonunuzu ekleyebilirsiniz; açık bir notu **Şablon olarak kaydet** ile de şablona çevirebilirsiniz. Şablonlar bütün projelerde aynıdır; `{tarih}` ve `{proje}` yeni notta kendiliğinden dolar.
+
 ### Kaynak klasörü
 
 Kaynak kod, çalışma alanından başka bir yerde durabilir. Her projenin klasörünü ayrı seçersiniz: projenin **Özet** sekmesindeki **Kaynak kod** kartından, **Düzenle** penceresinden ya da proje oluştururken. **Seçilmeyen projede hiçbir klasör okunmaz**; proje klasörü de kaynak sayılmaz.
 
 - Seçilen klasörün kendisindeki ve bir alt düzeyindeki git depoları bulunur. Kart, etkin dalı ve bu kopyada yapılan son commit'i gösterir.
+- **VS Code'da aç** klasörü ya da içindeki tek bir depoyu VS Code'da açar. Tarayıcı klasörün tam yolunu bildirmediği için yolu ilk seferde siz yapıştırırsınız. Yol da tarayıcıda kalır; klasörü değiştirince yeniden sorulur. VS Code kurulu olmalıdır, tarayıcı açmadan önce onay isteyebilir.
 - Yalnızca `.git` içindeki dal adı ve işlem günlüğü okunur; klasöre bir şey yazılmaz, git çalıştırılmaz.
 - Yalnızca bu bilgisayarda yapılan commit'ler görünür; `git pull` ile gelenler görünmez. git bu günlüğün eski satırlarını siler (varsayılan 90 gün), o günlerin commit'leri Günlük'ten de düşer.
 - Seçim tarayıcıda saklanır, çalışma alanıyla taşınmaz. Çalışma alanını başka bilgisayarda açan kişi kendi klasörlerini seçer.
@@ -62,7 +81,7 @@ Kaynak kod, çalışma alanından başka bir yerde durabilir. Her projenin klas�
 
 Dar pencerede yan menü gizlenir; sol üstteki **Menü** düğmesiyle açılır. Notlar ve Dosyalar sekmelerinde önce liste görünür; seçtiğiniz not ya da dosya listenin yerini alır, geri okuyla listeye dönülür.
 
-Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, ortamlar ve kaynak kod, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
+Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, ortamlar, komutlar ve kaynak kod, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
 
 - **Link ekle** ile adres ve isterseniz başlık girin. Link yeni sekmede açılır; Ctrl+K aramasında da çıkar.
 - Sırayı değiştirmek için linki sürükleyin (Esc geri alır). Klavyede linkin sağındaki tutamaca gelip ok tuşlarını kullanın.
@@ -80,6 +99,7 @@ Her projenin bir durumu vardır: **Planlandı**, **Geliştirmede**, **Testte**, 
 | Ctrl+K | Tüm projelerde ara |
 | Ctrl+I | Yeni iş |
 | Ctrl+S | Açık notu kaydet |
+| Ctrl+Enter | Notta bulunulan satırın onay kutusunu işaretle |
 
 ## Başkasına vermek
 
@@ -94,7 +114,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
   Proje A/
   Proje B/
   .worknote/
-    worknote.db      projeler, linkler, ortamlar, yayınlar, işler, günlük kayıtları, notlar, şifreli kayıtlar
+    worknote.db      projeler, linkler, ortamlar, yayınlar, komutlar, işler, günlük kayıtları, notlar, not şablonları, şifreli kayıtlar
     index.json       dosya adı indeksi (silinirse yeniden oluşur)
     backups/         kayıttan önce alınan yedekler
 ```
@@ -108,7 +128,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 | Şifrelenir | Şifrelenmez |
 | --- | --- |
-| Kullanıcı adı, şifre, ek bilgi | İşler, günlük kayıtları, notlar, linkler, ortamlar, yayınlar, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
+| Kullanıcı adı, şifre, ek bilgi | İşler, günlük kayıtları, notlar, not şablonları, linkler, ortamlar, yayınlar, komutlar, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
 
 - Şifreli alanlar AES-256-GCM ile korunur. Anahtar, ana paroladan PBKDF2-SHA256 (600.000 tur) ile türetilen bir anahtarla sarılır.
 - **Ana parola unutulursa şifreler geri getirilemez.** Kurtarma yolu yoktur; yalnızca kasa sıfırlanabilir.
@@ -130,7 +150,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), overview (proje özeti ve linkler), notes, secrets, files, search, settings; logo: çalışma alanı logosu
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı logosu
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
 build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri

@@ -1,4 +1,4 @@
-/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, ortamlar, notlar, günlük ve yayın kayıtları, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
+/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, ortamlar, komutlar, notlar, günlük ve yayın kayıtları, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
 (function (WN, $) {
   'use strict';
 
@@ -65,6 +65,7 @@
         group('Linkler', found.links.map(linkResult)),
         group('Ortamlar', found.environments.map((row) => result('server', row.name,
           [row.project, row.url && WN.shortUrl(row.url), row.server].filter(Boolean).join(' · '), [row.project_id, 'overview', { environmentId: row.id }]))),
+        group('Komutlar', found.snippets.map((row) => result(WN.snippets.iconOf(row.kind), row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'overview', { snippetId: row.id }]))),
         group('Notlar', found.notes.map((row) => result('note', row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'notes', { noteId: row.id }]))),
         group('Günlük', found.entries.map((row) => result('entry', snippet(row.text, query), `${row.project} · ${WN.formatLongDay(WN.fromDayKey(row.day))}`, [null, 'journal', { day: row.day, entryId: row.id }]))),
         group('Yayınlar', found.releases.map((row) => result('release', `${row.version} · ${row.environment}`,

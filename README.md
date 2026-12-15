@@ -12,12 +12,15 @@ Sonraki açılışlarda ana klasör **Son çalışma alanları** listesinde çı
 
 Uygulama **Özet** sayfasıyla açılır; sayfayı yenilerseniz kaldığınız yere döner. Özet'te şunlar bulunur:
 
-- Proje, not, şifre kaydı ve dosya sayıları; projelerin duruma göre dağılımı ve bu hafta eklenenler
-- Son 12 haftada eklenen not ve şifreler
+- Proje, açık iş, not, şifre kaydı ve dosya sayıları
+- Projelerin duruma göre dağılımı (halka grafik) ve son 12 haftada eklenen not ve şifreler
 - Dikkat isteyenler: klasörü bulunamayan projeler, kurulmamış kasa, son tarihi geçen işler, bir yıldır güncellenmeyen şifre kayıtları, geliştirmede ya da testte olup 90 gündür kayıt girilmeyen projeler
-- Son düzenlenen notlar ve sıralanabilir proje tablosu
+- Projeler: kart olarak, sağ üstteki düğmeyle sıralanabilir tablo olarak. Seçiminiz tarayıcıda kalır. Karttaki sayıya basınca projenin o sekmesi açılır.
+- Son düzenlenen notlar
 
 Arşivdeki projeler Özet'e katılmaz.
+
+Renkler her ekranda aynı anlama gelir: iş ve not koyu gri, şifre kırmızı, dosya açık gridir; geciken, bekleyen ve dikkat isteyen de kırmızıdır. Projenin rengi durumundan gelir: süren koyu gri, canlıdaki ve bekleyen kırmızı, biten açık gri. Kapağın deseni kendiliğinden verilir, değişmez.
 
 ### İşler ve Bugün
 
@@ -27,13 +30,13 @@ Her projenin bir **İşler** sekmesi vardır. Yeni işi üstteki kutuya yazıp E
 - **Bekliyor** seçilince kimden ne beklendiği sorulur.
 - **Ctrl+I** her ekrandan yeni iş açar. Açık notunuz kaydedilmemişse de olduğu gibi kalır.
 
-Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede toplar: geciken, bugün, devam eden, bekleyen, sonraki, tarihi olmayan ve bugün biten. Her iş uyduğu ilk grupta bir kez görünür. Menüdeki sayı, geciken ve bugün bitmesi gereken işlerdir. Arşivdeki projelerin işleri bu sayfaya girmez.
+Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede toplar: geciken, bugün, devam eden, bekleyen, sonraki, tarihi olmayan ve bugün biten. Her iş uyduğu ilk grupta bir kez görünür. Menüdeki sayı, geciken ve bugün bitmesi gereken işlerdir. Üstteki sayaçlara basınca o gruba inilir; halka, geciken ve bugünkü işlerden kaçının bittiğini gösterir. Arşivdeki projelerin işleri bu sayfaya girmez.
 
 Hatırlatma bildirimi yoktur; geciken işler uygulama açıkken Bugün ve Özet sayfalarında görünür.
 
 ### Günlük
 
-Menüdeki **Günlük** sayfası haftayı gün gün gösterir. Yayınlar, biten işler, eklenen ve değişen notlar, commit'ler kendiliğinden gelir; toplantı gibi eksik kalanları üstteki kutudan siz eklersiniz. Kaydı düzeltmek ya da silmek için üzerine tıklayın.
+Menüdeki **Günlük** sayfası haftayı gün gün gösterir. Yayınlar, biten işler, eklenen ve değişen notlar, commit'ler kendiliğinden gelir; toplantı gibi eksik kalanları üstteki kutudan siz eklersiniz. Kaydı düzeltmek ya da silmek için üzerine tıklayın. Üstteki şerit haftanın yedi gününü kayıt sayısıyla özetler, türler üzerine gelince görünür; güne basınca o günün kayıtlarına inilir.
 
 - **Dün / bugün** kısa durum metnini, **Haftalık rapor** gösterilen haftanın raporunu hazırlar. Metni kopyalamadan önce görür ve düzeltebilirsiniz. Commit'ler ve not başlıkları isteğe bağlıdır.
 - "Dün", son bir haftada kayıt olan en yakın gündür; pazartesi günü cuma gelir.
@@ -150,7 +153,8 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı logosu
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı logosu, visual: proje kapakları, sayfa başlıkları ve halka grafikler
+src/art/        ekranlardaki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
 build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri

@@ -5,7 +5,7 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field: formField, modal, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field: formField, cardHead, modal, copy, reportError } = WN.ui;
 
   const pick = () => WN.files.pickDirectory({ id: 'worknote-source', mode: 'read' });
 
@@ -133,8 +133,7 @@
         failed: text,
       }[state];
       $card.toggleClass('slim', !repositories.length).empty().append(
-        el('header.card-head', {},
-          el('h2', { text: 'Kaynak kod' }),
+        cardHead('branch', 'Kaynak kod',
           path ? el('span.source-path', {},
             el('button.link', { type: 'button', text: path, title: 'Yolu düzenle', on: { click: () => askPath({ folder, path }, 'Kaydet') } }),
             iconButton('Yolu kopyala', 'copy', () => copy(path, 'Yol kopyalandı.')))

@@ -1,8 +1,9 @@
-/* Özet sayfası: toplamlar, haftalık kayıt grafiği, proje tablosu, dikkat isteyenler, son notlar. Hiçbir şey yazmaz. */
+/* Özet sayfası: toplamlar, haftalık kayıt grafiği, proje kartları ya da tablosu, durum dağılımı, dikkat isteyenler, son notlar. Veritabanına yazmaz. */
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, status, tile, projectIcon, records } = WN.ui;
+  const { el, icon, button, iconButton, status, tile, projectIcon, projectHue, records, cardHead } = WN.ui;
+  const { cover, hero, donut, meter } = WN.visual;
 
   const DAY = 86400000;
   const WEEKS = 12;
@@ -17,6 +18,10 @@
   let sort = { key: 'last', desc: true };
   let showAll = false;
   let chartAsTable = false;
+
+  // Kart mı tablo mu, kişinin alışkanlığıdır; tarayıcıda kalır.
+  const VIEW_KEY = 'worknote.projects';
+  const tableChosen = () => localStorage.getItem(VIEW_KEY) === 'table';
 
   const number = (value) => value.toLocaleString('tr-TR');
   const go = (...target) => WN.shell.open(...target);
@@ -52,17 +57,21 @@
     const general = projects.find((project) => project.folder === '') ?? projects[0];
 
     $host.append(
-      el('header.home-head', {},
-        el('div', {}, el('h1', { text: 'Özet' }), el('p.hint', { text: WN.formatLongDay(now) })),
-        el('span.spacer'),
-        button('Yeni proje', { icon: 'folder-plus', click: newProject }),
-        button('Hızlı not', {
-          icon: 'plus', variant: 'primary', title: `"${general.name}" altına yeni not`, click: () => go(general.id, 'notes', { create: true }),
-        })),
+      hero({
+        hue: 'red', art: 'desk', title: 'Özet', hint: el('p.hint', { text: WN.formatLongDay(now) }),
+        line: el('p.hero-line', {}, `${WN.tasks.dueText(ws.repo.openTasks(), WN.dayKey(now))} `,
+          el('button.link', { type: 'button', text: 'İşlere bak', on: { click: () => go(null, 'today') } })),
+        actions: [
+          button('Hızlı not', {
+            icon: 'plus', variant: 'primary', title: `"${general.name}" altına yeni not`, click: () => go(general.id, 'notes', { create: true }),
+          }),
+          button('Yeni proje', { icon: 'folder-plus', click: newProject }),
+        ],
+      }),
       totals(context, projects, weeks.at(-1)),
       el('div.home-grid', {},
-        el('div.home-main', {}, chart(weeks), projectTable(context, projects)),
-        el('div.home-side', {}, attention(ws, projects, data.oldSecrets, general, now), recentNotes(data.recentNotes), workspaceInfo(ws, isCurrent))));
+        el('div.home-main', {}, chart(weeks), projectList(context, projects)),
+        el('div.home-side', {}, statusCard(context, projects), attention(ws, projects, data.oldSecrets, general, now), recentNotes(data.recentNotes), workspaceInfo(ws, isCurrent))));
 
     // Tarama bitince dosya sayıları değişir.
     $(document).off('wn:index.home').on('wn:index.home', () => {
@@ -72,28 +81,33 @@
   }
 
   // ---- Toplamlar
-  function totals({ ws, statuses }, projects, thisWeek) {
+  function totals({ ws }, projects, thisWeek) {
     const folders = projects.filter((project) => project.folder !== '');
-    const split = statuses.map(([key, label]) => ({ key, label, count: folders.filter((project) => project.status === key).length }))
-      .filter((part) => part.count);
-    const stat = (label, iconName, value, detail) => el('div.card.stat', {},
-      el('h2', { text: label }), tile(iconName, true), el('p.stat-value', { text: number(value) }), detail);
+    const ongoing = folders.filter((project) => ONGOING.includes(project.status)).length;
+    const done = sum(projects, 'doneTasks');
+    const stat = (hue, label, iconName, value, detail) => el(`div.stat.hue-${hue}`, {},
+      el('h2', { text: label }), icon(iconName), el('p.stat-value', { text: number(value) }), el('p.hint', { text: detail }));
     const spread = (key) => {
       const count = projects.filter((project) => project[key] > 0).length;
       const added = thisWeek[key] ? `, bu hafta ${number(thisWeek[key])} yeni` : '';
-      return el('p.hint', { text: count ? `${number(count)} projede${added}` : 'Henüz kayıt yok' });
+      return count ? `${number(count)} projede${added}` : 'Henüz kayıt yok';
     };
 
     return el('section.stats', { 'aria-label': 'Toplamlar' },
-      el('div.card.stat.stat-projects', {},
-        el('h2', { text: 'Proje' }),
-        el('p.stat-value', { text: number(folders.length) }),
-        el('div.split', {},
-          el('div.split-bar', { 'aria-hidden': 'true' }, split.map((part) => el(`span.${part.key}`).css('flex-grow', String(part.count)))),
-          el('ul.split-legend', {}, split.map((part) => el('li', {}, el(`span.swatch.${part.key}`), part.label, el('strong', { text: number(part.count) })))))),
-      stat('Not', 'note', sum(projects, 'notes'), spread('notes')),
-      stat('Şifre kaydı', 'key', sum(projects, 'secrets'), spread('secrets')),
-      stat('Dosya', 'file-text', sum(projects, 'files'), el('p.hint', { text: ws.scanning ? 'Taranıyor…' : 'Adları aranabilir' })));
+      stat('red', 'Proje', 'folder', folders.length, ongoing ? `${number(ongoing)} proje geliştirme ya da testte` : 'Süren proje yok'),
+      stat('slate', 'Açık iş', 'task', sum(projects, 'tasks'), done ? `${number(done)} iş bitti` : 'Biten iş yok'),
+      stat('slate', 'Not', 'note', sum(projects, 'notes'), spread('notes')),
+      stat('red', 'Şifre kaydı', 'key', sum(projects, 'secrets'), spread('secrets')),
+      stat('gray', 'Dosya', 'file-text', sum(projects, 'files'), ws.scanning ? 'Taranıyor…' : 'Adları aranabilir'));
+  }
+
+  // ---- Durum dağılımı
+  function statusCard({ statuses }, projects) {
+    const folders = projects.filter((project) => project.folder !== '');
+    const parts = statuses.map(([key, label]) => ({ key, label, count: folders.filter((project) => project.status === key).length }))
+      .filter((part) => part.count);
+    return el('section.card', {}, cardHead('status', 'Proje durumları'),
+      parts.length ? donut(parts, folders.length, 'proje') : el('p.card-empty', { text: 'Proje ekledikçe durumlarının dağılımı burada görünür.' }));
   }
 
   // ---- Haftalık grafik
@@ -119,8 +133,7 @@
         $card.find('.card-head .icon-btn').trigger('focus');
       }, { 'aria-pressed': String(chartAsTable) });
       $card.empty().append(
-        el('header.card-head', {},
-          el('h2', { text: 'Eklenen kayıtlar' }),
+        cardHead('chart', 'Eklenen kayıtlar',
           el('small', { text: `son ${WEEKS} hafta` }),
           el('span.spacer'),
           total > 0 && !chartAsTable && el('ul.legend', {}, SERIES.map(([key, label]) => el('li', {}, el(`span.swatch.series-${key}`), label))),
@@ -179,8 +192,14 @@
         el('td', { text: weekLabel(week) }), SERIES.map(([key]) => el('td.num', { text: number(week[key]) })))))));
   }
 
-  // ---- Proje tablosu
-  function projectTable({ ws, statuses }, projects) {
+  // ---- Projeler
+  // Alan, açılacak sekme, birim, simge, renk
+  const COUNTS = [
+    ['tasks', 'tasks', 'açık iş', 'task', 'slate'], ['notes', 'notes', 'not', 'note', 'slate'], ['secrets', 'secrets', 'şifre', 'key', 'red'], ['files', 'files', 'dosya', 'file-text', 'gray'],
+  ];
+
+  /** Kartlar ya da sıralanabilir tablo; ikisi de aynı sırayı ve aynı satır sınırını kullanır. */
+  function projectList({ ws, statuses }, projects) {
     const $card = el('section.card');
     const order = (project) => (project.folder === '' ? statuses.length : statuses.findIndex(([key]) => key === project.status));
     const columns = [
@@ -209,41 +228,68 @@
         }, label, icon('sort')));
     }
 
-    function count(project, key, tab, label) {
+    /** Sayıya basınca projenin ilgili sekmesi açılır. Simge yalnızca kartta vardır; tabloda sütunun adı yeter. */
+    function count(project, [key, tab, label, iconName, hue], onCard = false) {
       const value = project[key];
       const text = value === null ? '—' : `${number(value)}${key === 'files' && ws.index.truncated.includes(project.folder) ? '+' : ''}`;
-      return el('td.num', { 'data-key': key, 'data-label': label }, el(`button.count${value ? '' : '.zero'}`, {
-        type: 'button', 'aria-label': `${project.name}: ${text} ${label}`, on: { click: () => go(project.id, tab) },
-      }, text));
+      return el(`button.count${value ? '' : '.zero'}${onCard ? `.hue-${hue}` : ''}`, {
+        type: 'button', title: onCard && `${text} ${label}`, 'aria-label': `${project.name}: ${text} ${label}`, on: { click: () => go(project.id, tab) },
+      }, onCard && icon(iconName), text);
+    }
+
+    const open = (project) => ({ click: (event) => { if (!event.target.closest('button')) go(project.id); } });
+    const link = (project) => el('button.link', { type: 'button', text: project.name, on: { click: () => go(project.id) } });
+    const last = ({ last: at }) => ({ text: at ? WN.formatRelative(at) : '—', title: at ? WN.formatDate(at) : null });
+
+    function badge(project, missing) {
+      if (missing) return el('span.badge.status.missing', {}, icon('alert'), 'Klasör yok');
+      return project.folder !== '' && status(project.status, statuses.find(([key]) => key === project.status)[1]);
     }
 
     function row(project) {
       const missing = ws.missing.has(project.id);
-      const label = statuses.find(([key]) => key === project.status)[1];
-      return el('tr', { on: { click: (event) => { if (!event.target.closest('button')) go(project.id); } } },
+      return el('tr', { on: open(project) },
         el('td.name', {}, el('div', {},
-          icon(projectIcon(project, missing)),
+          tile(projectIcon(project, missing), projectHue(project, missing)),
           el('div', {},
-            el('p', {}, el('button.link', { type: 'button', text: project.name, on: { click: () => go(project.id) } }), !!project.pinned && icon('pin')),
+            el('p', {}, link(project), !!project.pinned && icon('pin')),
             project.tags.length > 0 && el('small', { text: project.tags.join(', ') })))),
-        el('td', {}, missing ? el('span.badge.status.missing', {}, icon('alert'), 'Klasör yok')
-          : project.folder !== '' && status(project.status, label)),
-        count(project, 'tasks', 'tasks', 'açık iş'),
-        count(project, 'notes', 'notes', 'not'),
-        count(project, 'secrets', 'secrets', 'şifre'),
-        count(project, 'files', 'files', 'dosya'),
-        el(`td.when${project.last ? '' : '.none'}`, { text: project.last ? WN.formatRelative(project.last) : '—', title: project.last ? WN.formatDate(project.last) : null }));
+        el('td', {}, badge(project, missing)),
+        COUNTS.map((column) => el('td.num', { 'data-key': column[0], 'data-label': column[2] }, count(project, column))),
+        el(`td.when${project.last ? '' : '.none'}`, last(project)));
+    }
+
+    function projectCard(project) {
+      const missing = ws.missing.has(project.id);
+      const hue = projectHue(project, missing);
+      const total = project.tasks + project.doneTasks;
+      return el(`li.project-card.hue-${hue}`, { on: open(project) },
+        el('div.project-cover', {}, cover(project), badge(project, missing)),
+        tile(projectIcon(project, missing), hue),
+        el('div.project-card-name', {},
+          el('p', {}, link(project), !!project.pinned && icon('pin')),
+          el('small', { text: project.tags.join(', ') || project.description || (project.folder === '' ? 'Projeye bağlı olmayan kayıtlar' : 'Etiket yok') })),
+        el('div.project-progress', {}, meter(project.doneTasks, total),
+          el('small', { text: total ? `${number(project.doneTasks)}/${number(total)} iş bitti` : 'Henüz iş yok' })),
+        el('footer', {}, COUNTS.map((column) => count(project, column, true)), el('small.when', last(project))));
     }
 
     function draw() {
       const compare = columns.find(([key]) => key === sort.key)[2];
       const sorted = projects.toSorted((a, b) => (sort.desc ? compare(b, a) : compare(a, b)));
       const shown = showAll ? sorted : sorted.slice(0, ROWS);
+      const asTable = tableChosen();
       $card.empty().append(
-        el('header.card-head', {}, el('h2', { text: 'Projeler' })),
-        el('div.table-responsive', {}, el('table.table.table-hover.projects', {},
+        cardHead('folder', 'Projeler', el('span.spacer'),
+          iconButton(asTable ? 'Projeleri kart olarak göster' : 'Projeleri tablo olarak göster', asTable ? 'cards' : 'table', () => {
+            localStorage.setItem(VIEW_KEY, asTable ? 'cards' : 'table');
+            draw();
+            $card.find('.card-head .icon-btn').trigger('focus');
+          })),
+        asTable ? el('div.table-responsive', {}, el('table.table.table-hover.projects', {},
           el('thead', {}, el('tr', {}, columns.map(header))),
-          el('tbody', {}, shown.map(row)))),
+          el('tbody', {}, shown.map(row))))
+          : el('ul.project-cards', {}, shown.map(projectCard)),
         sorted.length > ROWS && el('footer.card-foot', {}, el('button.link', {
           type: 'button', text: showAll ? 'Daha az göster' : `Tümünü göster (${number(sorted.length)})`,
           on: { click: () => { showAll = !showAll; draw(); } },
@@ -264,15 +310,15 @@
 
     const items = [
       missing.length && {
-        icon: 'alert', urgent: true, title: `${missing.length} projenin klasörü bulunamadı`,
+        icon: 'alert', title: `${missing.length} projenin klasörü bulunamadı`,
         text: 'Adı değiştiyse projeyi düzenleyip yeni klasörü seçin.', links: projectLinks(missing),
       },
       !ws.repo.vaultParams() && {
-        icon: 'lock', urgent: true, title: 'Şifre kasası kurulmadı',
+        icon: 'lock', title: 'Şifre kasası kurulmadı',
         text: 'Şifre kaydetmek için önce ana parola belirleyin.', links: [['Ana parola belirle', [general.id, 'secrets']]],
       },
       late.length && {
-        icon: 'task', urgent: true, title: `${late.length} işin son tarihi geçti`,
+        icon: 'task', hue: 'red', title: `${late.length} işin son tarihi geçti`,
         links: late.map((task) => [task.title, [task.project_id, 'tasks', { taskId: task.id }], task.project]),
       },
       oldSecrets.length && {
@@ -286,9 +332,9 @@
     ].filter(Boolean);
 
     return el('section.card', {},
-      el('header.card-head', {}, el('h2', { text: 'Dikkat isteyenler' })),
+      cardHead('alert', 'Dikkat isteyenler'),
       items.length ? el('ul.alerts', {}, items.map((item) => el('li', {},
-        tile(item.icon, item.urgent),
+        tile(item.icon, item.hue),
         el('div', {},
           el('strong', { text: item.title }),
           item.text && el('p.hint', { text: item.text }),
@@ -302,7 +348,7 @@
   // ---- Son notlar
   function recentNotes(notes) {
     return el('section.card', {},
-      el('header.card-head', {}, el('h2', { text: 'Son notlar' })),
+      cardHead('note', 'Son notlar'),
       notes.length ? records(notes.map((note) => ({
         icon: 'note', title: note.title, detail: note.project, at: note.updated_at, click: () => go(note.project_id, 'notes', { noteId: note.id }),
       })))
@@ -319,7 +365,7 @@
     const scan = ws.scanning ? 'Sürüyor…' : ws.index.scannedAt ? WN.formatRelative(ws.index.scannedAt) : 'Yapılmadı';
 
     return el('section.card', {},
-      el('header.card-head', {}, el('h2', { text: 'Çalışma alanı' })),
+      cardHead('database', 'Çalışma alanı'),
       el('dl.info', {},
         el('dt', { text: 'Klasör' }), el('dd', { text: ws.repo.setting('rootPath') || ws.root.name }),
         el('dt', { text: 'Şifre kasası' }), el('dd', { text: vault }),

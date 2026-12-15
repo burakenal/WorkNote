@@ -2,7 +2,7 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, tile, projectIcon, fileIcon } = WN.ui;
+  const { el, icon, button, tile, projectIcon, projectHue, fileIcon } = WN.ui;
 
   /** Eşleşmenin çevresinden kısa bir parça. */
   function snippet(text, query) {
@@ -37,9 +37,9 @@
       WN.shell.open(...target);
     }
 
-    function result(iconName, title, detail, target) {
+    function result(iconName, title, detail, target, hue) {
       return el('li', {}, el('button.result', { type: 'button', on: { click: () => go(...target) } },
-        tile(iconName), el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
+        tile(iconName, hue), el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
     }
 
     /** Link, projeye gitmeden doğrudan yeni sekmede açılır. */
@@ -59,7 +59,7 @@
       const found = ws.repo.search(query);
       const files = ws.searchFiles(query);
       const groups = [
-        group('Projeler', found.projects.map((row) => result(projectIcon(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id]))),
+        group('Projeler', found.projects.map((row) => result(projectIcon(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id], projectHue(row, ws.missing.has(row.id))))),
         group('İşler', found.tasks.map((row) => result('task', row.title,
           [row.project, WN.tasks.statusOf(row.status)[1], row.waiting_for || row.detail.slice(0, 140)].filter(Boolean).join(' · '), [row.project_id, 'tasks', { taskId: row.id }]))),
         group('Linkler', found.links.map(linkResult)),

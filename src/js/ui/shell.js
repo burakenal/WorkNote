@@ -2,9 +2,11 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, checkbox, select, status, tile, projectIcon, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, status, tile, hueOf, projectIcon, projectHue, toast, reportError, modal, confirm } = WN.ui;
 
-  const TABS = [['overview', 'Özet', 'home'], ['tasks', 'İşler', 'task'], ['notes', 'Notlar', 'note'], ['secrets', 'Şifreler', 'key'], ['files', 'Dosyalar', 'folder']];
+  const TABS = [
+    ['overview', 'Özet', 'home', 'red'], ['tasks', 'İşler', 'task', 'slate'], ['notes', 'Notlar', 'note', 'slate'], ['secrets', 'Şifreler', 'key', 'red'], ['files', 'Dosyalar', 'folder', 'gray'],
+  ];
   const PAGES = { today: 'Bugün', journal: 'Günlük', overview: 'Özet' };
   const STATUSES = [
     ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
@@ -249,7 +251,7 @@
       input.setSelectionRange(filter.length, filter.length);
     });
 
-    const pageItem = (tab, label, iconName, extra) => el('button.nav-item.home-link', {
+    const pageItem = (tab, label, iconName, extra) => el(`button.nav-item.home-link.hue-${hueOf(iconName)}`, {
       type: 'button', 'aria-current': current.projectId === null && current.tab === tab ? 'page' : null, on: { click: () => open(null, tab) },
     }, icon(iconName), label, extra);
 
@@ -284,7 +286,7 @@
   function projectItem(project) {
     const missing = ws.missing.has(project.id);
     const label = STATUSES.find(([key]) => key === project.status)[1];
-    return el('li', {}, el(`button.project${missing ? '.missing' : ''}`, {
+    return el('li', {}, el(`button.project.hue-${projectHue(project, missing)}${missing ? '.missing' : ''}`, {
       type: 'button',
       'aria-current': project.id === current.projectId ? 'true' : null,
       title: missing ? 'Klasörü bulunamadı' : label,
@@ -484,7 +486,7 @@
   function renderProject(options) {
     $main.empty().append(
       el('header.project-head'),
-      el('div.tabs', { role: 'tablist' }, TABS.map(([key, label, iconName]) => el('button.tab', {
+      el('div.tabs', { role: 'tablist' }, TABS.map(([key, label, iconName, hue]) => el(`button.tab.hue-${hue}`, {
         type: 'button', role: 'tab', id: `tab-${key}`, 'aria-controls': 'tab-panel',
         'aria-selected': String(key === current.tab), on: { click: () => open(current.projectId, key) },
       }, icon(iconName), label))),
@@ -510,9 +512,10 @@
     if (!project || project.id !== current.projectId) return;
     const missing = ws.missing.has(project.id);
     const label = STATUSES.find(([key]) => key === project.status)[1];
+    const hue = projectHue(project, missing);
     $main.find('.project-head').empty().append(
-      el('div.project-title', {},
-        tile(projectIcon(project, missing)),
+      el(`div.project-title.hue-${hue}`, {}, WN.visual.cover(project),
+        tile(projectIcon(project, missing), hue),
         el('div.project-identity', {},
           el('div.project-line', {},
             el('h1', { text: project.name }),

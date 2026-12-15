@@ -15,7 +15,7 @@
     let draft = null;
     const $list = el('div.note-list');
     const $editor = el('div.note-editor');
-    $host.addClass('notes').append($list, $editor);
+    $host.addClass('notes hue-slate').append($list, $editor);
 
     const blank = (content) => ({ id: null, project_id: project.id, title: '', body: '', pinned: 0, ...content });
     const fromTemplate = () => leaveThen(() => WN.templates.pick(ws, project, (content) => edit(blank(content))));

@@ -176,7 +176,8 @@ try {
   await test('ilk açılışta özet gelir; boş çalışma alanında da anlamlıdır', async () => {
     assert.equal(await js("T.text('.home h1')"), 'Özet');
     assert.equal(await js("document.querySelector('.nav-item[aria-current]').textContent"), 'Özet');
-    assert.deepEqual(await js("[...document.querySelectorAll('.stat-value')].slice(0, 3).map((n) => n.textContent)"), ['3', '0', '0']);
+    assert.deepEqual(await js("[...document.querySelectorAll('.stat')].slice(0, 4).map((n) => [n.querySelector('h2').textContent, n.querySelector('.stat-value').textContent])"), [['Proje', '3'], ['Açık iş', '0'], ['Not', '0'], ['Şifre kaydı', '0']]);
+    assert.equal(await js("!!document.querySelector('.hero .scene use') && document.querySelectorAll('symbol[id^=art-]').length"), 7, 'çizimler dosyanın içinde olmalı');
     assert.match(await js("T.text('.chart .card-empty')"), /Son 12 haftada/);
     assert.equal(await js("document.querySelectorAll('.alerts li').length"), 0);
   });
@@ -475,17 +476,35 @@ try {
   });
 
   console.log('Özet');
-  await test('toplamlar, grafik ve tablo veritabanıyla aynı sayıları gösterir', async () => {
+  await test('projeler kart olarak gelir; kart ve üstündeki sayılar projeyi açar, tablo seçimi kalıcıdır', async () => {
     await js("T.click('Özet')");
-    await until("!!document.querySelector('.projects tbody tr')");
+    await until("!!document.querySelector('.project-card')");
     await shot('10-ozet');
+    assert.deepEqual((await js("[...document.querySelectorAll('.project-card .link')].map((n) => n.textContent)")).toSorted(), ['Alfa Portal', 'Beta', 'Genel', 'Işık Entegrasyon', 'Zeta'].toSorted());
+    const card = (name) => `[...document.querySelectorAll('.project-card')].find((n) => n.querySelector('.link').textContent === ${str(name)})`;
+    assert.deepEqual(await js(`[${card('Alfa Portal')}.querySelector('.status').textContent, ${card('Genel')}.querySelector('.status'), ${card('Beta')}.querySelector('.project-progress').textContent]`), ['Geliştirmede', null, 'Henüz iş yok']);
+    await js(`${card('Alfa Portal')}.querySelector('.count[aria-label$="şifre"]').click()`);
+    await until("T.text('.project-head h1') === 'Alfa Portal' && !!document.querySelector('.secret-list')");
+    await js("T.click('Özet')");
+    await until("!!document.querySelector('.project-card')");
+    await js(`${card('Beta')}.querySelector('.project-cover').click()`);
+    await until("T.text('.project-head h1') === 'Beta'");
+    await js("T.click('Özet')");
+    await until("!!document.querySelector('.project-card')");
+    await js("T.click('Projeleri tablo olarak göster')");
+    await page.goto(url);
+    await until("!!document.querySelector('.projects tbody tr')", 'tablo seçimi yenilemede kalmalı');
+    assert.equal(await js("document.querySelectorAll('.project-card').length"), 0);
+  });
+
+  await test('toplamlar, grafik ve tablo veritabanıyla aynı sayıları gösterir', async () => {
     const { db } = await readDatabase();
     const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
     const expected = [count('notes'), count('secrets')];
     const numbers = (selector) => js(`[...document.querySelectorAll(${str(selector)})].map((n) => Number(n.textContent))`);
     const total = (values) => values.reduce((sum, value) => sum + value, 0);
     assert.equal(expected[0] > 1 && expected[1] > 1, true);
-    assert.deepEqual((await numbers('.stat-value')).slice(0, 3), [count("projects WHERE folder <> ''"), ...expected]);
+    assert.deepEqual((await numbers('.stat-value')).slice(0, 4), [count("projects WHERE folder <> ''"), count("tasks WHERE status <> 'done'"), ...expected]);
     assert.deepEqual([total(await numbers('.projects td:nth-child(4)')), total(await numbers('.projects td:nth-child(5)'))], expected);
     await js("T.click('Tablo olarak göster')");
     assert.deepEqual([total(await numbers('.chart td:nth-child(2)')), total(await numbers('.chart td:nth-child(3)'))], expected);
@@ -523,6 +542,11 @@ try {
     assert.deepEqual(await js("[...document.querySelectorAll('.split-legend li')].map((n) => n.textContent)"), ['Geliştirmede3', 'Testte1']);
     await js("document.querySelector('.sort[data-key=status]').click()");
     assert.deepEqual((await js("[...document.querySelectorAll('.projects tbody tr')].map((n) => n.children[1].textContent)")).slice(-2), ['Testte', '']);
+    assert.deepEqual(await js("[document.querySelectorAll('.donut .slice').length, T.text('.donut-center strong')]"), [2, '4'], 'halkada durum başına bir dilim, ortasında toplam');
+    await js("document.querySelector('.donut .slice.series-testing').dispatchEvent(new PointerEvent('pointerenter'))");
+    assert.deepEqual(await js("[T.text('.split-legend li.active'), document.querySelectorAll('.slice.dim').length]"), ['Testte1', 1]);
+    await js("T.click('Projeleri kart olarak göster')");
+    await until("!!document.querySelector('.project-card')");
   });
 
   await test('hızlı not Genel altında açılır, son notlarda başa geçer', async () => {
@@ -790,10 +814,13 @@ try {
     await js("T.fill('İş', 'Durum toplantısı'); T.click('İşi ekle')");
     await dialogClosed();
     assert.deepEqual(await taskGroups(), { late: ['Oturum hatası'], today: ['Durum toplantısı'], waiting: ['Yayın notları'], undated: ['Nottan eklenen'] });
+    assert.deepEqual(await js("[...document.querySelectorAll('.focus .stat')].map((n) => [n.querySelector('.stat-value').textContent, n.disabled])"), [['1', false], ['1', false], ['0', true], ['1', false]], 'geciken, bugün, devam eden, bekleyen');
+    assert.equal(await js("T.text('.ring .donut-center')"), '0/2');
     assert.deepEqual(await js("[document.querySelector('.nav-count').title, document.querySelector('.nav-item[aria-current]').firstElementChild.nextSibling.textContent]"), ['1 geciken, 1 bugün', 'Bugün']);
     await js(`${inTask('Durum toplantısı', 'check')}.click()`);
     await until('T.saved()');
     assert.deepEqual((await taskGroups()).done, ['Durum toplantısı']);
+    assert.equal(await js("T.text('.ring .donut-center')"), '1/2', 'biten iş halkada görünmeli');
     await shot('13-bugun');
     await page.goto(url);
     await until("T.text('.home h1') === 'Bugün'", 'yenilemede Bugün sayfasında kalmalı');
@@ -924,6 +951,7 @@ try {
   await test('günlüğe kayıt eklenir, düzenlenir, silinir; ileri tarih reddedilir', async () => {
     await addEntry('Müşteri toplantısı <b>x</b>', 'Alfa Portal');
     assert.equal(await js("document.activeElement === document.querySelector('.journal-add [type=text]')"), true, 'art arda eklenebilsin diye odak kutuda kalmalı');
+    assert.deepEqual(await js("(() => { const days = [...document.querySelectorAll('.week-day')]; const now = document.querySelector('.week-day.today'); return [days.length, /kayıt/.test(now.title), now.querySelector('.week-bar > span')?.getBoundingClientRect().height > 0, days.slice(days.indexOf(now) + 1).every((n) => n.disabled)]; })()"), [7, true, true, true], 'hafta şeridi yedi günü gösterir, gelecek günler kapalıdır');
     await js(`(() => { const form = document.querySelector('.journal-add'); T.set(form.querySelector('[type=text]'), 'ileri'); form.querySelector('[type=date]').value = ${str(await day(1))}; form.requestSubmit(); })()`);
     await until("/ileri tarihli/.test(T.text('#toasts'))");
     await js(`(() => { const form = document.querySelector('.journal-add'); T.set(form.querySelector('[type=text]'), ''); form.querySelector('[type=date]').value = ${str(await day(0))}; })()`);

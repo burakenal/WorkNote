@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+  <g class="hue-red"><ellipse cx="100" cy="78" rx="82" ry="62" class="a-tint"/><circle cx="172" cy="52" r="7" class="a-soft"/><circle cx="26" cy="88" r="9" class="a-soft"/>
+    <path d="M100 18c16 12 32 15 46 16v36c0 32-20 52-46 62-26-10-46-30-46-62V34c14-1 30-4 46-16z" class="a-fill"/>
+    <path d="M100 32c12 8 24 11 34 12v27c0 24-14 38-34 47-20-9-34-23-34-47V44c10-1 22-4 34-12z" class="a-paper"/>
+    <rect x="80" y="70" width="40" height="32" rx="8" class="a-mark"/><path d="M88 70v-8a12 12 0 0 1 24 0v8" class="a-shackle"/>
+    <circle cx="100" cy="84" r="4.5" class="a-paper"/><rect x="98" y="85" width="4" height="10" rx="2" class="a-paper"/></g>
+  <g class="hue-slate" transform="rotate(-28 152 112)"><circle cx="142" cy="112" r="11" class="a-ring"/><path d="M153 112h26m-7 0v8m-8-8v6" class="a-ring"/></g>
+</svg>

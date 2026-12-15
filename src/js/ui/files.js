@@ -2,7 +2,7 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, fileIcon, empty, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, tile, hueOf, fileIcon, empty, copy, reportError } = WN.ui;
   const TEXT_LIMIT = 1024 * 1024;
 
   const baseOf = (project) => (project.folder ? [project.folder] : []);
@@ -20,7 +20,7 @@
   }
 
   function render($host, { ws, project, options, isCurrent }) {
-    $host.addClass('files');
+    $host.addClass('files hue-slate');
     const base = baseOf(project);
     const $browser = el('div.file-browser');
     const $preview = el('div.file-preview');
@@ -66,8 +66,9 @@
         rows.length ? el('ul.file-list', {}, rows.map((row) => {
           const path = [...parts, row.name];
           const open = () => (row.kind === 'directory' ? openFolder(path) : openFile(path));
+          const iconName = row.kind === 'directory' ? 'folder' : fileIcon(row.name);
           return el('li', {}, el('button.file-item', { type: 'button', 'data-path': path.join('/'), on: { click: open } },
-            el('span.file-name', {}, icon(row.kind === 'directory' ? 'folder' : fileIcon(row.name)), el('span', { text: row.name })),
+            el(`span.file-name.hue-${hueOf(iconName)}`, {}, icon(iconName), el('span', { text: row.name })),
             row.size !== undefined && el('small.file-size', { text: WN.formatSize(row.size) }),
             row.modified && el('small.file-date', { text: WN.formatRelative(row.modified), title: WN.formatDate(row.modified) })));
         })) : empty('folder', 'Klasör boş', 'Bu klasörde dosya yok.'));
@@ -104,7 +105,7 @@
         release();
         $host.addClass('detail');
         $preview.empty().append(
-          el('div.preview-head', {}, back(),
+          el('div.preview-head', {}, back(), tile(fileIcon(name)),
             el('div', {}, el('strong', { text: name }), el('small', { text: `${WN.formatSize(file.size)} · ${WN.formatDate(file.lastModified)}` })),
             el('span.spacer'),
             content.text !== undefined && !content.truncated && button('Nota aktar', {

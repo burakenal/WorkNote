@@ -2,7 +2,7 @@
 (function (WN) {
   'use strict';
 
-  const { el, button, iconButton, field, select, records, modal, confirm, copy } = WN.ui;
+  const { el, button, iconButton, field, select, records, cardHead, modal, confirm, copy } = WN.ui;
 
   const KINDS = [['command', 'Komut', 'terminal'], ['sql', 'SQL', 'database']];
   const ROWS = 8;
@@ -21,8 +21,7 @@
       if (snippets.findIndex((snippet) => snippet.id === options.snippetId) >= ROWS) expanded = true;
       const shown = expanded ? snippets : snippets.slice(0, ROWS);
       $card.toggleClass('slim', !snippets.length).empty().append(
-        el('header.card-head', {},
-          el('h2', { text: 'Komutlar' }),
+        cardHead('terminal', 'Komutlar',
           el('span.spacer'),
           button('Komut ekle', { icon: 'plus', small: true, click: () => edit(null) })),
         snippets.length

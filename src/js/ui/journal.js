@@ -2,9 +2,13 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, checkbox, select, modal, confirm, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, cardHead, reveal, modal, confirm, copy, reportError } = WN.ui;
 
-  const KINDS = { release: ['Yayın', 'release', 'yayın'], task: ['Biten iş', 'check', 'iş'], entry: ['Kayıt', 'entry', 'kayıt'], note: ['Not', 'note', 'not'], commit: ['Commit', 'commit', 'commit'] };
+  // Ad, simge, sayının birimi, renk
+  const KINDS = {
+    release: ['Yayın', 'release', 'yayın', 'red'], task: ['Biten iş', 'check', 'iş', 'slate'], entry: ['Kayıt', 'entry', 'kayıt', 'gray'],
+    note: ['Not', 'note', 'not', 'slate'], commit: ['Commit', 'commit', 'commit', 'gray'],
+  };
   const COMMIT_ROWS = 5;
 
   let shownWeek = null; // pazartesinin gün anahtarı; null: içinde bulunulan hafta
@@ -12,6 +16,12 @@
   let refreshPage = () => {};
 
   const thisWeek = () => WN.dayKey(WN.weekStart(new Date()));
+
+  /** Türlere göre sayılar, KINDS sırasıyla; olmayan tür yer almaz. */
+  const countsOf = (items) => Object.entries(KINDS)
+    .map(([kind, [, , unit]]) => ({ count: items.filter((item) => item.kind === kind).length, unit })).filter(({ count }) => count);
+  const countText = (items) => countsOf(items).map(({ count, unit }) => `${count} ${unit}`).join(', ') || 'Kayıt yok';
+
   const projectOptions = (ws, keep) => ws.repo.projects().filter((project) => !project.archived || project.id === keep).map((project) => [project.id, project.name]);
 
   function checkDay($day) {
@@ -34,6 +44,7 @@
     const $next = iconButton('Sonraki hafta', 'chevron', () => move(7));
     const $today = button('Bu hafta', { click: () => { shownWeek = null; draw(); } });
     const $notice = el('div.journal-notice');
+    const $week = el('section.card.week.hue-slate', { 'aria-label': 'Haftanın kayıtları' });
     const $days = el('div.journal');
 
     const $text = el('input.form-control', { type: 'text', placeholder: 'Ne yaptınız? Toplantı, inceleme, destek…', 'aria-label': 'Günlük kaydı', maxlength: 500, autocomplete: 'off' });
@@ -70,9 +81,27 @@
       $day.attr('max', today);
       drawNotice();
       // Boş iş günleri de görünür ki eksik kalan gün fark edilsin; boş hafta sonu yer kaplamaz.
-      $days.empty().append(week.filter((day, index) => byDay.has(day) || day === today || (day < today && index < 5)).reverse()
-        .map((day) => dayCard(day, today, byDay.get(day) ?? [])));
+      const shown = week.filter((day, index) => byDay.has(day) || day === today || (day < today && index < 5)).reverse();
+      drawWeek(week, new Set(shown), byDay, today);
+      $days.empty().append(shown.map((day) => dayCard(day, today, byDay.get(day) ?? [])));
       if (target) $days.find('.highlight')[0]?.scrollIntoView({ block: 'center' });
+    }
+
+    /** Haftanın yedi günü: sütunun boyu o günün kayıt sayısı, türleri ipucunda; güne basınca o günün kartına kayar. */
+    function drawWeek(week, shown, byDay, today) {
+      const most = Math.max(1, ...week.map((day) => byDay.get(day)?.length ?? 0));
+      $week.empty().append(
+        cardHead('chart', 'Haftanın kayıtları'),
+        el('ol.week-days', {}, week.map((day) => {
+          const items = byDay.get(day) ?? [];
+          const date = WN.fromDayKey(day);
+          return el('li', {}, el(`button.week-day${day === today ? '.today' : ''}`, {
+            type: 'button', disabled: !shown.has(day), title: countText(items), 'aria-label': `${WN.formatDayName(date)}: ${countText(items)}`,
+            on: { click: () => reveal($days.find(`[data-day="${day}"]`)[0]) },
+          },
+          el('span.week-bar', {}, items.length > 0 && el('span').css('height', `${(items.length / most) * 100}%`)),
+          el('small', { text: WN.formatWeekday(date) }), el('strong', { text: String(date.getDate()) })));
+        })));
     }
 
     function drawNotice() {
@@ -107,13 +136,12 @@
 
     function dayCard(day, today, items) {
       const name = WN.formatDayName(WN.fromDayKey(day));
-      const counts = Object.entries(KINDS).map(([kind, [, , unit]]) => [items.filter((item) => item.kind === kind).length, unit]).filter(([count]) => count);
       return el(`section.card.journal-day${items.length ? '' : '.empty-day'}`, { 'data-day': day },
         el('header.card-head', {},
           el('h2', { text: name }),
           day === today ? el('small', { text: 'Bugün' }) : day === WN.journal.addDays(today, -1) && el('small', { text: 'Dün' }),
           el('span.spacer'),
-          el('small', { text: counts.map(([count, unit]) => `${count} ${unit}`).join(', ') || 'Kayıt yok' }),
+          el('small', { text: countText(items) }),
           iconButton(`${name}: kayıt ekle`, 'plus', () => { $day.val(day); $text.trigger('focus'); }, { title: 'Bu güne kayıt ekle' })),
         [...Map.groupBy(items, (item) => item.project_id).values()].map((rows) => projectGroup(day, rows)));
     }
@@ -147,7 +175,7 @@
     }
 
     function row(item) {
-      const [label, iconName] = KINDS[item.kind];
+      const [label, iconName, , hue] = KINDS[item.kind];
       const open = {
         task: () => WN.shell.open(item.project_id, 'tasks', { taskId: item.id }),
         note: () => WN.shell.open(item.project_id, 'notes', { noteId: item.id }),
@@ -155,7 +183,7 @@
         release: () => WN.environments.editRelease(ws, item.release, { onDone: () => redraw(item) }),
       }[item.kind];
       return el(`li.journal-item${options?.entryId === item.id ? '.highlight' : ''}`, { 'data-id': item.id, 'data-kind': item.kind },
-        el('span.journal-kind', { title: label }, icon(iconName), el('span.visually-hidden', { text: label })),
+        el(`span.journal-kind.hue-${hue}`, { title: label }, icon(iconName), el('span.visually-hidden', { text: label })),
         open ? el('button.link', { type: 'button', text: item.title, title: ['entry', 'release'].includes(item.kind) ? 'Düzenle' : 'Aç', on: { click: open } }) : el('span', { text: item.title }),
         el('small', { text: [item.detail, item.count > 1 && `${item.count} kez`].filter(Boolean).join(' · ') }),
         el('small.journal-time', { text: ['entry', 'release'].includes(item.kind) ? '' : WN.formatTime(item.at) }));
@@ -226,15 +254,18 @@
     }
 
     $host.append(
-      el('header.home-head', {},
-        el('div', {}, el('h1', { text: 'Günlük' }), $range),
-        el('div.week-nav', {}, iconButton('Önceki hafta', 'previous', () => move(-7)), $next, $today),
-        el('span.spacer'),
-        el('div.actions', {}, button('Dün / bugün', { icon: 'copy', title: 'Kısa durum metnini hazırla', click: () => report('Dün / bugün', (chosen) => WN.journal.standup(ws.repo, ws.history.commits, chosen)) }),
-        button('Haftalık rapor', {
-          icon: 'copy', title: 'Gösterilen haftanın raporunu hazırla',
-          click: () => report('Haftalık rapor', (chosen) => WN.journal.weekly(ws.repo, ws.history.commits, shownWeek ?? thisWeek(), chosen)),
-        }))),
+      WN.visual.hero({
+        hue: 'slate', art: 'journal', title: 'Günlük', hint: $range,
+        extra: el('div.week-nav', {}, iconButton('Önceki hafta', 'previous', () => move(-7)), $next, $today),
+        actions: [
+          button('Dün / bugün', { icon: 'copy', title: 'Kısa durum metnini hazırla', click: () => report('Dün / bugün', (chosen) => WN.journal.standup(ws.repo, ws.history.commits, chosen)) }),
+          button('Haftalık rapor', {
+            icon: 'copy', title: 'Gösterilen haftanın raporunu hazırla',
+            click: () => report('Haftalık rapor', (chosen) => WN.journal.weekly(ws.repo, ws.history.commits, shownWeek ?? thisWeek(), chosen)),
+          }),
+        ],
+      }),
+      $week,
       el('form.task-add.journal-add', { novalidate: true, on: { submit: (event) => add(event).catch(reportError) } },
         $text, $project, $day, button('Ekle', { icon: 'plus', variant: 'primary', type: 'submit' })),
       $notice, $days);

@@ -42,6 +42,7 @@ window.WN = window.WN || {};
   const shortDayYear = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
   const relativeDay = new Intl.RelativeTimeFormat('tr-TR', { numeric: 'auto' });
   const weekday = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
+  const shortWeekday = new Intl.DateTimeFormat('tr-TR', { weekday: 'short' });
   const dayName = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
   const dayRange = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
   const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -52,6 +53,8 @@ window.WN = window.WN || {};
   const formatDay = (value) => shortDay.format(new Date(value));
   /** "15 Aralık Salı" */
   const formatDayName = (date) => dayName.format(date);
+  /** "Sal" */
+  const formatWeekday = (date) => shortWeekday.format(date);
   /** "14–20 Aralık 2026" */
   const formatDayRange = (from, to) => dayRange.formatRange(from, to).replaceAll('\u2009', ' '); // ince boşluk, kopyalanan metinde sorun çıkarır
 
@@ -171,6 +174,6 @@ window.WN = window.WN || {};
 
   Object.assign(WN, {
     UserError, ConflictError, WrongPasswordError,
-    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatDayRange, formatPastDay, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
+    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatWeekday, formatDayRange, formatPastDay, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
   });
 })(window.WN);

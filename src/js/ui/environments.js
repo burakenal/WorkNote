@@ -2,10 +2,13 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, select, modal, confirm, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, select, cardHead, modal, confirm, copy, reportError } = WN.ui;
 
   const NAMES = ['Geliştirme', 'Test', 'Ön canlı', 'Canlı'];
+  const HUES = ['gray', 'slate', 'slate', 'red']; // NAMES sırasıyla; canlı ortam dikkat ister
   const VERSION_HINTS = 10;
+
+  const environmentHue = (name) => HUES[NAMES.findIndex((known) => WN.fold(known) === WN.fold(name))] ?? 'gray';
 
   /** Alanın altında açılan öneri listesi. field() çağrıldıktan sonra bağlanır. */
   function suggest($input, values) {
@@ -22,8 +25,7 @@
       const environments = ws.repo.environments(project.id);
       const releases = ws.repo.releases(project.id);
       $card.toggleClass('slim', !environments.length).empty().append(
-        el('header.card-head', {},
-          el('h2', { text: 'Ortamlar' }),
+        cardHead('server', 'Ortamlar',
           el('span.spacer'),
           el('div.actions', {},
             releases.length > 0 && button(`Yayın geçmişi (${releases.length})`, { small: true, icon: 'clock', click: () => history(ws, project, draw) }),
@@ -37,7 +39,7 @@
     function item(environment, environments, last) {
       const { name, url, server, secrets } = environment;
       const line = (iconName, label, ...content) => el('div.environment-line', { title: label }, icon(iconName), el('span.visually-hidden', { text: `${label}: ` }), content);
-      return el(`li.environment${environment.id === options.environmentId ? '.highlight' : ''}`, { 'data-id': environment.id },
+      return el(`li.environment.hue-${environmentHue(name)}${environment.id === options.environmentId ? '.highlight' : ''}`, { 'data-id': environment.id },
         el('header', {},
           el('h3', { text: name }),
           last && el('span.version', { text: last.version, title: 'Yayındaki sürüm' }),

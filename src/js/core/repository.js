@@ -362,7 +362,7 @@
       const secrets = totals('secrets');
       const others = ['journal', 'environments', 'releases', 'snippets'].map(totals);
       const tasks = new Map(this.db.all(
-        "SELECT project_id, SUM(status <> 'done') AS open, MAX(updated_at) AS last FROM tasks GROUP BY project_id")
+        "SELECT project_id, SUM(status <> 'done') AS open, SUM(status = 'done') AS done, MAX(updated_at) AS last FROM tasks GROUP BY project_id")
         .map((row) => [row.project_id, row]));
       return {
         projects: this.projects().filter((project) => !project.archived).map((project) => {
@@ -374,6 +374,7 @@
             notes: note?.count ?? 0,
             secrets: secret?.count ?? 0,
             tasks: task?.open ?? 0,
+            doneTasks: task?.done ?? 0,
             last: [note?.last, secret?.last, task?.last, ...others.map((rows) => rows.get(project.id)?.last)].filter(Boolean).sort().at(-1) ?? null,
           };
         }),

@@ -55,6 +55,43 @@
     );
     CREATE INDEX ix_secrets_project ON secrets (project_id, title);
     `,
+    `
+    CREATE TABLE links (
+      id         TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      title      TEXT NOT NULL,
+      url        TEXT NOT NULL,
+      position   INTEGER NOT NULL,           -- proje özetindeki sıra
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_links_project ON links (project_id, position);
+    `,
+    // Proje durumları altıya çıkar. Tablo silinip yeniden kurulmaz: DROP TABLE, bağlı not ve şifreleri de siler.
+    `
+    ALTER TABLE projects ADD COLUMN new_status TEXT NOT NULL DEFAULT 'active'
+      CHECK (new_status IN ('planned', 'active', 'testing', 'live', 'waiting', 'done'));
+    UPDATE projects SET new_status = status;
+    ALTER TABLE projects DROP COLUMN status;
+    ALTER TABLE projects RENAME COLUMN new_status TO status;
+    `,
+    `
+    CREATE TABLE tasks (
+      id          TEXT PRIMARY KEY,
+      project_id  TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      title       TEXT NOT NULL,
+      detail      TEXT NOT NULL DEFAULT '',
+      status      TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'doing', 'waiting', 'done')),
+      priority    INTEGER NOT NULL DEFAULT 0,  -- 1: öncelikli
+      due         TEXT,                        -- yerel gün: 2026-12-15
+      waiting_for TEXT NOT NULL DEFAULT '',    -- "Bekliyor" durumunda kimden, ne beklendiği
+      url         TEXT NOT NULL DEFAULT '',    -- talep kaydının adresi
+      created_at  TEXT NOT NULL,
+      updated_at  TEXT NOT NULL,
+      done_at     TEXT                         -- yalnızca bitmiş işlerde dolu
+    );
+    CREATE INDEX ix_tasks_project ON tasks (project_id, status);
+    `,
   ];
 
   let engine = null;

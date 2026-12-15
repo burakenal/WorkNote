@@ -41,7 +41,10 @@ window.WN = window.WN || {};
   const shortDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
   const shortDayYear = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
   const relativeDay = new Intl.RelativeTimeFormat('tr-TR', { numeric: 'auto' });
+  const weekday = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
   const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const daysBetween = (from, to) => Math.round((startOfDay(to) - startOfDay(from)) / 86400000);
+  const capital = (text) => `${text[0].toLocaleUpperCase('tr')}${text.slice(1)}`;
 
   const formatLongDay = (value) => longDay.format(new Date(value));
   const formatDay = (value) => shortDay.format(new Date(value));
@@ -50,10 +53,27 @@ window.WN = window.WN || {};
   function formatRelative(value, now = new Date()) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    const days = Math.round((startOfDay(date) - startOfDay(now)) / 86400000);
+    const days = daysBetween(now, date);
     if (days > 0 || days < -6) return (date.getFullYear() === now.getFullYear() ? shortDay : shortDayYear).format(date);
-    const text = relativeDay.format(days, 'day');
-    return `${text[0].toLocaleUpperCase('tr')}${text.slice(1)}${days === 0 ? ` ${time.format(date)}` : ''}`;
+    return `${capital(relativeDay.format(days, 'day'))}${days === 0 ? ` ${time.format(date)}` : ''}`;
+  }
+
+  /** Yerel gün: "2026-12-15". Son tarihler böyle saklanır; ISO zamanı saat dilimi yüzünden günü kaydırırdı. */
+  function dayKey(date = new Date()) {
+    const pad = (value) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  const fromDayKey = (day) => new Date(`${day}T00:00`);
+
+  /** Son tarih: "3 gün gecikti", "Bugün", "Yarın", "Cuma", "24 Ara". */
+  function formatDue(day, now = new Date()) {
+    const date = fromDayKey(day);
+    const days = daysBetween(now, date);
+    if (days < 0) return `${-days} gün gecikti`;
+    if (days < 2) return capital(relativeDay.format(days, 'day'));
+    if (days < 7) return weekday.format(date);
+    return (date.getFullYear() === now.getFullYear() ? shortDay : shortDayYear).format(date);
   }
 
   function formatSize(bytes) {
@@ -95,6 +115,30 @@ window.WN = window.WN || {};
     }
   }
 
+  /** Elle yazılan adres: şeması yoksa https sayılır. Geçersizse null. */
+  function typedUrl(value) {
+    const typed = value.trim();
+    return safeUrl(/^[a-z][a-z\d+.-]*:\/\//i.test(typed) ? typed : `https://${typed}`);
+  }
+
+  /** Listelerde kısa adres: "portal.ornek.com/yonetim". */
+  function shortUrl(value) {
+    const url = new URL(value);
+    return `${url.host}${url.pathname}`.replace(/\/$/, '');
+  }
+
+  /** Metindeki web adresleri; başlık, adresin aynı satırda önünde duran yazıdır ("Test ortamı: https://…"). */
+  function findUrls(text) {
+    return text.split(/\r?\n/).flatMap((line) => {
+      let end = 0;
+      return [...line.matchAll(/https?:\/\/[^\s<>"'`]+/gi)].map((match) => {
+        const title = line.slice(end, match.index).replace(/^[\s\-*•>,;]+/, '').replace(/[\s:=\-–>([]+$/, '').slice(0, 80);
+        end = match.index + match[0].length;
+        return { title, url: safeUrl(match[0].replace(/[.,;:!?)\]}]+$/, '')) };
+      }).filter(({ url }) => url);
+    });
+  }
+
   function errorText(error) {
     if (error instanceof UserError) return error.message;
     switch (error?.name) {
@@ -108,6 +152,6 @@ window.WN = window.WN || {};
 
   Object.assign(WN, {
     UserError, ConflictError, WrongPasswordError,
-    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatRelative, startOfDay, formatSize, stamp, extension, debounce, safeUrl, errorText,
+    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatRelative, startOfDay, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
   });
 })(window.WN);

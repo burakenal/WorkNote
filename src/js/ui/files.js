@@ -2,12 +2,26 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, empty, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, fileIcon, empty, copy, reportError } = WN.ui;
   const TEXT_LIMIT = 1024 * 1024;
+
+  const baseOf = (project) => (project.folder ? [project.folder] : []);
+
+  /** Klasörün ilk düzeyi: önce alt klasörler, sonra dosyalar. Genel'de yalnızca dosyalar; alt klasörler zaten projedir. */
+  async function entries(ws, project, parts) {
+    const directory = await WN.files.directoryAt(ws.root, [...baseOf(project), ...parts]);
+    const handles = (await WN.files.list(directory))
+      .filter((entry) => entry.name !== WN.Workspace.DATA_DIR && (project.folder || entry.kind === 'file'));
+    return Promise.all(handles.map(async (entry) => {
+      // Tek bir kilitli dosya klasörün tamamını gizlemesin.
+      const file = entry.kind === 'file' ? await entry.getFile().catch(() => null) : null;
+      return { name: entry.name, kind: entry.kind, size: file?.size, modified: file?.lastModified };
+    }));
+  }
 
   function render($host, { ws, project, options, isCurrent }) {
     $host.addClass('files');
-    const base = project.folder ? [project.folder] : [];
+    const base = baseOf(project);
     const $browser = el('div.file-browser');
     const $preview = el('div.file-preview');
     $host.append($browser, $preview);
@@ -26,23 +40,16 @@
 
     function hint() {
       release();
-      $preview.empty().append(empty('Dosya seçin', 'Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.'));
+      $preview.empty().append(empty('file-text', 'Dosya seçin', 'Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.'));
     }
 
     async function openFolder(parts) {
       hint();
       let rows;
       try {
-        const directory = await WN.files.directoryAt(ws.root, [...base, ...parts]);
-        const entries = (await WN.files.list(directory))
-          .filter((entry) => entry.name !== WN.Workspace.DATA_DIR && (project.folder || entry.kind === 'file'));
-        rows = await Promise.all(entries.map(async (entry) => {
-          // Tek bir kilitli dosya klasörün tamamını gizlemesin.
-          const file = entry.kind === 'file' ? await entry.getFile().catch(() => null) : null;
-          return { name: entry.name, kind: entry.kind, size: file?.size, modified: file?.lastModified };
-        }));
+        rows = await entries(ws, project, parts);
       } catch (error) {
-        if (isCurrent()) $browser.empty().append(crumbs(parts), empty('Klasör açılamadı', WN.errorText(error)));
+        if (isCurrent()) $browser.empty().append(crumbs(parts), empty('alert', 'Klasör açılamadı', WN.errorText(error)));
         return;
       }
       if (!isCurrent()) return;
@@ -53,10 +60,10 @@
           const path = [...parts, row.name];
           const open = () => (row.kind === 'directory' ? openFolder(path) : openFile(path));
           return el('li', {}, el('button.file-item', { type: 'button', 'data-path': path.join('/'), on: { click: open } },
-            el('span.file-name', {}, icon(row.kind === 'directory' ? 'folder' : 'file'), el('span', { text: row.name })),
+            el('span.file-name', {}, icon(row.kind === 'directory' ? 'folder' : fileIcon(row.name)), el('span', { text: row.name })),
             row.size !== undefined && el('small.file-size', { text: WN.formatSize(row.size) }),
             row.modified && el('small.file-date', { text: WN.formatRelative(row.modified), title: WN.formatDate(row.modified) })));
-        })) : empty('Klasör boş', 'Bu klasörde dosya yok.'));
+        })) : empty('folder', 'Klasör boş', 'Bu klasörde dosya yok.'));
     }
 
     function crumbs(parts) {
@@ -100,7 +107,7 @@
       } catch (error) {
         if (ticket === request && isCurrent()) {
           release();
-          $preview.empty().append(empty('Dosya açılamadı', WN.errorText(error)));
+          $preview.empty().append(empty('alert', 'Dosya açılamadı', WN.errorText(error)));
         }
       }
     }
@@ -115,7 +122,7 @@
       }
       const text = WN.files.decodeText(new Uint8Array(await file.slice(0, TEXT_LIMIT).arrayBuffer()));
       if (text === null) {
-        return { build: () => empty('Bu dosya türü önizlenemiyor', 'Yolu kopyalayıp Dosya Gezgini\'nde ya da kendi programında açabilirsiniz. İndirilen kopyada yapılan değişiklik özgün dosyaya yansımaz.') };
+        return { build: () => empty(fileIcon(file.name), 'Bu dosya türü önizlenemiyor', 'Yolu kopyalayıp Dosya Gezgini\'nde ya da kendi programında açabilirsiniz. İndirilen kopyada yapılan değişiklik özgün dosyaya yansımaz.') };
       }
       const truncated = file.size > TEXT_LIMIT;
       return {
@@ -136,5 +143,5 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  WN.views.files = { render };
+  WN.views.files = { render, entries };
 })(window.WN);

@@ -1,13 +1,14 @@
-// Uygulamadaki simge adları ve Bootstrap Icons karşılıkları. Pakete yalnızca buradakiler girer.
+// Uygulamadaki simge adları ve Lucide karşılıkları. Pakete yalnızca buradakiler girer.
 export const ICONS = {
-  home: 'grid-1x2-fill', folder: 'folder2', 'folder-fill': 'folder-fill', file: 'file-earmark-text', note: 'journal-text', inbox: 'inbox-fill',
-  key: 'key-fill', lock: 'lock-fill', unlock: 'unlock-fill', shield: 'shield-fill-check', globe: 'globe2', database: 'database-fill',
-  server: 'hdd-stack-fill', code: 'braces', clock: 'clock-history', check: 'check2', alert: 'exclamation-triangle-fill', info: 'info-circle-fill',
-  search: 'search', plus: 'plus-lg', edit: 'pencil-square', trash: 'trash3', copy: 'copy', download: 'download', refresh: 'arrow-clockwise',
-  pin: 'pin-angle-fill', eye: 'eye', 'eye-off': 'eye-slash', settings: 'gear-fill', swap: 'arrow-left-right', theme: 'circle-half',
-  close: 'x-lg', chevron: 'chevron-right', sort: 'chevron-down', table: 'table', archive: 'archive-fill',
+  menu: 'menu', today: 'calendar-check', home: 'layout-dashboard', task: 'list-checks', 'task-add': 'list-plus', flag: 'flag', inbox: 'inbox', folder: 'folder',
+  'folder-planned': 'folder-kanban', 'folder-active': 'folder-code', 'folder-testing': 'folder-search', 'folder-live': 'folder-up',
+  'folder-waiting': 'folder-clock', 'folder-done': 'folder-check',
+  'folder-missing': 'folder-x', 'folder-plus': 'folder-plus', archive: 'archive', note: 'notebook-text',
+  key: 'key-round', lock: 'lock', unlock: 'lock-open', shield: 'shield-check', globe: 'globe', database: 'database', server: 'server', code: 'braces',
+  clock: 'history', check: 'check', alert: 'triangle-alert', info: 'info', search: 'search', plus: 'plus', edit: 'square-pen', trash: 'trash-2',
+  copy: 'copy', download: 'download', refresh: 'refresh-cw', pin: 'pin', eye: 'eye', 'eye-off': 'eye-off', settings: 'settings',
+  sliders: 'sliders-horizontal', swap: 'arrow-left-right', theme: 'sun-moon', close: 'x', chevron: 'chevron-right', sort: 'chevron-down', table: 'table-2', grip: 'grip-vertical',
   // Dosya türleri
-  'file-text': 'file-earmark-text-fill', 'file-pdf': 'file-earmark-pdf-fill', 'file-image': 'file-earmark-image-fill', 'file-word': 'file-earmark-word-fill',
-  'file-excel': 'file-earmark-excel-fill', 'file-slides': 'file-earmark-slides-fill', 'file-zip': 'file-earmark-zip-fill', 'file-code': 'file-earmark-code-fill',
-  'file-other': 'file-earmark-fill',
+  file: 'file', 'file-text': 'file-text', 'file-image': 'file-image', 'file-sheet': 'file-spreadsheet', 'file-slides': 'file-chart-column',
+  'file-zip': 'file-archive', 'file-code': 'file-code',
 };

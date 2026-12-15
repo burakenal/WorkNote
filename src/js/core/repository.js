@@ -9,7 +9,7 @@
     name: 'Çalışma alanım',
     logo: '', // küçültülmüş PNG, data: adresi olarak
     rootPath: '',
-    autoLockMinutes: '5',
+    autoLockMinutes: '0', // 0: kullanıcı kilitleyene kadar açık kalır
     ignored: 'node_modules, bin, obj, packages, dist, System Volume Information',
   };
 
@@ -20,6 +20,9 @@
       params: words.map((word) => `%${word.replace(/[\\%_]/g, '\\$&')}%`),
     };
   }
+
+  /** Önce tarihi yakın olan, aynı günde öncelikli olan; tarihsizler sonda. */
+  const TASK_ORDER = 't.due IS NULL, t.due, t.priority DESC, t.created_at';
 
   class Repository {
     constructor(db) { this.db = db; }
@@ -34,6 +37,9 @@
         'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
         [key, String(value)]);
     }
+
+    /** Kasanın işlem yapılmadan açık kalabileceği süre (ms). */
+    autoLockLimit() { return Number(this.setting('autoLockMinutes')) * 60000 || Infinity; }
 
     ignoredFolders() {
       return new Set(this.setting('ignored').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean));
@@ -78,16 +84,18 @@
 
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
-    /** Projedeki not ve şifre kaydı sayısı. */
+    /** Projedeki not, şifre kaydı, link ve iş sayısı. */
     counts(projectId) {
       return this.db.get(
-        'SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets',
+        `SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets,
+           (SELECT COUNT(*) FROM links WHERE project_id = ?1) AS links, (SELECT COUNT(*) FROM tasks WHERE project_id = ?1) AS tasks,
+           (SELECT COUNT(*) FROM tasks WHERE project_id = ?1 AND status <> 'done') AS openTasks`,
         [projectId]);
     }
 
     isEmpty(projectId) {
-      const { notes, secrets } = this.counts(projectId);
-      return notes + secrets === 0;
+      const { notes, secrets, links, tasks } = this.counts(projectId);
+      return notes + secrets + links + tasks === 0;
     }
 
     /** Diskteki klasörlerle kayıtları eşler; yeni klasörlere kayıt açar, eksik olanları bildirir. Hiçbir şeyi silmez. */
@@ -104,6 +112,34 @@
       });
       return { added, changed: added.length > 0 || !known.has('') };
     }
+
+    // ---- Linkler (sıra kullanıcınındır)
+    links(projectId) {
+      return this.db.all('SELECT * FROM links WHERE project_id = ? ORDER BY position, created_at', [projectId]);
+    }
+
+    /** Yeni linkler, verildikleri sırayla listenin sonuna eklenir. */
+    addLinks(projectId, links) {
+      this.db.transaction(() => {
+        let position = this.db.value('SELECT COALESCE(MAX(position), -1) FROM links WHERE project_id = ?', [projectId]);
+        for (const { title, url } of links) {
+          position += 1;
+          this.db.run(
+            'INSERT INTO links (id, project_id, title, url, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [newId(), projectId, title, url, position, now(), now()]);
+        }
+      });
+    }
+
+    updateLink(id, { title, url }) {
+      this.db.run('UPDATE links SET title = ?, url = ?, updated_at = ? WHERE id = ?', [title, url, now(), id]);
+    }
+
+    orderLinks(ids) {
+      this.db.transaction(() => ids.forEach((id, position) => this.db.run('UPDATE links SET position = ? WHERE id = ?', [position, id])));
+    }
+
+    deleteLink(id) { this.db.run('DELETE FROM links WHERE id = ?', [id]); }
 
     // ---- Notlar
     notes(projectId) {
@@ -124,6 +160,39 @@
     }
 
     deleteNote(id) { this.db.run('DELETE FROM notes WHERE id = ?', [id]); }
+
+    // ---- İşler
+    #tasks(where, params, order = TASK_ORDER) {
+      return this.db.all(
+        `SELECT t.*, p.name AS project FROM tasks t JOIN projects p ON p.id = t.project_id WHERE ${where} ORDER BY ${order}`, params);
+    }
+
+    /** Projenin bütün işleri: önce açık olanlar, sonra en son bitenler. */
+    tasks(projectId) { return this.#tasks('t.project_id = ?', [projectId], `t.status = 'done', t.done_at DESC, ${TASK_ORDER}`); }
+
+    /** Arşivdekiler dışında, bütün projelerin bitmemiş işleri. */
+    openTasks() { return this.#tasks("t.status <> 'done' AND p.archived = 0", []); }
+
+    tasksDoneSince(since) { return this.#tasks("t.status = 'done' AND p.archived = 0 AND t.done_at >= ?", [since], 't.done_at DESC'); }
+
+    saveTask({ id, project_id: projectId, title, detail, status, priority, due, waiting_for: waitingFor, url }) {
+      const values = [projectId, title, detail, status, priority ? 1 : 0, due || null, waitingFor, url];
+      if (id) {
+        this.db.run(
+          `UPDATE tasks SET project_id = ?1, title = ?2, detail = ?3, status = ?4, priority = ?5, due = ?6, waiting_for = ?7, url = ?8,
+             done_at = CASE WHEN ?4 = 'done' THEN COALESCE(done_at, ?9) END, updated_at = ?9 WHERE id = ?10`,
+          [...values, now(), id]);
+        return id;
+      }
+      const created = newId();
+      this.db.run(
+        `INSERT INTO tasks (project_id, title, detail, status, priority, due, waiting_for, url, done_at, created_at, updated_at, id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?4 = 'done' THEN ?9 END, ?9, ?9, ?10)`,
+        [...values, now(), created]);
+      return created;
+    }
+
+    deleteTask(id) { this.db.run('DELETE FROM tasks WHERE id = ?', [id]); }
 
     // ---- Kasa
     vaultParams() {
@@ -177,15 +246,20 @@
         [createdSince]).map((row) => row.created_at);
       const notes = totals('notes');
       const secrets = totals('secrets');
+      const tasks = new Map(this.db.all(
+        "SELECT project_id, SUM(status <> 'done') AS open, MAX(updated_at) AS last FROM tasks GROUP BY project_id")
+        .map((row) => [row.project_id, row]));
       return {
         projects: this.projects().filter((project) => !project.archived).map((project) => {
           const note = notes.get(project.id);
           const secret = secrets.get(project.id);
+          const task = tasks.get(project.id);
           return {
             ...project,
             notes: note?.count ?? 0,
             secrets: secret?.count ?? 0,
-            last: [note?.last, secret?.last].filter(Boolean).sort().at(-1) ?? null,
+            tasks: task?.open ?? 0,
+            last: [note?.last, secret?.last, task?.last].filter(Boolean).sort().at(-1) ?? null,
           };
         }),
         recentNotes: this.db.all(
@@ -201,17 +275,24 @@
     // ---- Arama (şifreli alanlar aranmaz)
     search(query, limit = 20) {
       const words = WN.terms(query);
-      if (!words.length) return { projects: [], notes: [], secrets: [] };
+      if (!words.length) return { projects: [], tasks: [], links: [], notes: [], secrets: [] };
       const select = (sql, expression, order) => {
         const { where, params } = matchAll(expression, words);
         return this.db.all(`${sql} WHERE ${where} ORDER BY ${order} LIMIT ${limit}`, params);
       };
       return {
         projects: select(
-          `SELECT p.id, p.name, p.folder, p.archived FROM
+          `SELECT p.id, p.name, p.folder, p.status, p.archived FROM
              (SELECT p.*, COALESCE((SELECT group_concat(tag, ' ') FROM project_tags t WHERE t.project_id = p.id), '') AS tags
               FROM projects p) p`,
           "p.name || ' ' || COALESCE(p.folder, '') || ' ' || p.description || ' ' || p.tags", 'p.name'),
+        tasks: select(
+          `SELECT t.id, t.project_id, t.title, t.detail, t.status, t.waiting_for, p.name AS project
+           FROM tasks t JOIN projects p ON p.id = t.project_id`,
+          "t.title || ' ' || t.detail || ' ' || t.waiting_for || ' ' || t.url", `t.status = 'done', t.done_at DESC, ${TASK_ORDER}`),
+        links: select(
+          'SELECT l.id, l.title, l.url, p.name AS project FROM links l JOIN projects p ON p.id = l.project_id',
+          "l.title || ' ' || l.url", 'p.name, l.position'),
         notes: select(
           'SELECT n.id, n.project_id, n.title, n.body, p.name AS project FROM notes n JOIN projects p ON p.id = n.project_id',
           "n.title || ' ' || n.body", 'n.updated_at DESC'),

@@ -2,17 +2,28 @@
  * Şifre kasası.
  *
  * Ana parola -> PBKDF2-SHA256 -> sarma anahtarı (KEK) -> rastgele veri anahtarını (DEK) açar.
- * Kayıtlar DEK ile AES-256-GCM kullanılarak şifrelenir. Ana parola ve DEK diske düz halde yazılmaz;
+ * Kayıtlar DEK ile AES-256-GCM kullanılarak şifrelenir. Çalışma alanına ana parola da DEK de düz halde yazılmaz;
  * parola değişince yalnızca DEK yeniden sarılır, kayıtlara dokunulmaz.
+ *
+ * Oturum: kasa açıkken DEK bu sekmenin sessionStorage alanında durur, böylece sayfa yenilenince parola sorulmaz.
+ * Yeni açılan sekmeye geçmez; kilitleyince silinir. Ana parola oraya da yazılmaz.
  */
 (function (WN) {
   'use strict';
 
   const ITERATIONS = 600000;
   const MIN_PASSWORD = 10;
+  const SESSION_KEY = 'worknote.vault.key';
+  const SESSION_ID = 'worknote.vault.id';
+  const SESSION_USED = 'worknote.vault.used';
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const random = (size) => crypto.getRandomValues(new Uint8Array(size));
+  const toBase64 = (bytes) => btoa(String.fromCharCode(...bytes));
+  const fromBase64 = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+
+  /** Sarılmış anahtar her kasada ve her parola değişiminde farklıdır; oturumun hangi kasaya ait olduğunu belirler. */
+  const idOf = (params) => toBase64(params.wrappedKey);
 
   async function deriveKek(password, salt, iterations) {
     const material = await crypto.subtle.importKey(
@@ -30,12 +41,12 @@
     return { kdf: 'PBKDF2-SHA256', iterations: ITERATIONS, salt, wrapIv, wrappedKey: new Uint8Array(wrapped) };
   }
 
-  async function unwrap(params, password, extractable) {
+  async function unwrap(params, password) {
     const kek = await deriveKek(password, params.salt, params.iterations);
     try {
       return await crypto.subtle.unwrapKey(
         'raw', params.wrappedKey, kek, { name: 'AES-GCM', iv: params.wrapIv },
-        'AES-GCM', extractable, ['encrypt', 'decrypt']);
+        'AES-GCM', true, ['encrypt', 'decrypt']);
     } catch {
       throw new WN.WrongPasswordError('Ana parola yanlış.');
     }
@@ -46,24 +57,44 @@
 
     get unlocked() { return this.#key !== null; }
 
-    lock() { this.#key = null; }
+    /** Kilitler ve oturumu kapatır. */
+    lock() {
+      this.#key = null;
+      for (const name of [SESSION_KEY, SESSION_ID, SESSION_USED]) sessionStorage.removeItem(name);
+    }
+
+    /** Bu sekmedeki oturum aynı kasaya aitse ve süresi dolmadıysa parola sormadan açar; değilse kilitler. */
+    async resume(params, idleLimit) {
+      const saved = sessionStorage.getItem(SESSION_KEY);
+      const valid = saved && params && sessionStorage.getItem(SESSION_ID) === idOf(params) &&
+        Date.now() - Number(sessionStorage.getItem(SESSION_USED)) < idleLimit;
+      if (valid) await this.#use(fromBase64(saved));
+      else this.lock();
+    }
+
+    /** Son işlem zamanını oturuma yazar; sayfa kapalıyken geçen süre de kilitleme süresine sayılır. */
+    touch(time) {
+      if (this.unlocked) sessionStorage.setItem(SESSION_USED, String(time));
+    }
 
     /** Yeni kasa kurar, açık bırakır ve saklanacak parametreleri döndürür. */
     async create(password) {
       const dek = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
       const params = await wrap(dek, password);
-      this.#key = await unwrap(params, password, false);
+      await this.#begin(dek, params);
       return params;
     }
 
     async unlock(params, password) {
-      this.#key = await unwrap(params, password, false);
+      await this.#begin(await unwrap(params, password), params);
     }
 
     /** Mevcut parolayı doğrular ve aynı veri anahtarını yeni parolayla sarar. */
     async changePassword(params, current, next) {
-      const dek = await unwrap(params, current, true);
-      return wrap(dek, next);
+      const dek = await unwrap(params, current);
+      const changed = await wrap(dek, next);
+      if (this.unlocked) await this.#begin(dek, changed);
+      return changed;
     }
 
     /** recordId ek doğrulama verisidir: şifreli alan başka bir kayda taşınırsa çözülmez. */
@@ -84,6 +115,19 @@
       } catch {
         throw new WN.UserError('Kayıt çözülemedi. Veri bozulmuş olabilir; yedekten geri yüklemeyi deneyin.');
       }
+    }
+
+    /** Kasayı açar ve oturumu başlatır. */
+    async #begin(dek, params) {
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', dek));
+      await this.#use(raw);
+      sessionStorage.setItem(SESSION_KEY, toBase64(raw));
+      sessionStorage.setItem(SESSION_ID, idOf(params));
+      this.touch(Date.now());
+    }
+
+    async #use(raw) {
+      this.#key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
     }
 
     #requireKey() {

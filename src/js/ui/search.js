@@ -1,8 +1,8 @@
-/* Üst çubuktaki genel arama (Ctrl+K): projeler, notlar, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
+/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, notlar, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button } = WN.ui;
+  const { el, icon, button, tile, projectIcon, fileIcon } = WN.ui;
 
   /** Eşleşmenin çevresinden kısa bir parça. */
   function snippet(text, query) {
@@ -15,7 +15,7 @@
 
   function create(ws) {
     let contentSearch = null;
-    const $input = el('input', {
+    const $input = el('input.form-control', {
       type: 'search', id: 'global-search', placeholder: 'Tüm projelerde ara', 'aria-label': 'Tüm projelerde ara', autocomplete: 'off',
     });
     const $panel = el('div.search-panel').prop('hidden', true);
@@ -39,7 +39,13 @@
 
     function result(iconName, title, detail, target) {
       return el('li', {}, el('button.result', { type: 'button', on: { click: () => go(...target) } },
-        icon(iconName), el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
+        tile(iconName), el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
+    }
+
+    /** Link, projeye gitmeden doğrudan yeni sekmede açılır. */
+    function linkResult({ title, url, project }) {
+      return el('li', {}, el('a.result', { href: url, target: '_blank', rel: 'noopener noreferrer', on: { click: close } },
+        tile('globe'), el('span.result-text', {}, el('strong', { text: title }), el('small', { text: `${project} · ${WN.shortUrl(url)}` }))));
     }
 
     function group(title, items) {
@@ -53,10 +59,13 @@
       const found = ws.repo.search(query);
       const files = ws.searchFiles(query);
       const groups = [
-        group('Projeler', found.projects.map((row) => result('folder', row.name, row.archived ? 'Arşivde' : '', [row.id]))),
+        group('Projeler', found.projects.map((row) => result(projectIcon(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id]))),
+        group('İşler', found.tasks.map((row) => result('task', row.title,
+          [row.project, WN.tasks.statusOf(row.status)[1], row.waiting_for || row.detail.slice(0, 140)].filter(Boolean).join(' · '), [row.project_id, 'tasks', { taskId: row.id }]))),
+        group('Linkler', found.links.map(linkResult)),
         group('Notlar', found.notes.map((row) => result('note', row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'notes', { noteId: row.id }]))),
         group('Şifreler', found.secrets.map((row) => result('key', row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
-        group('Dosya adları', files.map(({ project, path }) => result('file', path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
+        group('Dosya adları', files.map(({ project, path }) => result(fileIcon(path), path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
       ].filter(Boolean);
 
       const $contents = el('div.content-search');
@@ -80,7 +89,7 @@
         signal: controller.signal,
         onHit: ({ project, path, line, text }) => {
           count += 1;
-          $list.append(result('file', path.split('/').at(-1), `${project.name} · satır ${line}: ${text}`, [project.id, 'files', { path }]));
+          $list.append(result(fileIcon(path), path.split('/').at(-1), `${project.name} · satır ${line}: ${text}`, [project.id, 'files', { path }]));
         },
       });
       if (!controller.signal.aborted) $status.text(count ? `${count} dosyada bulundu.` : 'Dosya içeriklerinde sonuç yok.');
@@ -91,11 +100,11 @@
     $root.on('keydown', (event) => {
       if (event.key === 'Escape') { close(); $input.trigger('blur'); return; }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
-        if (event.key === 'Enter' && event.target === $input[0]) $panel.find('.result').first().trigger('click');
+        if (event.key === 'Enter' && event.target === $input[0]) $panel.find('.result')[0]?.click();
         return;
       }
       event.preventDefault();
-      const items = [$input[0], ...$panel.find('button').get()];
+      const items = [$input[0], ...$panel.find('button, a').get()];
       const next = items.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
       items[Math.min(Math.max(next, 0), items.length - 1)].focus();
     });

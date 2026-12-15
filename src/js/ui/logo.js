@@ -70,8 +70,8 @@
     return {
       value: () => value,
       $node: el('div.field', {},
-        el('label', { for: 'workspace-logo', text: 'Logo' }), $row, $input,
-        el('p.hint', { text: 'Menünün üstünde ve son çalışma alanları listesinde görünür. PNG, JPG, WebP veya SVG.' })),
+        el('label.form-label', { for: 'workspace-logo', text: 'Logo' }), $row, $input,
+        el('p.form-text', { text: 'Menünün üstünde ve son çalışma alanları listesinde görünür. PNG, JPG, WebP veya SVG.' })),
     };
   }
 

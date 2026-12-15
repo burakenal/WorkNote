@@ -7,7 +7,7 @@
 
   const SVG = 'http://www.w3.org/2000/svg';
 
-  /** el('button.btn.primary', { text, on: { click } }, ...çocuklar) */
+  /** el('button.btn.btn-primary', { text, on: { click } }, ...çocuklar) */
   function el(spec, attrs = {}, ...children) {
     const [tag, ...classes] = spec.split('.');
     const $node = $(document.createElement(tag || 'div')).addClass(classes);
@@ -36,9 +36,11 @@
     return svg;
   }
 
-  /** variant: '' | 'primary' | 'danger' | 'open'. Ana düğme de kırmızı olduğundan silme düğmeleri her zaman uyarı simgesi taşır. */
-  function button(label, { variant = '', icon: iconName = variant === 'danger' ? 'alert' : null, click, type = 'button', ...attrs } = {}) {
-    return el(`button.btn${variant ? `.${variant}` : ''}`, { type, on: click ? { click } : {}, ...attrs },
+  const VARIANTS = { '': 'btn-light', primary: 'btn-primary', danger: 'btn-outline-danger', open: 'btn-open' };
+
+  /** variant: VARIANTS anahtarlarından biri; small: satır içi küçük düğme. Ana düğme de kırmızı olduğundan silme düğmeleri her zaman uyarı simgesi taşır. */
+  function button(label, { variant = '', icon: iconName = variant === 'danger' ? 'alert' : null, small = false, click, type = 'button', ...attrs } = {}) {
+    return el(`button.btn.${VARIANTS[variant]}${small ? '.btn-sm' : ''}`, { type, on: click ? { click } : {}, ...attrs },
       iconName && icon(iconName), label);
   }
 
@@ -50,37 +52,71 @@
   function field(label, $control, hint) {
     fieldId += 1;
     const id = `f${fieldId}`;
-    $control.attr('id', id);
+    $control.attr('id', id).addClass($control.is('select') ? 'form-select' : 'form-control');
     if (hint) $control.attr('aria-describedby', `${id}-hint`);
-    return el('div.field', {}, el('label', { for: id, text: label }), $control, hint && el('p.hint', { id: `${id}-hint`, text: hint }));
+    return el('div.field', {}, el('label.form-label', { for: id, text: label }), $control, hint && el('p.form-text', { id: `${id}-hint`, text: hint }));
   }
 
   function checkbox(label, checked) {
-    const $input = el('input', { type: 'checkbox', prop: { checked: !!checked } });
-    return { $input, $node: el('label.check', {}, $input, el('span', { text: label })) };
+    const $input = el('input.form-check-input', { type: 'checkbox', prop: { checked: !!checked } });
+    return { $input, $node: el('label.form-check', {}, $input, el('span', { text: label })) };
   }
 
   function select(options, value) {
-    return el('select', {}, options.map(([key, text]) => el('option', { value: key, text, prop: { selected: key === value } })));
+    return el('select.form-select', {}, options.map(([key, text]) => el('option', { value: key, text, prop: { selected: key === value } })));
   }
 
-  /** Durum noktası ve adı; menü, proje başlığı ve Özet aynı işareti kullanır. */
+  /** Durum rozeti; proje başlığı ve Özet aynı işareti kullanır. */
   function status(key, label) {
-    return el('span.status', {}, el(`span.dot.${key}`), label);
+    return el(`span.badge.status.${key}`, {}, el(`span.dot.${key}`), label);
   }
 
-  function empty(title, text, ...actions) {
-    return el('div.empty', {}, el('h3', { text: title }), el('p', { text }), actions.length ? el('div.actions', {}, actions) : null);
+  /** Simge karosu. red: ilgi isteyen ya da öne çıkan. */
+  function tile(iconName, red = false) {
+    return el(`span.tile${red ? '.red' : ''}`, {}, icon(iconName));
+  }
+
+  const FILE_ICONS = new Map(Object.entries({
+    'file-text': 'pdf doc docx rtf odt txt md log ini conf config env', 'file-sheet': 'xls xlsx xlsm csv ods', 'file-slides': 'ppt pptx odp',
+    'file-zip': 'zip rar 7z gz tar', 'file-image': 'png jpg jpeg gif webp bmp ico avif svg',
+    'file-code': 'json xml yml yaml sql cs js mjs ts tsx jsx css scss html cshtml csproj sln ps1 bat cmd sh py java',
+  }).flatMap(([name, extensions]) => extensions.split(' ').map((extension) => [extension, name])));
+
+  const fileIcon = (name) => FILE_ICONS.get(WN.extension(name)) ?? 'file';
+
+  const PROJECT_ICONS = {
+    planned: 'folder-planned', active: 'folder-active', testing: 'folder-testing', live: 'folder-live', waiting: 'folder-waiting', done: 'folder-done',
+  };
+
+  /** Projenin simgesi durumunu da anlatır; menü, proje başlığı ve Özet aynısını kullanır. */
+  function projectIcon({ folder, status: key, archived }, missing) {
+    if (folder === '') return 'inbox';
+    if (missing) return 'folder-missing';
+    return archived ? 'archive' : PROJECT_ICONS[key];
+  }
+
+  /** Kayıt listesi: simge, başlık, altında kısa bilgi ve tarih. rows: { icon, title, detail, at, click }; at yerine hazır yazı (when) verilebilir. */
+  function records(rows) {
+    return el('ul.records', {}, rows.map((row) => el('li', {}, el('button', { type: 'button', on: { click: row.click } },
+      tile(row.icon),
+      el('strong', { text: row.title }),
+      el('small', { text: row.detail }),
+      row.when && el('small.when', { text: row.when }),
+      row.at && el('small.when', { text: WN.formatRelative(row.at), title: WN.formatDate(row.at) })))));
+  }
+
+  function empty(iconName, title, text, ...actions) {
+    return el('div.empty', {}, tile(iconName), el('h3', { text: title }), el('p', { text }), actions.length ? el('div.actions', {}, actions) : null);
   }
 
   function toast(message, kind = 'info') {
-    const $toast = el(`div.toast.${kind}`, {}, kind === 'error' && icon('alert'), el('span', { text: message }));
+    const $toast = el(`div.notification.${kind}`, {}, kind === 'error' && icon('alert'), el('span', { text: message }));
     // Açık <dialog> en üst katmandadır; bildirim onun içinde değilse arkada kalır.
     const $host = $('dialog[open]').last();
     if ($host.length) $host.append($toast.addClass('in-dialog'));
     else {
       // Art arda aynı işlem (örneğin kopyalama) aynı bildirimi üst üste yığmasın.
-      $('#toasts .toast').filter((_, node) => node.textContent === message).remove();
+      $('#toasts .notification').filter((_, node) => node.textContent === message).remove();
       $('#toasts').append($toast);
     }
     setTimeout(() => $toast.remove(), kind === 'error' ? 8000 : 3500);
@@ -147,5 +183,5 @@
     }
   }
 
-  WN.ui = { el, icon, button, iconButton, field, checkbox, select, status, empty, toast, reportError, modal, confirm, copy };
+  WN.ui = { el, icon, button, iconButton, field, checkbox, select, status, tile, projectIcon, fileIcon, records, empty, toast, reportError, modal, confirm, copy };
 })(window.WN, window.jQuery);

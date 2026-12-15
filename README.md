@@ -1,6 +1,6 @@
 # WorkNote
 
-Proje klasörlerinizi tek ekranda toplayan not ve şifre defteri. Kurulum, sunucu ve internet gerektirmez: tek bir HTML dosyasıdır, veriler seçtiğiniz klasördeki SQLite dosyasında durur.
+Proje klasörlerinizi tek ekranda toplayan iş, not ve şifre defteri. Kurulum, sunucu ve internet gerektirmez: tek bir HTML dosyasıdır, veriler seçtiğiniz klasördeki SQLite dosyasında durur.
 
 ## Kullanım
 
@@ -14,23 +14,49 @@ Uygulama **Özet** sayfasıyla açılır; sayfayı yenilerseniz kaldığınız y
 
 - Proje, not, şifre kaydı ve dosya sayıları; projelerin duruma göre dağılımı ve bu hafta eklenenler
 - Son 12 haftada eklenen not ve şifreler
-- Dikkat isteyenler: klasörü bulunamayan projeler, kurulmamış kasa, bir yıldır güncellenmeyen şifre kayıtları, 90 gündür kayıt girilmeyen aktif projeler
+- Dikkat isteyenler: klasörü bulunamayan projeler, kurulmamış kasa, son tarihi geçen işler, bir yıldır güncellenmeyen şifre kayıtları, geliştirmede ya da testte olup 90 gündür kayıt girilmeyen projeler
 - Son düzenlenen notlar ve sıralanabilir proje tablosu
 
 Arşivdeki projeler Özet'e katılmaz.
+
+### İşler ve Bugün
+
+Her projenin bir **İşler** sekmesi vardır. Yeni işi üstteki kutuya yazıp Enter'a basın; son tarih, öncelik, talep linki ve ayrıntı için işin adına tıklayın.
+
+- Kutuyu işaretleyince iş biter, işareti kaldırınca **Yapılacak** durumuna döner. Durum sağdaki listeden de değişir.
+- **Bekliyor** seçilince kimden ne beklendiği sorulur.
+- **Ctrl+I** her ekrandan yeni iş açar. Açık notunuz kaydedilmemişse de olduğu gibi kalır.
+
+Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede toplar: geciken, bugün, devam eden, bekleyen, sonraki, tarihi olmayan ve bugün biten. Her iş uyduğu ilk grupta bir kez görünür. Menüdeki sayı, geciken ve bugün bitmesi gereken işlerdir. Arşivdeki projelerin işleri bu sayfaya girmez.
+
+Hatırlatma bildirimi yoktur; geciken işler uygulama açıkken Bugün ve Özet sayfalarında görünür.
+
+### Projeler
+
+Dar pencerede yan menü gizlenir; sol üstteki **Menü** düğmesiyle açılır.
+
+Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
+
+- **Link ekle** ile adres ve isterseniz başlık girin. Link yeni sekmede açılır; Ctrl+K aramasında da çıkar.
+- Sırayı değiştirmek için linki sürükleyin (Esc geri alır). Klavyede linkin sağındaki tutamaca gelip ok tuşlarını kullanın.
+- **Kayıtlardan seç**, projenin şifre kayıtlarında ve notlarında geçen adresleri listeler; seçtikleriniz linklere kopyalanır.
+- Düzenlemek veya silmek için linkin üzerine gelip kalem simgesine basın.
+
+Her projenin bir durumu vardır: **Planlandı**, **Geliştirmede**, **Testte**, **Canlıda**, **Beklemede** veya **Tamamlandı**. Projede **Düzenle > Durum** alanından değiştirilir; menüdeki klasör simgesi durumu gösterir. Yeni projeler **Geliştirmede** olarak açılır.
 
 Çalışma alanınıza logo eklemek için **Ayarlar > Genel > Logo** alanından bir görsel seçin (PNG, JPG, WebP veya SVG). Logo küçültülüp `worknote.db` içine kaydedilir; `WorkNote.html` dosyasına girmez.
 
 | Kısayol | İşlev |
 | --- | --- |
 | Ctrl+K | Tüm projelerde ara |
+| Ctrl+I | Yeni iş |
 | Ctrl+S | Açık notu kaydet |
 
 ## Başkasına vermek
 
 Yalnızca `WorkNote.html` dosyasını gönderin. Dosyanın içinde size ait hiçbir bilgi yoktur; alan kişi kendi klasörünü seçer ve kendi ana parolasını belirler.
 
-Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü göndermeyin: notlarınız orada şifresiz durur.
+Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü göndermeyin: işleriniz ve notlarınız orada şifresiz durur.
 
 ## Veriler nerede
 
@@ -39,12 +65,13 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
   Proje A/
   Proje B/
   .worknote/
-    worknote.db      projeler, notlar, şifreli kayıtlar
+    worknote.db      projeler, linkler, işler, notlar, şifreli kayıtlar
     index.json       dosya adı indeksi (silinirse yeniden oluşur)
-    backups/         her kayıttan önce alınan yedekler
+    backups/         kayıttan önce alınan yedekler
 ```
 
 - Proje dosyalarınız yalnızca okunur. WorkNote sadece `.worknote` içine yazar ve **Yeni proje** dediğinizde bir klasör açar.
+- Her kayıttan önce yedek alınır. İş ekleyip güncellerken en çok yarım saatte bir alınır; yoksa sık işaretleme eski yedekleri siler. İş silmeden önce her zaman alınır.
 - Son 20 yedek ile son 30 günün en yeni yedekleri saklanır. Geri yükleme: **Ayarlar > Yedekler**.
 - Bir klasörün adını Windows'ta değiştirirseniz projede **Düzenle > Klasör** alanından yeni adı seçin.
 
@@ -52,11 +79,13 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 | Şifrelenir | Şifrelenmez |
 | --- | --- |
-| Kullanıcı adı, şifre, ek bilgi | Notlar, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
+| Kullanıcı adı, şifre, ek bilgi | İşler, notlar, linkler, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
 
 - Şifreli alanlar AES-256-GCM ile korunur. Anahtar, ana paroladan PBKDF2-SHA256 (600.000 tur) ile türetilen bir anahtarla sarılır.
 - **Ana parola unutulursa şifreler geri getirilemez.** Kurtarma yolu yoktur; yalnızca kasa sıfırlanabilir.
-- Kasa, işlem yapılmazsa 5 dakika sonra kilitlenir (Ayarlar'dan değişir).
+- Kasa bir oturum gibi çalışır: bir kez açınca sayfayı yenileseniz de açık kalır. Üstteki **Kasa açık** düğmesine basınca ya da çalışma alanından çıkınca kilitlenir. Bir süre işlem yapılmayınca kendiliğinden kilitlenmesini isterseniz süreyi **Ayarlar > Şifre kasası** bölümünden seçin.
+- Oturum yalnızca o sekmeye aittir; yeni sekmede ana parola yeniden sorulur. Tarayıcı kapatılan sekmeyi geri açarsa (Ctrl+Shift+T ya da "kaldığın yerden devam et" ayarı) oturum da geri gelebilir.
+- Kasa açıkken şifreleri çözen anahtar (ana parola değil) sekmenin oturum deposunda durur. Tarayıcı bunu kendi profil klasöründe tutabilir; ortak kullanılan bilgisayarda işiniz bitince kasayı kilitleyin.
 - Sayfa hiçbir adrese bağlanamaz. Bunu tarayıcı, dosyanın içindeki güvenlik kuralıyla (CSP) uygular.
 - Kopyalanan şifre panoda kalır. Windows pano geçmişi (Win+V) açıksa orada da görünür.
 - Klasörlerdeki metin dosyalarında duran eski şifreler korunmaz. Bunları Şifreler sekmesine taşıyıp dosyadan silin.
@@ -72,9 +101,9 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, recents
-src/js/ui/      ekranlar: start, shell, home (Özet), notes, secrets, files, search, settings; logo: çalışma alanı logosu
-src/css/        stiller
-build/          tek dosyada birleştirme ve CSP özetleri
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), tasks (işler), overview (proje özeti ve linkler), notes, secrets, files, search, settings; logo: çalışma alanı logosu
+src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
+build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri
 tests/          uçtan uca test (kurulu Edge/Chrome ile)
 ```
 
@@ -90,4 +119,5 @@ npm test
 
 - `dist/WorkNote.html` elle düzenlenmez; betik özeti tutmayacağı için tarayıcı çalıştırmaz.
 - Şema değişikliği, `src/js/core/database.js` içindeki `MIGRATIONS` dizisinin sonuna yeni adım eklenerek yapılır. Eski veritabanları açılışta kendiliğinden yükseltilir.
+- Bootstrap 5.3, Lucide simgeleri ve Figtree yazı tipi derlemede dosyanın içine gömülür; sayfa bunları internetten istemez. Yeni simge `build/icons.mjs` listesine eklenir.
 - Sürüm numarası `package.json` dosyasından gelir.

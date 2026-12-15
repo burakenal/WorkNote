@@ -2,20 +2,20 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, button, field, select, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, field, select, toast, reportError, modal, confirm } = WN.ui;
 
-  const LOCK_OPTIONS = [['1', '1 dakika'], ['5', '5 dakika'], ['10', '10 dakika'], ['15', '15 dakika'], ['30', '30 dakika']];
+  const LOCK_OPTIONS = [['1', '1 dakika'], ['5', '5 dakika'], ['10', '10 dakika'], ['15', '15 dakika'], ['30', '30 dakika'], ['0', 'Hiçbir zaman']];
 
   /** Solda ad ve açıklama, sağda tek bir denetim. */
   const line = (title, text, $control) => el('div.setting-line', {}, el('div', {}, title, el('p.hint', { text })), $control);
 
   /** Bölümler tek sayfada durur; soldaki menü kaydırır ve görünen bölümü işaretler. */
   function layout(sections) {
-    const $sections = sections.map(([title, ...content]) => el('section', {}, el('h3', { text: title }), content));
+    const $sections = sections.map(([title, , ...content]) => el('section', {}, el('h3', { text: title }), content));
     const $scroll = el('div.settings-sections', {}, $sections);
-    const $links = sections.map(([title], index) => el('button', {
-      type: 'button', text: title, on: { click: () => { $scroll[0].scrollTop = $sections[index][0].offsetTop - $scroll[0].offsetTop; mark(index); } },
-    }));
+    const $links = sections.map(([title, iconName], index) => el('button', {
+      type: 'button', on: { click: () => { $scroll[0].scrollTop = $sections[index][0].offsetTop - $scroll[0].offsetTop; mark(index); } },
+    }, icon(iconName), title));
     const mark = (index) => $links.forEach(($link, position) => $link.attr('aria-current', position === index ? 'true' : null));
     $scroll.on('scroll', () => {
       const { scrollTop, offsetTop } = $scroll[0];
@@ -67,24 +67,24 @@
       wide: true,
       bodyClass: 'settings',
       body: layout([
-        ['Genel',
+        ['Genel', 'sliders',
           field('Çalışma alanı adı', $name),
           logo.$node,
           field('Klasörün tam yolu', $path, '"Yolu kopyala" düğmesi bunu kullanır. Dosya Gezgini\'nin adres çubuğundan kopyalayabilirsiniz.')],
-        ['Şifre kasası',
-          line(el('label', { for: 'auto-lock', text: 'İşlem yapılmazsa kilitle' }), 'Süre dolunca açık şifreler ekrandan kalkar.', $autoLock),
+        ['Şifre kasası', 'lock',
+          line(el('label', { for: 'auto-lock', text: 'İşlem yapılmazsa kilitle' }), 'Süre dolunca ana parola yeniden sorulur. Sayfayı yenilemek kasayı kilitlemez; yeni sekmede parola yine sorulur.', $autoLock),
           hasVault ? [
             line(el('strong', { text: 'Ana parola' }), 'Bütün projelerdeki şifreler bu parolayla açılır.',
               button('Ana parolayı değiştir', { click: () => changePassword(ws) })),
             line(el('strong', { text: 'Parolayı unuttuysanız' }), 'Sıfırlamak bütün şifre kayıtlarını siler. Notlara ve dosyalara dokunmaz.',
               button('Kasayı sıfırla', { variant: 'danger', click: () => resetVault(ws, dialog) })),
           ] : el('p.hint', { text: 'Kasa henüz kurulmadı. Herhangi bir projenin Şifreler sekmesinden kurabilirsiniz.' })],
-        ['Dosya taraması',
+        ['Dosya taraması', 'search',
           field('Yok sayılan klasörler', $ignored, 'Virgülle ayırın. Nokta veya $ ile başlayan klasörler her zaman atlanır.'),
           $scan],
-        ['Yedekler',
-          el('p.hint', { text: 'Her kayıttan önce bir yedek alınır. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.' }), $backups],
-        ['Hakkında',
+        ['Yedekler', 'archive',
+          el('p.hint', { text: 'Her kayıttan önce bir yedek alınır; iş ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.' }), $backups],
+        ['Hakkında', 'info',
           el('p.hint', { text: `WorkNote ${WN.VERSION}. Verileriniz ${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db dosyasında durur.` })],
       ]),
       submit: 'Kaydet',
@@ -117,14 +117,14 @@
     $host.empty().append(backups.length
       ? el('ul.backup-list', {}, backups.map((backup) => el('li', {},
         el('span', { text: WN.formatDate(backup.date) }), el('small', { text: WN.formatSize(backup.size) }), el('span.spacer'),
-        button('Geri yükle', { click: () => restore(ws, backup, dialog) }))))
+        button('Geri yükle', { small: true, click: () => restore(ws, backup, dialog) }))))
       : el('p.hint', { text: 'Henüz yedek yok.' }));
   }
 
   async function restore(ws, backup, dialog) {
     const accepted = await confirm({
       title: 'Yedek geri yüklensin mi?',
-      text: `Tüm notlar, şifreler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
+      text: `Tüm işler, notlar, şifreler, linkler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
       submit: 'Geri yükle',
     });
     if (!accepted) return;

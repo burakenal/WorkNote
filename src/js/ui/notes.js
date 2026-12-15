@@ -114,7 +114,7 @@
         el('div.note-head', {}, $title, $actions, $save),
         $meta,
         $body,
-        el('p.hint.note-foot', {}, icon('unlock'), 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'));
+        el('p.hint.note-foot', {}, icon('info'), 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'));
       renderActions();
       renderList();
       update();
@@ -126,7 +126,7 @@
       draft = null;
       guard(null);
       renderList();
-      $editor.empty().append(empty('Bu projede henüz not yok', 'Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.',
+      $editor.empty().append(empty('note', 'Bu projede henüz not yok', 'Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.',
         button('İlk notu yaz', { variant: 'primary', click: () => edit(blank()) })));
     }
 

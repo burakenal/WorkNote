@@ -2,13 +2,14 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, select, empty, modal, confirm, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, select, tile, empty, modal, confirm, copy, reportError } = WN.ui;
 
   const KINDS = [
     ['web', 'Web girişi', 'globe'], ['database', 'Veritabanı', 'database'], ['server', 'Sunucu', 'server'],
     ['api', 'API anahtarı', 'code'], ['vpn', 'VPN', 'shield'], ['other', 'Diğer', 'key'],
   ];
   const MASK = '••••••••';
+  const kindOf = (key) => KINDS.find(([kind]) => kind === key) ?? [key, key, 'key'];
 
   function render($host, context) {
     const { ws } = context;
@@ -50,7 +51,7 @@
   }
 
   function unlockBar() {
-    const $password = el('input', { type: 'password', placeholder: 'Ana parola', 'aria-label': 'Ana parola', autocomplete: 'off' });
+    const $password = el('input.form-control', { type: 'password', placeholder: 'Ana parola', 'aria-label': 'Ana parola', autocomplete: 'off' });
     const $error = el('p.form-error', { role: 'alert' });
     const $submit = button('Kasayı aç', { variant: 'primary', type: 'submit' });
     return el('form.unlock-bar', {
@@ -68,7 +69,9 @@
           }
         },
       },
-    }, icon('lock'), el('span', { text: 'Kasa kilitli. Şifreleri görmek ve eklemek için açın.' }), $password, $submit, $error);
+    }, tile('lock', true),
+    el('div', {}, el('strong', { text: 'Kasa kilitli' }), el('p.hint', { text: 'Şifreleri görmek ve eklemek için açın.' })),
+    $password, $submit, $error);
   }
 
   async function renderList($host, context) {
@@ -98,7 +101,7 @@
     }
 
     if (!rows.length) {
-      $host.append(el('div.card', {}, empty('Bu projede kayıtlı şifre yok', unlocked
+      $host.append(el('div.card', {}, empty('key', 'Bu projede kayıtlı şifre yok', unlocked
         ? 'Web girişi, veritabanı, sunucu ya da API anahtarı ekleyebilirsiniz.'
         : 'Kayıt eklemek için önce kasayı açın.')));
       return;
@@ -112,7 +115,7 @@
 
   function item(context, row, detail) {
     const { ws } = context;
-    const [, kind, kindIcon] = KINDS.find(([key]) => key === row.kind) ?? [null, row.kind, 'key'];
+    const [, kind, kindIcon] = kindOf(row.kind);
     const url = WN.safeUrl(row.url);
     const read = async () => ws.vault.decrypt(row.id, row);
     const guarded = (work) => () => work().catch(reportError);
@@ -138,7 +141,7 @@
 
     return el('li.secret', { 'data-id': row.id },
       el('div.secret-head', {},
-        el('span.kind-icon', {}, icon(kindIcon)),
+        tile(kindIcon),
         el('div.secret-title', {},
           el('strong', { text: row.title }),
           el('div.secret-meta', {}, el('span', { text: kind }),
@@ -204,5 +207,5 @@
     rerender();
   }
 
-  WN.views.secrets = { render };
+  WN.views.secrets = { render, kindOf };
 })(window.WN);

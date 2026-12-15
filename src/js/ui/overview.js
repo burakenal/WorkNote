@@ -1,0 +1,274 @@
+/* Proje özeti: üstte kullanıcının sıraladığı linkler, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+(function (WN) {
+  'use strict';
+
+  const { el, icon, button, iconButton, field, tile, records, fileIcon, modal, confirm, reportError } = WN.ui;
+
+  const ROWS = 6;
+  const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
+
+  function render($host, context) {
+    const { ws, project } = context;
+    const go = (tab, options) => WN.shell.open(project.id, tab, options);
+    const notes = ws.repo.notes(project.id);
+    const secrets = ws.repo.secrets(project.id);
+    const tasks = ws.repo.tasks(project.id).filter((task) => task.status !== 'done');
+
+    $host.addClass('overview').append(
+      linkCard(ws, project),
+      el('div.overview-grid', {}, el('div.overview-column', {},
+        card({
+          title: 'İşler',
+          action: iconButton('Yeni iş', 'plus', () => WN.shell.newTask()),
+          rows: tasks.map((task) => ({
+            icon: 'task', title: task.title, when: task.due && WN.formatDue(task.due),
+            detail: [WN.tasks.statusOf(task.status)[1], task.status === 'waiting' && task.waiting_for].filter(Boolean).join(' · '),
+            click: () => go('tasks', { taskId: task.id }),
+          })),
+          more: tasks.length > ROWS && `Tümünü göster (${tasks.length})`,
+          showMore: () => go('tasks'),
+          empty: 'Bu projede açık iş yok.',
+        }),
+        card({
+          title: 'Notlar',
+          action: iconButton('Yeni not', 'plus', () => go('notes', { create: true })),
+          rows: notes.map((note) => ({
+            icon: 'note', title: note.title, detail: note.body.slice(0, 140).replace(/\s+/g, ' '), at: note.updated_at,
+            click: () => go('notes', { noteId: note.id }),
+          })),
+          more: notes.length > ROWS && `Tümünü göster (${notes.length})`,
+          showMore: () => go('notes'),
+          empty: 'Bu projede henüz not yok.',
+        })), el('div.overview-column', {},
+        card({
+          title: 'Şifreler',
+          rows: secrets.map((row) => {
+            const [, kind, kindIcon] = WN.views.secrets.kindOf(row.kind);
+            return { icon: kindIcon, title: row.title, detail: [kind, row.url].filter(Boolean).join(' · '), click: () => go('secrets', { secretId: row.id }) };
+          }),
+          more: secrets.length > ROWS && `Tümünü göster (${secrets.length})`,
+          showMore: () => go('secrets'),
+          empty: 'Bu projede kayıtlı şifre yok.',
+        }),
+        fileCard(context, go))));
+  }
+
+  function card({ title, hint, action, rows, more, showMore, empty }) {
+    return el('section.card', {},
+      el('header.card-head', {}, el('h2', { text: title }), hint && el('small', { text: hint }), el('span.spacer'), action),
+      rows.length ? records(rows.slice(0, ROWS)) : el('p.card-empty', { text: empty }),
+      more && el('footer.card-foot', {}, el('button.link', { type: 'button', text: more, on: { click: showMore } })));
+  }
+
+  /** Alt klasörler gezilmez; tarih dosyanın kendisinden okunduğu için büyük projelerde uzun sürerdi. */
+  function fileCard({ ws, project, isCurrent }, go) {
+    const options = { title: 'Dosyalar', showMore: () => go('files') };
+    const $card = card({ ...options, rows: [], empty: 'Klasör okunuyor…' });
+    WN.views.files.entries(ws, project, []).then((entries) => {
+      if (!isCurrent()) return;
+      const files = entries.filter((entry) => entry.kind === 'file').sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0));
+      $card.replaceWith(card({
+        ...options,
+        hint: files.length > 1 && 'en son değişen üstte',
+        rows: files.map(({ name, size, modified }) => ({
+          icon: fileIcon(name), title: name, detail: size === undefined ? '' : WN.formatSize(size), at: modified, click: () => go('files', { path: name }),
+        })),
+        more: (files.length > ROWS || entries.length > files.length) && 'Klasörü aç',
+        empty: entries.length ? 'Dosyalar alt klasörlerde.' : 'Klasör boş.',
+      }));
+    }).catch((error) => { $card.find('.card-empty').text(WN.errorText(error)); });
+    return $card;
+  }
+
+  // ---- Linkler
+  /** Projenin şifre kayıtlarında ve notlarında geçen, henüz link olarak eklenmemiş adresler. */
+  function foundAddresses(ws, project, links) {
+    const seen = new Set(links.map((link) => link.url));
+    const all = [
+      ...ws.repo.secrets(project.id).map((row) => ({ title: row.title, url: WN.safeUrl(row.url), source: 'Şifreler' })),
+      ...ws.repo.notes(project.id).flatMap((note) => WN.findUrls(note.body).map((found) => ({ ...found, source: `Not: ${note.title}` }))),
+    ];
+    return all.filter(({ url }) => url && !seen.has(url) && seen.add(url)).map((row) => ({ ...row, title: row.title || WN.shortUrl(row.url) }));
+  }
+
+  function linkCard(ws, project) {
+    const $card = el('section.card.links', { 'aria-label': 'Linkler' });
+
+    /** Kaydı bellekte değiştirir, kartı yeniler, diske yazar. */
+    async function apply(change) {
+      change();
+      draw();
+      await ws.save();
+    }
+
+    function draw() {
+      const links = ws.repo.links(project.id);
+      const found = foundAddresses(ws, project, links);
+      $card.empty().append(
+        el('header.card-head', {},
+          el('h2', { text: 'Linkler' }),
+          links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
+          el('span.spacer'),
+          found.length > 0 && button(`Kayıtlardan seç (${found.length})`, {
+            small: true, title: 'Şifre kayıtlarında ve notlarda geçen adresler', click: () => pick(found),
+          }),
+          button('Link ekle', { icon: 'plus', small: true, variant: links.length ? '' : 'primary', click: () => edit(null) })),
+        links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
+          ws.repo.orderLinks(ids);
+          ws.save();
+        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: test ortamı, kod deposu, iş takibi. Proje açılınca burada, istediğiniz sırada dururlar.' }));
+    }
+
+    function item(link) {
+      return el('li', { 'data-id': link.id },
+        el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer', draggable: 'false', title: `${link.title}\n${link.url}` },
+          tile('globe'),
+          el('span.quick-link-text', {}, el('strong', { text: link.title }), el('small', { text: WN.shortUrl(link.url) }))),
+        el('div.quick-link-actions', {},
+          iconButton('Linki düzenle', 'edit', () => edit(link)),
+          el('button.icon-btn.grip', { type: 'button', title: 'Sürükleyin ya da ok tuşlarıyla taşıyın', 'data-name': link.title }, icon('grip'))));
+    }
+
+    function edit(link) {
+      const $url = el('input', { type: 'text', inputmode: 'url', val: link?.url ?? '', autocomplete: 'off', spellcheck: 'false' });
+      const $title = el('input', { type: 'text', val: link?.title ?? '', maxlength: 120 });
+      const dialog = modal({
+        title: link ? 'Linki düzenle' : 'Link ekle',
+        body: [field('Adres', $url), field('Başlık', $title, 'Boş bırakırsanız adresin kendisi görünür.')],
+        extra: link && button('Linki sil', {
+          variant: 'danger', icon: 'trash', click: async () => {
+            const accepted = await confirm({
+              title: 'Link silinsin mi?', text: `"${link.title}" linki silinir. Yalnızca yedekten geri getirilebilir.`, submit: 'Linki sil',
+            });
+            if (!accepted) return;
+            dialog.close();
+            apply(() => ws.repo.deleteLink(link.id)).catch(reportError);
+          },
+        }),
+        submit: 'Kaydet',
+        onSubmit: async () => {
+          const url = WN.typedUrl($url.val());
+          if (!url) throw new WN.UserError('Geçerli bir web adresi yazın. Örnek: https://portal.ornek.com');
+          const values = { url, title: $title.val().trim() || WN.shortUrl(url) };
+          await apply(() => (link ? ws.repo.updateLink(link.id, values) : ws.repo.addLinks(project.id, [values])));
+        },
+      });
+    }
+
+    function pick(found) {
+      const rows = found.map((row) => {
+        const $input = el('input.form-check-input', { type: 'checkbox' });
+        return {
+          ...row, $input,
+          $node: el('li', {}, el('label.form-check', {}, $input,
+            el('span', {}, el('strong', { text: row.title }), el('small', { text: `${WN.shortUrl(row.url)} · ${row.source}` })))),
+        };
+      });
+      const $all = el('input.form-check-input', { type: 'checkbox' });
+      const sync = () => {
+        const count = rows.filter(({ $input }) => $input.prop('checked')).length;
+        $all.prop({ checked: count === rows.length, indeterminate: count > 0 && count < rows.length });
+      };
+      $all.on('change', () => rows.forEach(({ $input }) => $input.prop('checked', $all.prop('checked'))));
+      modal({
+        title: 'Kayıtlardaki adresler',
+        body: [
+          el('p.hint', { text: 'Şifre kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.' }),
+          rows.length > 1 && el('label.form-check', {}, $all, el('strong', { text: 'Tümünü seç' })),
+          el('ul.pick-list', { on: { change: sync } }, rows.map(({ $node }) => $node)),
+        ],
+        submit: 'Seçilenleri ekle',
+        onSubmit: async () => {
+          const chosen = rows.filter(({ $input }) => $input.prop('checked'));
+          if (!chosen.length) throw new WN.UserError('En az bir adres seçin.');
+          await apply(() => ws.repo.addLinks(project.id, chosen));
+        },
+      });
+    }
+
+    draw();
+    return $card;
+  }
+
+  /**
+   * Öğeler fareyle her yerinden, dokunmatik ekranda tutamaçtan sürüklenir; tutamaç odaktayken ok tuşları da taşır.
+   * Esc sürüklemeyi geri alır. onChange yalnızca sıra gerçekten değişince, yeni kimlik sırasıyla çağrılır.
+   */
+  function sortable($list, onChange) {
+    const list = $list[0];
+    const items = () => [...list.children];
+    const order = () => items().map((item) => item.dataset.id);
+
+    function label() {
+      items().forEach((item, index, { length }) => {
+        const grip = item.querySelector('.grip');
+        grip.setAttribute('aria-label', `${grip.dataset.name}: sırasını değiştir (${index + 1}/${length})`);
+      });
+    }
+
+    function move(item, index) {
+      list.insertBefore(item, items().filter((other) => other !== item)[index] ?? null);
+      label();
+    }
+
+    $list.on('keydown', '.grip', (event) => {
+      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const item = event.currentTarget.closest('li');
+      const index = items().indexOf(item) + step;
+      if (index < 0 || index >= items().length) return;
+      move(item, index);
+      event.currentTarget.focus(); // taşınan öğe odağı yitirir
+      onChange(order());
+    });
+
+    $list.on('pointerdown', ({ originalEvent: down, target }) => {
+      const item = target.closest('li');
+      const onGrip = !!target.closest('.grip');
+      if (!item || down.button !== 0 || (!onGrip && (down.pointerType !== 'mouse' || target.closest('button')))) return;
+      const before = order();
+      const start = items().indexOf(item);
+      const listeners = new AbortController();
+      const on = (type, handler) => document.addEventListener(type, handler, { signal: listeners.signal });
+      let state = 'waiting'; // waiting → dragging → (Esc) cancelled
+
+      function finish() {
+        listeners.abort();
+        if (state === 'waiting') return;
+        item.classList.remove('dragging');
+        // Bırakınca gelen tıklama linki açmasın.
+        const swallow = (event) => { event.preventDefault(); event.stopPropagation(); };
+        document.addEventListener('click', swallow, { capture: true });
+        setTimeout(() => document.removeEventListener('click', swallow, { capture: true }));
+        if (order().join() !== before.join()) onChange(order());
+      }
+
+      function cancel() {
+        if (state !== 'dragging') return;
+        state = 'cancelled';
+        item.classList.remove('dragging');
+        move(item, start);
+      }
+
+      on('pointermove', (event) => {
+        if (event.pointerId !== down.pointerId || state === 'cancelled') return;
+        if (state === 'waiting') {
+          if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < DRAG_START) return;
+          state = 'dragging';
+          item.classList.add('dragging');
+        }
+        const over = items().find((other) => other !== item && other.contains(document.elementFromPoint(event.clientX, event.clientY)));
+        if (over) move(item, items().indexOf(over));
+      });
+      on('pointerup', finish);
+      on('pointercancel', () => { cancel(); finish(); });
+      on('keydown', (event) => { if (event.key === 'Escape') cancel(); });
+    });
+
+    label();
+    return $list;
+  }
+
+  WN.views.overview = { render };
+})(window.WN);

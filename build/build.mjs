@@ -16,7 +16,7 @@ const { version } = JSON.parse(read('package.json'));
 const LIBRARIES = ['node_modules/jquery/dist/jquery.min.js', 'node_modules/sql.js/dist/sql-wasm.js'];
 const SOURCES = [
   'core/util', 'core/vault', 'core/files', 'core/database', 'core/repository', 'core/workspace', 'core/recents',
-  'ui/dom', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings',
+  'ui/dom', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/tasks', 'ui/today', 'ui/overview', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings',
   'app',
 ].map((name) => `src/js/${name}.js`);
 
@@ -41,8 +41,9 @@ const css = `${fonts}\n@layer bootstrap {${bootstrap}}\n${text('src/css/app.css'
 if (/<\/style/i.test(css)) throw new Error('Stil, HTML içine gömülemeyecek bir dizi içeriyor.');
 
 const symbols = Object.entries(ICONS).map(([name, source]) => {
-  const svg = text(`node_modules/bootstrap-icons/icons/${source}.svg`);
-  return `  <symbol id="i-${name}" viewBox="0 0 16 16">${svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>')).replace(/\n\s*/g, '')}</symbol>`;
+  const svg = text(`node_modules/lucide-static/icons/${source}.svg`);
+  const shapes = svg.slice(svg.indexOf('>', svg.indexOf('<svg')) + 1, svg.lastIndexOf('</svg>')).replace(/\n\s*/g, '');
+  return `  <symbol id="i-${name}" viewBox="0 0 24 24">${shapes}</symbol>`;
 }).join('\n');
 
 // Sayfa hiçbir adrese bağlanamaz (connect-src 'none') ve yalnızca aşağıda özeti verilen betikleri çalıştırır.
@@ -63,7 +64,7 @@ const parts = {
   CSS: css,
   ICONS: symbols,
   WASM: read('node_modules/sql.js/dist/sql-wasm.wasm', 'base64'),
-  LICENSES: ['jquery/LICENSE.txt', 'sql.js/LICENSE', 'bootstrap/LICENSE', 'bootstrap-icons/LICENSE', '@fontsource-variable/figtree/LICENSE'].map((path) => `${path}\n\n${text(`node_modules/${path}`)}`).join('\n\n'),
+  LICENSES: ['jquery/LICENSE.txt', 'sql.js/LICENSE', 'bootstrap/LICENSE', 'lucide-static/LICENSE', '@fontsource-variable/figtree/LICENSE'].map((path) => `${path}\n\n${text(`node_modules/${path}`)}`).join('\n\n'),
   SCRIPTS: scripts.map((script) => `<script>${script}</script>`).join('\n'),
 };
 const html = text('src/index.template.html').replace(/\{\{(\w+)\}\}/g, (_, key) => parts[key]);

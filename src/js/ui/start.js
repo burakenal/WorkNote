@@ -2,7 +2,7 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, tile, reportError } = WN.ui;
 
   const FACTS = [
     ['folder', 'Dosyalarınız yerinde kalır', 'Proje klasörleriniz yalnızca okunur; taşınmaz, değiştirilmez.'],
@@ -26,7 +26,7 @@
       el('div.start-side', {},
         el('div.brand', {}, icon('logo'), el('span', { text: 'WorkNote' })),
         el('p.start-lead', { text: 'Proje klasörlerinizi tek ekranda toplayan not ve şifre defteri.' }),
-        el('ul.facts', {}, FACTS.map(([iconName, title, text]) => el('li', {}, icon(iconName),
+        el('ul.facts', {}, FACTS.map(([iconName, title, text]) => el('li', {}, tile(iconName),
           el('div', {}, el('strong', { text: title }), el('p', { text })))))),
       el('div.start-main', {}, el('div.start-card', {}, content))));
   }
@@ -46,7 +46,7 @@
       el('h2', { text: 'Son çalışma alanları' }),
       el('ul', {}, recents.map((row) => el('li', {},
         el('button.recent', { type: 'button', on: { click: () => openHandle(row.handle) } },
-          row.logo ? WN.logo.mark(row.logo) : icon('folder'),
+          row.logo ? WN.logo.mark(row.logo) : tile('folder'),
           el('span.recent-text', {}, el('strong', { text: row.name }), el('small', { text: `${row.handle.name} · ${WN.formatRelative(row.openedAt)}`, title: WN.formatDate(row.openedAt) })),
           icon('chevron')),
         iconButton(`${row.name}: listeden kaldır`, 'close', async () => { await WN.recents.forget(row.id); render(); }))))) : null;
@@ -114,7 +114,7 @@
       field('Çalışma alanı adı', $name),
       field('Klasörün tam yolu (isteğe bağlı)', $path, 'Tarayıcı tam yolu göremez. Yazarsanız "Yolu kopyala" düğmesi Windows\'ta doğrudan açılabilen yolu verir.'),
       el('fieldset', {},
-        el('legend', { text: 'Şifre kasası' }),
+        el('legend', {}, icon('lock'), 'Şifre kasası'),
         el('p.hint', { text: 'Şifreler bu ana parolayla şifrelenir. Parola hiçbir yere kaydedilmez; unutulursa kayıtlı şifreler geri getirilemez. Boş bırakıp sonra da kurabilirsiniz.' }),
         field('Ana parola', $password, `En az ${WN.Vault.MIN_PASSWORD} karakter.`),
         field('Ana parola (tekrar)', $repeat)),

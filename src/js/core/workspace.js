@@ -3,7 +3,7 @@
  *
  *   <kök>/.worknote/worknote.db      tüm kayıtlar
  *   <kök>/.worknote/index.json       dosya adı indeksi (silinirse yeniden üretilir)
- *   <kök>/.worknote/backups/*.db     her kayıttan önce alınan yedekler
+ *   <kök>/.worknote/backups/*.db     kayıttan önce alınan yedekler
  */
 (function (WN) {
   'use strict';
@@ -15,6 +15,7 @@
   const BACKUP_NAME = /^worknote-(\d{8})-(\d{9})\.db$/;
   const KEEP_RECENT = 20;
   const KEEP_DAYS = 30;
+  const SPARSE_BACKUP = 30 * 60 * 1000;
   const MAX_FILES_PER_PROJECT = 20000;
   const INDEX_MAX_AGE = 6 * 60 * 60 * 1000;
 
@@ -44,6 +45,8 @@
     #running = null;
     #stamp = null;
     #force = false;
+    #backupDue = false;
+    #lastBackup = 0;
     #scan = null;
 
     constructor(root, dataDir, db) {
@@ -64,6 +67,8 @@
       this.repo = new WN.Repository(db);
     }
 
+    #resumeVault() { return this.vault.resume(this.repo.vaultParams(), this.repo.autoLockLimit()); }
+
     // ---- Açma / kurma
     static async exists(root) {
       const dir = await WN.files.optional(root.getDirectoryHandle(DATA_DIR));
@@ -76,6 +81,7 @@
       const { bytes, stamp } = await readBytes(await dir.getFileHandle(DB_FILE));
       const workspace = new Workspace(root, dir, await WN.Database.open(bytes));
       workspace.#stamp = stamp;
+      await workspace.#resumeVault();
       await workspace.#start();
       return workspace;
     }
@@ -133,10 +139,15 @@
     // ---- Kaydetme
     get busy() { return this.#dirty || this.#running !== null; }
 
-    /** Bellekteki veritabanını diske yazar. Başarıda true döner; hata onState ile bildirilir. */
-    save({ force = false } = {}) {
+    /**
+     * Bellekteki veritabanını diske yazar. Başarıda true döner; hata onState ile bildirilir.
+     * sparse: son yedek yeniyse bu kayıt için yedek alınmaz. İş işaretlemek gibi sık ve geri alınabilir
+     * değişiklikler içindir; yoksa son 20 yedek birkaç dakikada dolar. Silmede kullanılmaz.
+     */
+    save({ force = false, sparse = false } = {}) {
       this.#dirty = true;
       this.#force ||= force;
+      this.#backupDue ||= !sparse;
       this.#running ??= this.#flush();
       return this.#running;
     }
@@ -152,6 +163,7 @@
         return true;
       } catch (error) {
         this.#dirty = true;
+        this.#backupDue = true;
         this.#setState('error', error);
         return false;
       } finally {
@@ -160,13 +172,15 @@
     }
 
     async #writeOnce() {
+      const backupDue = this.#backupDue || Date.now() - this.#lastBackup > SPARSE_BACKUP;
+      this.#backupDue = false; // yazarken gelen yeni istek kendi yedeğini alsın
       const handle = await WN.files.optional(this.dataDir.getFileHandle(DB_FILE));
       if (handle) {
         const current = await readBytes(handle);
         if (current.stamp !== this.#stamp && !this.#force) {
           throw new WN.ConflictError('Veritabanı başka bir sekmede veya bilgisayarda değiştirilmiş.');
         }
-        if (current.bytes.length) await this.#backup(current.bytes);
+        if (current.bytes.length && (backupDue || this.#force)) await this.#backup(current.bytes);
       }
       const file = await WN.files.write(this.dataDir, DB_FILE, this.db.export());
       this.#stamp = stampOf(file);
@@ -185,13 +199,13 @@
       return !!handle && stampOf(await handle.getFile()) !== this.#stamp;
     }
 
-    /** Bellektekini bırakıp diskteki sürümü yükler. Kasa kilitlenir. */
+    /** Bellektekini bırakıp diskteki sürümü yükler. Ana parola değişmişse kasa kilitlenir. */
     async reload() {
       const { bytes, stamp } = await readBytes(await this.dataDir.getFileHandle(DB_FILE));
       this.#use(await WN.Database.open(bytes));
       this.#stamp = stamp;
       this.#dirty = false;
-      this.vault.lock();
+      await this.#resumeVault();
       await this.syncFolders();
       this.#setState('saved');
     }
@@ -202,6 +216,7 @@
       await WN.files.write(dir, `worknote-${WN.stamp()}.db`, bytes);
       const names = (await WN.files.list(dir)).map((entry) => entry.name);
       for (const name of backupsToDelete(names)) await dir.removeEntry(name);
+      this.#lastBackup = Date.now();
     }
 
     async backups() {
@@ -216,12 +231,12 @@
       }));
     }
 
-    /** Yedeği geri yükler. Şu anki durum da önce yedeklenir. */
+    /** Yedeği geri yükler. Şu anki durum da önce yedeklenir. Yedekteki ana parola farklıysa kasa kilitlenir. */
     async restore(backup) {
       const { bytes } = await readBytes(backup.handle);
       const db = await WN.Database.open(bytes);
       this.#use(db);
-      this.vault.lock();
+      await this.#resumeVault();
       await this.syncFolders();
       return this.save();
     }

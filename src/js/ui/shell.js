@@ -2,23 +2,28 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, checkbox, select, status, empty, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, status, tile, projectIcon, toast, reportError, modal, confirm } = WN.ui;
 
-  const TABS = [['notes', 'Notlar', 'note'], ['secrets', 'Şifreler', 'key'], ['files', 'Dosyalar', 'folder']];
-  const STATUSES = [['active', 'Aktif'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı']];
+  const TABS = [['overview', 'Özet', 'home'], ['tasks', 'İşler', 'task'], ['notes', 'Notlar', 'note'], ['secrets', 'Şifreler', 'key'], ['files', 'Dosyalar', 'folder']];
+  const STATUSES = [
+    ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
+  ];
 
   // Sayfa yenilenince kalınan yere dönülür; yeni açılışta özet sayfası gelir.
-  const SESSION_KEY = 'worknote.session';
+  const POSITION_KEY = 'worknote.position';
 
   let ws = null;
   let recent = null;
-  let current = { projectId: null, tab: 'notes' }; // projectId null ise özet sayfası açıktır
+  let current = { projectId: null, tab: 'overview' }; // projectId null ise tab'a göre Bugün ya da Özet sayfası açıktır
+  let shownDay = null; // ekrandaki "bugün"; uygulama gece açık kalırsa değişir
   let leaveGuard = null;
   let showArchived = false;
   let filter = '';
   let lastActivity = Date.now();
   let askingConflict = false;
-  let $brand, $sidebar, $main, $saveState, $lockButton;
+  let $side, $brand, $sidebar, $topbar, $main, $saveState, $lockButton;
+
+  const narrow = window.matchMedia('(max-width: 620px)'); // app.css'teki dar pencere sınırıyla aynı olmalı
 
   // ---- Kurulum
   function mount(workspace, recentRow) {
@@ -31,21 +36,24 @@
 
     $brand = el('div.brand');
     $saveState = el('div.save-state', { role: 'status' });
-    $lockButton = el('span');
+    $lockButton = el('span.vault-lock');
     $sidebar = el('nav.sidebar', { 'aria-label': 'Projeler' });
     $main = el('main.main');
 
     const footButton = (label, iconName, click) => el('button.nav-item', { type: 'button', title: label, on: { click } }, icon(iconName), label);
-    $('#app').empty().append(el('div.shell', {},
-      el('div.side', {},
-        $brand, $sidebar,
-        el('div.side-foot', {},
-          footButton('Çalışma alanını değiştir', 'swap', leaveWorkspace),
-          footButton('Ayarlar', 'settings', () => WN.settings.open(ws)))),
-      el('header.topbar', {},
-        WN.search.create(ws),
-        el('div.topbar-actions', {}, $saveState, $lockButton, iconButton('Tema', 'theme', WN.theme.next))),
-      $main));
+    $side = el('div.side', { id: 'side' },
+      el('div.side-head', {}, $brand, iconButton('Menüyü kapat', 'close', closeMenu)),
+      $sidebar,
+      el('div.side-foot', {},
+        el('h2.nav-label', { text: 'Yönetim' }),
+        footButton('Çalışma alanını değiştir', 'swap', leaveWorkspace),
+        footButton('Ayarlar', 'settings', () => WN.settings.open(ws))));
+    $topbar = el('header.topbar', {},
+      iconButton('Menü', 'menu', null, { popovertarget: 'side' }).addClass('menu-button'),
+      WN.search.create(ws),
+      el('div.topbar-actions', {}, $saveState, $lockButton, iconButton('Yeni iş', 'task-add', () => newTask(), { title: 'Yeni iş (Ctrl+I)' }), iconButton('Tema', 'theme', WN.theme.next)));
+    $('#app').empty().append(el('div.shell', {}, $side, $topbar, $main));
+    bindMenu();
 
     ws.onState = renderSaveState;
     ws.onIndex = () => { renderCounts(); $(document).trigger('wn:index'); };
@@ -54,10 +62,10 @@
     renderLock();
     renderSidebar();
 
-    const resumed = !!recent && sessionStorage.getItem(SESSION_KEY) === recent.id;
-    const last = resumed ? ws.repo.project(recent.projectId) : null;
-    if (recent) sessionStorage.setItem(SESSION_KEY, recent.id);
-    show(last?.id ?? null, last ? recent.tab : 'notes');
+    const position = JSON.parse(sessionStorage.getItem(POSITION_KEY));
+    const sameWorkspace = recent && position?.workspace === recent.id;
+    const last = sameWorkspace ? ws.repo.project(position.projectId) : null;
+    show(last?.id ?? null, last || (sameWorkspace && position.projectId === null) ? position.tab : 'overview');
 
     if (ws.indexStale) ws.scan().catch(scanFailed);
   }
@@ -87,12 +95,36 @@
   }
 
   function unmount() {
-    sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(POSITION_KEY);
     ws.stopScan();
     ws.vault.lock();
     ws.onState = () => {};
     ws.onIndex = () => {};
     ws = null;
+  }
+
+  // ---- Dar pencerede menü
+  /** Yan menü dar pencerede soldan açılan bir panele (popover) döner; geniş pencerede sayfanın sabit parçasıdır. */
+  function fitMenu() {
+    $side?.attr('popover', narrow.matches ? 'auto' : null);
+  }
+
+  function bindMenu() {
+    // Menü açıkken arkadaki sayfa tıklanamaz ve odak menüde kalır. Kapanırken odak menü düğmesine
+    // dönebilsin diye arka plan, kapanma bitmeden (beforetoggle) serbest bırakılır.
+    $side.on('beforetoggle', (event) => { if (event.originalEvent.newState === 'closed') $topbar.add($main).prop('inert', false); });
+    $side.on('toggle', (event) => {
+      if (event.originalEvent.newState !== 'open' || !menuOpen()) return;
+      $topbar.add($main).prop('inert', true);
+      $sidebar.find('[aria-current]').trigger('focus');
+    });
+    fitMenu();
+  }
+
+  const menuOpen = () => $side[0].matches(':popover-open');
+
+  function closeMenu() {
+    if (menuOpen()) $side[0].hidePopover();
   }
 
   // ---- Kaydetme durumu
@@ -102,7 +134,7 @@
     else if (kind === 'saved') {
       if (at) $saveState.append(icon('check'), el('span', { text: `Kaydedildi ${WN.formatTime(at)}` }));
     } else {
-      $saveState.append(icon('alert'), el('span', { text: 'Kaydedilemedi' }), button('Tekrar dene', { click: () => ws.save() }));
+      $saveState.append(icon('alert'), el('span', { text: 'Kaydedilemedi' }), button('Tekrar dene', { small: true, click: () => ws.save() }));
       if (error instanceof WN.ConflictError) resolveConflict();
       else reportError(error);
     }
@@ -187,26 +219,26 @@
 
   function vaultChanged() {
     renderLock();
-    if (current.projectId === null) renderHome();
+    if (current.projectId === null) renderPage();
     else if (current.tab === 'secrets') renderTab();
   }
 
   function enforceAutoLock() {
     if (!ws?.vault.unlocked) return;
-    const minutes = Number(ws.repo.setting('autoLockMinutes'));
-    if (Date.now() - lastActivity >= minutes * 60000) lock('Kasa, işlem yapılmadığı için kilitlendi.');
+    if (Date.now() - lastActivity >= ws.repo.autoLockLimit()) lock('Kasa, işlem yapılmadığı için kilitlendi.');
+    else ws.vault.touch(lastActivity);
   }
 
   // ---- Proje listesi
   function renderSidebar() {
-    const projects = ws.repo.projects();
+    const [general, ...projects] = ws.repo.projects(); // kök klasör her zaman ilk sıradadır
     const words = WN.terms(filter);
     const archivedCount = projects.filter((project) => project.archived).length;
     const visible = projects.filter((project) =>
       (showArchived || !project.archived || project.id === current.projectId) &&
       words.every((word) => WN.fold(`${project.name} ${project.tags.join(' ')}`).includes(word)));
 
-    const $filter = el('input', { type: 'search', placeholder: 'Proje veya etiket süz', 'aria-label': 'Projeleri süz', val: filter });
+    const $filter = el('input.form-control', { type: 'search', placeholder: 'Proje veya etiket süz', 'aria-label': 'Projeleri süz', val: filter });
     $filter.on('input', () => {
       filter = $filter.val();
       renderSidebar();
@@ -215,33 +247,49 @@
       input.setSelectionRange(filter.length, filter.length);
     });
 
-    const scroll = $sidebar.find('ul').scrollTop() ?? 0;
+    const pageItem = (tab, label, iconName, extra) => el('button.nav-item.home-link', {
+      type: 'button', 'aria-current': current.projectId === null && current.tab === tab ? 'page' : null, on: { click: () => open(null, tab) },
+    }, icon(iconName), label, extra);
+
+    shownDay = WN.dayKey();
+    const scroll = $sidebar.find('.project-list').scrollTop() ?? 0;
     $sidebar.empty().append(
-      el('button.nav-item.home-link', {
-        type: 'button', 'aria-current': current.projectId === null ? 'page' : null, on: { click: () => open(null) },
-      }, icon('home'), 'Özet'),
-      el('div.sidebar-head', {}, el('h2', { text: 'Projeler' }), el('span.spacer'), iconButton('Yeni proje', 'plus', newProject)),
+      el('h2.nav-label', { text: 'Çalışma alanı' }),
+      pageItem('today', 'Bugün', 'today', dueCount()),
+      pageItem('overview', 'Özet', 'home'),
+      el('ul', {}, projectItem(general)),
+      el('div.sidebar-head', {}, el('h2.nav-label', { text: 'Projeler' }), el('span.spacer'), iconButton('Yeni proje', 'plus', newProject)),
       el('div.filter', {}, icon('search'), $filter),
-      visible.length ? el('ul', {}, visible.map(projectItem)) : el('p.hint', { text: 'Eşleşen proje yok.' }),
+      visible.length ? el('ul.project-list', {}, visible.map(projectItem))
+        : el('p.hint', { text: words.length ? 'Eşleşen proje yok.' : 'Henüz proje yok.' }),
       archivedCount ? el('button.link', {
         type: 'button', text: showArchived ? 'Arşivi gizle' : `Arşivi göster (${archivedCount})`,
         on: { click: () => { showArchived = !showArchived; renderSidebar(); } },
       }) : null);
-    $sidebar.find('ul').scrollTop(scroll);
+    $sidebar.find('.project-list').scrollTop(scroll);
+  }
+
+  /** Geciken ve bugün bitmesi gereken iş sayısı. */
+  function dueCount() {
+    const due = ws.repo.openTasks().filter((task) => task.due && task.due <= shownDay);
+    if (!due.length) return null;
+    const late = due.filter((task) => WN.tasks.isLate(task, shownDay)).length;
+    const text = [late && `${late} geciken`, due.length > late && `${due.length - late} bugün`].filter(Boolean).join(', ');
+    return el(`span.nav-count${late ? '.late' : ''}`, { title: text }, el('span', { 'aria-hidden': 'true', text: String(due.length) }), el('span.visually-hidden', { text }));
   }
 
   function projectItem(project) {
     const missing = ws.missing.has(project.id);
     const label = STATUSES.find(([key]) => key === project.status)[1];
-    return el('li', {}, el('button.project', {
+    return el('li', {}, el(`button.project${missing ? '.missing' : ''}`, {
       type: 'button',
       'aria-current': project.id === current.projectId ? 'true' : null,
       title: missing ? 'Klasörü bulunamadı' : label,
       on: { click: () => open(project.id) },
     },
-    project.folder === '' ? icon('note') : el(`span.dot.${project.status}`),
+    icon(projectIcon(project, missing)),
     el('span.project-name', { text: project.name }),
-    missing && icon('alert'), !!project.pinned && icon('pin'), !!project.archived && el('small', { text: 'arşiv' })));
+    !!project.pinned && icon('pin'), !!project.archived && el('small', { text: 'arşiv' })));
   }
 
   function newProject() {
@@ -257,7 +305,7 @@
         const id = await ws.createProjectFolder(name);
         await ws.save();
         renderSidebar();
-        show(id, 'notes');
+        show(id, 'overview');
       },
     });
   }
@@ -284,14 +332,14 @@
         field('Proje adı', $name),
         el('div.field-row', {}, field('Durum', $status), field('Etiketler', $tags, 'Virgülle ayırın.')),
         field('Açıklama', $description),
-        !isGeneral && field('Klasör', $folder, 'Klasörün adını Windows\'ta değiştirdiyseniz yeni adı buradan seçin; notlar ve şifreler ona bağlanır.'),
+        !isGeneral && field('Klasör', $folder, 'Klasörün adını Windows\'ta değiştirdiyseniz yeni adı buradan seçin; kayıtlar ona bağlanır.'),
         !isGeneral && pinned.$node, !isGeneral && archived.$node,
       ],
       extra: missing && button('Kayıtları sil', {
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
             title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm notları ve şifreleri silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
+            text: `"${project.name}" projesinin tüm işleri, notları, şifreleri ve linkleri silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
             submit: 'Kayıtları sil',
           });
           if (!accepted) return;
@@ -301,7 +349,7 @@
           ws.missing.delete(project.id);
           await ws.save();
           renderSidebar();
-          show(ws.repo.projects()[0].id, 'notes');
+          show(ws.repo.projects()[0].id, 'overview');
         },
       }),
       submit: 'Kaydet',
@@ -321,9 +369,36 @@
         await ws.save();
         renderSidebar();
         renderHeader(ws.repo.project(project.id));
-        if (current.tab === 'files') renderTab();
+        if (current.tab === 'files' || current.tab === 'overview') renderTab();
       },
     });
+  }
+
+  // ---- İşler
+  /** Her ekrandan iş ekler. Projedeyken o proje, değilse Genel seçilidir; Bugün sayfasındayken son tarih bugündür. */
+  function newTask() {
+    const onToday = current.projectId === null && current.tab === 'today';
+    const task = { ...WN.tasks.blank(current.projectId ?? ws.repo.projects()[0].id), due: onToday ? WN.dayKey() : null };
+    WN.tasks.edit(ws, task, {
+      onDone: (saved) => {
+        tasksChanged();
+        toast(`İş eklendi: ${ws.repo.project(saved.project_id).name}`);
+      },
+    });
+  }
+
+  /** Menüdeki sayıyı ve iş gösteren ekranı yeniler; açık nota ve dosya gezintisine dokunmaz. */
+  function tasksChanged() {
+    renderSidebar();
+    if (current.projectId === null) renderPage();
+    else if (current.tab === 'overview' || current.tab === 'tasks') renderTab();
+    else renderCounts();
+  }
+
+  /** Gece yarısından sonra geciken ve bugünkü işler değişir. Yazı yazılırken ya da pencere açıkken beklenir. */
+  function checkDay() {
+    if (!ws || shownDay === WN.dayKey() || $('dialog[open]').length || $(document.activeElement).is('input, textarea, select')) return;
+    tasksChanged();
   }
 
   // ---- Gezinme
@@ -344,24 +419,25 @@
     });
   }
 
-  async function open(projectId, tab = current.tab, options = {}) {
+  async function open(projectId, tab = 'overview', options = {}) {
     if (!(await canLeave())) return;
     show(projectId, tab, options);
   }
 
   function renderMain(options) {
-    if (current.projectId === null) renderHome();
+    if (current.projectId === null) renderPage();
     else renderProject(options);
   }
 
-  function renderHome() {
+  /** Projeden bağımsız sayfalar: Bugün ve Özet. */
+  function renderPage() {
     const scroll = $main.find('.home').scrollTop() ?? 0;
     const $host = el('div.home');
     $main.empty().append($host);
-    WN.views.home.render($host, {
+    WN.views[current.tab === 'today' ? 'today' : 'home'].render($host, {
       ws, newProject, statuses: STATUSES,
       isCurrent: () => document.contains($host[0]),
-      rerender: renderHome,
+      rerender: renderPage,
     });
     $host.scrollTop(scroll);
   }
@@ -369,18 +445,16 @@
   function show(projectId, tab, options = {}) {
     leaveGuard = null;
     current = { projectId, tab };
+    closeMenu();
     renderSidebar();
     renderMain(options);
-    if (recent) {
-      recent = { ...recent, projectId, tab };
-      WN.recents.update(recent).catch((error) => console.warn('Son konum kaydedilemedi:', error));
-    }
+    if (recent) sessionStorage.setItem(POSITION_KEY, JSON.stringify({ workspace: recent.id, projectId, tab }));
   }
 
   function refresh() {
     identityChanged();
     renderLock();
-    if (!ws.repo.project(current.projectId)) current.projectId = null;
+    if (current.projectId !== null && !ws.repo.project(current.projectId)) current = { projectId: null, tab: 'overview' };
     renderSidebar();
     renderMain();
   }
@@ -402,7 +476,8 @@
     const project = current.projectId === null ? null : ws.repo.project(current.projectId);
     if (!project) return;
     const files = ws.index.folders[project.folder]?.length ?? 0;
-    const counts = { ...ws.repo.counts(project.id), files };
+    const stored = ws.repo.counts(project.id);
+    const counts = { ...stored, tasks: stored.openTasks, files };
     for (const [key] of TABS) {
       const more = key === 'files' && ws.index.truncated.includes(project.folder) ? '+' : '';
       $main.find(`#tab-${key}`).attr('data-count', counts[key] ? `${counts[key].toLocaleString('tr-TR')}${more}` : null);
@@ -415,12 +490,14 @@
     const label = STATUSES.find(([key]) => key === project.status)[1];
     $main.find('.project-head').empty().append(
       el('div.project-title', {},
+        tile(projectIcon(project, missing)),
         el('div.project-identity', {},
-          el('h1', { text: project.name }),
-          project.folder !== '' && status(project.status, label),
-          project.tags.map((tag) => el('span.tag', { text: tag }))),
+          el('div.project-line', {},
+            el('h1', { text: project.name }),
+            project.folder !== '' && status(project.status, label),
+            project.tags.map((tag) => el('span.tag', { text: tag }))),
+          project.description && el('p.project-description', { text: project.description })),
         button('Düzenle', { icon: 'edit', click: () => editProject(ws.repo.project(project.id)) })),
-      project.description && el('p.project-description', { text: project.description }),
       missing && el('p.notice', {}, icon('alert'),
         el('span', { text: `"${project.folder}" klasörü bulunamadı. Adı değiştiyse Düzenle'den yeni klasörü seçin.` })));
   }
@@ -446,20 +523,27 @@
     $(document).on('keydown', (event) => {
       if (!ws || !(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
-      if (key === 'k') { event.preventDefault(); $('#global-search').trigger('focus').trigger('select'); }
+      // fold: Türkçe klavyede I tuşu "ı" üretir. Ctrl+Shift+I tarayıcınındır.
+      if (WN.fold(key) === 'i' && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        if (!$('dialog[open]').length) { closeMenu(); newTask(); }
+      }
+      if (key === 'k') { event.preventDefault(); closeMenu(); $('#global-search').trigger('focus').trigger('select'); }
       if (key === 's') {
         event.preventDefault();
         if (leaveGuard?.dirty() && !$('dialog[open]').length) leaveGuard.save().catch(reportError);
       }
     });
-    $(window).on('focus', checkOutside);
+    $(window).on('focus', () => { checkDay(); checkOutside(); });
+    narrow.addEventListener('change', fitMenu);
     $(document).on('visibilitychange', enforceAutoLock);
-    setInterval(enforceAutoLock, 5000);
+    $(window).on('pagehide', enforceAutoLock);
+    setInterval(() => { enforceAutoLock(); checkDay(); }, 5000);
     window.addEventListener('beforeunload', (event) => {
       if (ws && (ws.busy || leaveGuard?.dirty())) event.preventDefault();
     });
   }
 
   WN.views = {};
-  WN.shell = { mount, open, refresh, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed, empty };
+  WN.shell = { mount, open, refresh, newTask, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed };
 })(window.WN, window.jQuery);

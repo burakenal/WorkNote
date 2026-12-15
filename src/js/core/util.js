@@ -42,12 +42,25 @@ window.WN = window.WN || {};
   const shortDayYear = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
   const relativeDay = new Intl.RelativeTimeFormat('tr-TR', { numeric: 'auto' });
   const weekday = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
+  const dayName = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+  const dayRange = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
   const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const daysBetween = (from, to) => Math.round((startOfDay(to) - startOfDay(from)) / 86400000);
   const capital = (text) => `${text[0].toLocaleUpperCase('tr')}${text.slice(1)}`;
 
   const formatLongDay = (value) => longDay.format(new Date(value));
   const formatDay = (value) => shortDay.format(new Date(value));
+  /** "15 Aralık Salı" */
+  const formatDayName = (date) => dayName.format(date);
+  /** "14–20 Aralık 2026" */
+  const formatDayRange = (from, to) => dayRange.formatRange(from, to).replaceAll('\u2009', ' '); // ince boşluk, kopyalanan metinde sorun çıkarır
+
+  /** Haftanın pazartesisi, gün başı. */
+  function weekStart(date) {
+    const day = startOfDay(date);
+    day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+    return day;
+  }
 
   /** Listelerde kısa tarih: "Bugün 13:22", "Dün", "3 gün önce", "12 Kas", "12 Kas 2025". */
   function formatRelative(value, now = new Date()) {
@@ -152,6 +165,6 @@ window.WN = window.WN || {};
 
   Object.assign(WN, {
     UserError, ConflictError, WrongPasswordError,
-    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatRelative, startOfDay, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
+    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatDayRange, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
   });
 })(window.WN);

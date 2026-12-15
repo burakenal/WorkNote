@@ -31,11 +31,29 @@ Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede to
 
 Hatırlatma bildirimi yoktur; geciken işler uygulama açıkken Bugün ve Özet sayfalarında görünür.
 
+### Günlük
+
+Menüdeki **Günlük** sayfası haftayı gün gün gösterir. Biten işler, eklenen ve değişen notlar, commit'ler kendiliğinden gelir; toplantı gibi eksik kalanları üstteki kutudan siz eklersiniz. Kaydı düzeltmek ya da silmek için üzerine tıklayın.
+
+- **Dün / bugün** kısa durum metnini, **Haftalık rapor** gösterilen haftanın raporunu hazırlar. Metni kopyalamadan önce görür ve düzeltebilirsiniz. Commit'ler ve not başlıkları isteğe bağlıdır.
+- "Dün", son bir haftada kayıt olan en yakın gündür; pazartesi günü cuma gelir.
+- Arşivdeki projelerin geçmiş kayıtları Günlük'te kalır.
+
+### Kaynak klasörü
+
+Kaynak kod, çalışma alanından başka bir yerde durabilir. Her projenin klasörünü ayrı seçersiniz: projenin **Özet** sekmesindeki **Kaynak kod** kartından, **Düzenle** penceresinden ya da proje oluştururken. **Seçilmeyen projede hiçbir klasör okunmaz**; proje klasörü de kaynak sayılmaz.
+
+- Seçilen klasörün kendisindeki ve bir alt düzeyindeki git depoları bulunur. Kart, etkin dalı ve bu kopyada yapılan son commit'i gösterir.
+- Yalnızca `.git` içindeki dal adı ve işlem günlüğü okunur; klasöre bir şey yazılmaz, git çalıştırılmaz.
+- Yalnızca bu bilgisayarda yapılan commit'ler görünür; `git pull` ile gelenler görünmez. git bu günlüğün eski satırlarını siler (varsayılan 90 gün), o günlerin commit'leri Günlük'ten de düşer.
+- Seçim tarayıcıda saklanır, çalışma alanıyla taşınmaz. Çalışma alanını başka bilgisayarda açan kişi kendi klasörlerini seçer.
+- Tarayıcı sonraki açılışta klasör için yeniden izin isteyebilir; Günlük'teki ya da karttaki **İzin ver** düğmesine basın.
+
 ### Projeler
 
 Dar pencerede yan menü gizlenir; sol üstteki **Menü** düğmesiyle açılır.
 
-Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
+Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler ve kaynak kod, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
 
 - **Link ekle** ile adres ve isterseniz başlık girin. Link yeni sekmede açılır; Ctrl+K aramasında da çıkar.
 - Sırayı değiştirmek için linki sürükleyin (Esc geri alır). Klavyede linkin sağındaki tutamaca gelip ok tuşlarını kullanın.
@@ -56,7 +74,7 @@ Her projenin bir durumu vardır: **Planlandı**, **Geliştirmede**, **Testte**, 
 
 Yalnızca `WorkNote.html` dosyasını gönderin. Dosyanın içinde size ait hiçbir bilgi yoktur; alan kişi kendi klasörünü seçer ve kendi ana parolasını belirler.
 
-Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü göndermeyin: işleriniz ve notlarınız orada şifresiz durur.
+Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü göndermeyin: işleriniz, günlüğünüz ve notlarınız orada şifresiz durur.
 
 ## Veriler nerede
 
@@ -65,13 +83,13 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
   Proje A/
   Proje B/
   .worknote/
-    worknote.db      projeler, linkler, işler, notlar, şifreli kayıtlar
+    worknote.db      projeler, linkler, işler, günlük kayıtları, notlar, şifreli kayıtlar
     index.json       dosya adı indeksi (silinirse yeniden oluşur)
     backups/         kayıttan önce alınan yedekler
 ```
 
 - Proje dosyalarınız yalnızca okunur. WorkNote sadece `.worknote` içine yazar ve **Yeni proje** dediğinizde bir klasör açar.
-- Her kayıttan önce yedek alınır. İş ekleyip güncellerken en çok yarım saatte bir alınır; yoksa sık işaretleme eski yedekleri siler. İş silmeden önce her zaman alınır.
+- Her kayıttan önce yedek alınır. İş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir alınır; yoksa sık işaretleme eski yedekleri siler. Silmeden önce her zaman alınır.
 - Son 20 yedek ile son 30 günün en yeni yedekleri saklanır. Geri yükleme: **Ayarlar > Yedekler**.
 - Bir klasörün adını Windows'ta değiştirirseniz projede **Düzenle > Klasör** alanından yeni adı seçin.
 
@@ -79,7 +97,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 | Şifrelenir | Şifrelenmez |
 | --- | --- |
-| Kullanıcı adı, şifre, ek bilgi | İşler, notlar, linkler, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
+| Kullanıcı adı, şifre, ek bilgi | İşler, günlük kayıtları, notlar, linkler, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
 
 - Şifreli alanlar AES-256-GCM ile korunur. Anahtar, ana paroladan PBKDF2-SHA256 (600.000 tur) ile türetilen bir anahtarla sarılır.
 - **Ana parola unutulursa şifreler geri getirilemez.** Kurtarma yolu yoktur; yalnızca kasa sıfırlanabilir.
@@ -100,8 +118,8 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 ## Geliştirme
 
 ```
-src/js/core/    veri katmanı: vault, database, repository, workspace, files, recents
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), tasks (işler), overview (proje özeti ve linkler), notes, secrets, files, search, settings; logo: çalışma alanı logosu
+src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), overview (proje özeti ve linkler), notes, secrets, files, search, settings; logo: çalışma alanı logosu
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
 build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri
 tests/          uçtan uca test (kurulu Edge/Chrome ile)

@@ -92,6 +92,18 @@
     );
     CREATE INDEX ix_tasks_project ON tasks (project_id, status);
     `,
+    // Günlüğe elle eklenenler. Biten işler, notlar ve commit'ler kendi yerlerinden okunur, buraya kopyalanmaz.
+    `
+    CREATE TABLE journal (
+      id         TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+      day        TEXT NOT NULL,                -- yerel gün: 2026-12-15
+      text       TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_journal_day ON journal (day);
+    `,
   ];
 
   let engine = null;

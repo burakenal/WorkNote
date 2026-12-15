@@ -15,8 +15,8 @@ const { version } = JSON.parse(read('package.json'));
 
 const LIBRARIES = ['node_modules/jquery/dist/jquery.min.js', 'node_modules/sql.js/dist/sql-wasm.js'];
 const SOURCES = [
-  'core/util', 'core/vault', 'core/files', 'core/database', 'core/repository', 'core/workspace', 'core/recents',
-  'ui/dom', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/tasks', 'ui/today', 'ui/overview', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings',
+  'core/util', 'core/vault', 'core/files', 'core/database', 'core/repository', 'core/git', 'core/workspace', 'core/handles', 'core/journal',
+  'ui/dom', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/tasks', 'ui/today', 'ui/journal', 'ui/source', 'ui/overview', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings',
   'app',
 ].map((name) => `src/js/${name}.js`);
 

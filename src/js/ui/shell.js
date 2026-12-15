@@ -14,7 +14,7 @@
 
   let ws = null;
   let recent = null;
-  let current = { projectId: null, tab: 'overview' }; // projectId null ise tab'a göre Bugün ya da Özet sayfası açıktır
+  let current = { projectId: null, tab: 'overview' }; // projectId null ise tab'a göre Bugün, Günlük ya da Özet sayfası açıktır
   let shownDay = null; // ekrandaki "bugün"; uygulama gece açık kalırsa değişir
   let leaveGuard = null;
   let showArchived = false;
@@ -219,7 +219,7 @@
 
   function vaultChanged() {
     renderLock();
-    if (current.projectId === null) renderPage();
+    if (current.projectId === null && current.tab === 'overview') renderPage();
     else if (current.tab === 'secrets') renderTab();
   }
 
@@ -256,6 +256,7 @@
     $sidebar.empty().append(
       el('h2.nav-label', { text: 'Çalışma alanı' }),
       pageItem('today', 'Bugün', 'today', dueCount()),
+      pageItem('journal', 'Günlük', 'journal'),
       pageItem('overview', 'Özet', 'home'),
       el('ul', {}, projectItem(general)),
       el('div.sidebar-head', {}, el('h2.nav-label', { text: 'Projeler' }), el('span.spacer'), iconButton('Yeni proje', 'plus', newProject)),
@@ -294,15 +295,17 @@
 
   function newProject() {
     const $name = el('input', { type: 'text', maxlength: 120 });
+    const source = WN.source.field();
     modal({
       title: 'Yeni proje',
-      body: field('Proje adı', $name, 'Kök klasörde bu adla yeni bir klasör açılır.'),
+      body: [field('Proje adı', $name, 'Kök klasörde bu adla yeni bir klasör açılır.'), source.$node],
       submit: 'Projeyi oluştur',
       onSubmit: async () => {
         const name = $name.val().trim();
         if (!name) throw new WN.UserError('Proje adını yazın.');
         if (!(await canLeave())) return;
         const id = await ws.createProjectFolder(name);
+        await source.save(id);
         await ws.save();
         renderSidebar();
         show(id, 'overview');
@@ -323,6 +326,7 @@
     const $tags = el('input', { type: 'text', val: project.tags.join(', ') });
     const $description = el('textarea', { rows: 3, val: project.description });
     const $folder = select(folders, project.folder);
+    const source = WN.source.field(project.id);
     const pinned = checkbox('Listenin başına sabitle', project.pinned);
     const archived = checkbox('Arşivle (listede gizlenir, kayıtlar kalır)', project.archived);
 
@@ -333,13 +337,14 @@
         el('div.field-row', {}, field('Durum', $status), field('Etiketler', $tags, 'Virgülle ayırın.')),
         field('Açıklama', $description),
         !isGeneral && field('Klasör', $folder, 'Klasörün adını Windows\'ta değiştirdiyseniz yeni adı buradan seçin; kayıtlar ona bağlanır.'),
+        source.$node,
         !isGeneral && pinned.$node, !isGeneral && archived.$node,
       ],
       extra: missing && button('Kayıtları sil', {
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
             title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm işleri, notları, şifreleri ve linkleri silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
+            text: `"${project.name}" projesinin tüm işleri, günlük kayıtları, notları, şifreleri ve linkleri silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
             submit: 'Kayıtları sil',
           });
           if (!accepted) return;
@@ -347,6 +352,7 @@
           leaveGuard = null;
           ws.repo.deleteProject(project.id);
           ws.missing.delete(project.id);
+          WN.sources.clear(project.id).catch((error) => console.warn('Kaynak klasörü kaydı silinemedi:', error));
           await ws.save();
           renderSidebar();
           show(ws.repo.projects()[0].id, 'overview');
@@ -365,6 +371,7 @@
           pinned: pinned.$input.prop('checked'),
           archived: archived.$input.prop('checked'),
         });
+        await source.save(project.id);
         await ws.syncFolders();
         await ws.save();
         renderSidebar();
@@ -390,7 +397,8 @@
   /** Menüdeki sayıyı ve iş gösteren ekranı yeniler; açık nota ve dosya gezintisine dokunmaz. */
   function tasksChanged() {
     renderSidebar();
-    if (current.projectId === null) renderPage();
+    if (current.projectId === null && current.tab === 'journal') WN.views.journal.refresh();
+    else if (current.projectId === null) renderPage();
     else if (current.tab === 'overview' || current.tab === 'tasks') renderTab();
     else renderCounts();
   }
@@ -425,19 +433,19 @@
   }
 
   function renderMain(options) {
-    if (current.projectId === null) renderPage();
+    if (current.projectId === null) renderPage(options);
     else renderProject(options);
   }
 
-  /** Projeden bağımsız sayfalar: Bugün ve Özet. */
-  function renderPage() {
+  /** Projeden bağımsız sayfalar: Bugün, Günlük ve Özet. options yalnızca sayfa yeni açılırken verilir. */
+  function renderPage(options) {
     const scroll = $main.find('.home').scrollTop() ?? 0;
     const $host = el('div.home');
     $main.empty().append($host);
-    WN.views[current.tab === 'today' ? 'today' : 'home'].render($host, {
-      ws, newProject, statuses: STATUSES,
+    WN.views[current.tab === 'overview' ? 'home' : current.tab].render($host, {
+      ws, newProject, options, statuses: STATUSES,
       isCurrent: () => document.contains($host[0]),
-      rerender: renderPage,
+      rerender: () => renderPage(),
     });
     $host.scrollTop(scroll);
   }
@@ -534,7 +542,11 @@
         if (leaveGuard?.dirty() && !$('dialog[open]').length) leaveGuard.save().catch(reportError);
       }
     });
-    $(window).on('focus', () => { checkDay(); checkOutside(); });
+    $(window).on('focus', () => {
+      checkDay();
+      checkOutside();
+      $(document).trigger('wn:focus'); // kaynak kodda bu arada commit yapılmış olabilir
+    });
     narrow.addEventListener('change', fitMenu);
     $(document).on('visibilitychange', enforceAutoLock);
     $(window).on('pagehide', enforceAutoLock);

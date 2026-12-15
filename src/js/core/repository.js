@@ -84,18 +84,19 @@
 
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
-    /** Projedeki not, şifre kaydı, link ve iş sayısı. */
+    /** Projedeki not, şifre kaydı, link, iş ve günlük kaydı sayısı. */
     counts(projectId) {
       return this.db.get(
         `SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets,
            (SELECT COUNT(*) FROM links WHERE project_id = ?1) AS links, (SELECT COUNT(*) FROM tasks WHERE project_id = ?1) AS tasks,
-           (SELECT COUNT(*) FROM tasks WHERE project_id = ?1 AND status <> 'done') AS openTasks`,
+           (SELECT COUNT(*) FROM tasks WHERE project_id = ?1 AND status <> 'done') AS openTasks,
+           (SELECT COUNT(*) FROM journal WHERE project_id = ?1) AS entries`,
         [projectId]);
     }
 
     isEmpty(projectId) {
-      const { notes, secrets, links, tasks } = this.counts(projectId);
-      return notes + secrets + links + tasks === 0;
+      const { notes, secrets, links, tasks, entries } = this.counts(projectId);
+      return notes + secrets + links + tasks + entries === 0;
     }
 
     /** Diskteki klasörlerle kayıtları eşler; yeni klasörlere kayıt açar, eksik olanları bildirir. Hiçbir şeyi silmez. */
@@ -194,6 +195,32 @@
 
     deleteTask(id) { this.db.run('DELETE FROM tasks WHERE id = ?', [id]); }
 
+    // ---- Günlük
+    /** from ile until (hariç) arasındaki günlerde biten işler, elle eklenen kayıtlar, eklenen ya da değişen notlar. */
+    journal(from, until) {
+      const range = [WN.fromDayKey(from).toISOString(), WN.fromDayKey(until).toISOString()];
+      return {
+        tasks: this.db.all("SELECT id, project_id, title, done_at FROM tasks WHERE status = 'done' AND done_at >= ? AND done_at < ?", range),
+        entries: this.db.all('SELECT * FROM journal WHERE day >= ? AND day < ?', [from, until]),
+        notes: this.db.all(
+          `SELECT id, project_id, title, created_at, updated_at FROM notes
+           WHERE (created_at >= ?1 AND created_at < ?2) OR (updated_at >= ?1 AND updated_at < ?2)`, range),
+      };
+    }
+
+    saveEntry({ id, project_id: projectId, day, text }) {
+      if (id) {
+        this.db.run('UPDATE journal SET project_id = ?, day = ?, text = ?, updated_at = ? WHERE id = ?', [projectId, day, text, now(), id]);
+        return id;
+      }
+      const created = newId();
+      this.db.run('INSERT INTO journal (id, project_id, day, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [created, projectId, day, text, now(), now()]);
+      return created;
+    }
+
+    deleteEntry(id) { this.db.run('DELETE FROM journal WHERE id = ?', [id]); }
+
     // ---- Kasa
     vaultParams() {
       const row = this.db.get('SELECT * FROM vault WHERE id = 1');
@@ -246,6 +273,7 @@
         [createdSince]).map((row) => row.created_at);
       const notes = totals('notes');
       const secrets = totals('secrets');
+      const entries = totals('journal');
       const tasks = new Map(this.db.all(
         "SELECT project_id, SUM(status <> 'done') AS open, MAX(updated_at) AS last FROM tasks GROUP BY project_id")
         .map((row) => [row.project_id, row]));
@@ -259,7 +287,7 @@
             notes: note?.count ?? 0,
             secrets: secret?.count ?? 0,
             tasks: task?.open ?? 0,
-            last: [note?.last, secret?.last, task?.last].filter(Boolean).sort().at(-1) ?? null,
+            last: [note?.last, secret?.last, task?.last, entries.get(project.id)?.last].filter(Boolean).sort().at(-1) ?? null,
           };
         }),
         recentNotes: this.db.all(
@@ -275,7 +303,7 @@
     // ---- Arama (şifreli alanlar aranmaz)
     search(query, limit = 20) {
       const words = WN.terms(query);
-      if (!words.length) return { projects: [], tasks: [], links: [], notes: [], secrets: [] };
+      if (!words.length) return { projects: [], tasks: [], links: [], notes: [], entries: [], secrets: [] };
       const select = (sql, expression, order) => {
         const { where, params } = matchAll(expression, words);
         return this.db.all(`${sql} WHERE ${where} ORDER BY ${order} LIMIT ${limit}`, params);
@@ -296,6 +324,9 @@
         notes: select(
           'SELECT n.id, n.project_id, n.title, n.body, p.name AS project FROM notes n JOIN projects p ON p.id = n.project_id',
           "n.title || ' ' || n.body", 'n.updated_at DESC'),
+        entries: select(
+          'SELECT j.id, j.day, j.text, p.name AS project FROM journal j JOIN projects p ON p.id = j.project_id',
+          'j.text', 'j.day DESC, j.created_at DESC'),
         secrets: select(
           'SELECT s.id, s.project_id, s.title, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
           "s.title || ' ' || s.url", 's.title'),

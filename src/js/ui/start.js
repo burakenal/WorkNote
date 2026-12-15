@@ -25,7 +25,7 @@
     $('#app').empty().append(el('main.start', {},
       el('div.start-side', {},
         el('div.brand', {}, icon('logo'), el('span', { text: 'WorkNote' })),
-        el('p.start-lead', { text: 'Proje klasörlerinizi tek ekranda toplayan not ve şifre defteri.' }),
+        el('p.start-lead', { text: 'Proje klasörlerinizi tek ekranda toplayan iş, not ve şifre defteri.' }),
         el('ul.facts', {}, FACTS.map(([iconName, title, text]) => el('li', {}, tile(iconName),
           el('div', {}, el('strong', { text: title }), el('p', { text })))))),
       el('div.start-main', {}, el('div.start-card', {}, content))));

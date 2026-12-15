@@ -1,4 +1,4 @@
-/* Proje özeti: üstte kullanıcının sıraladığı linkler, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+/* Proje özeti: üstte kullanıcının sıraladığı linkler ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
 (function (WN) {
   'use strict';
 
@@ -16,6 +16,7 @@
 
     $host.addClass('overview').append(
       linkCard(ws, project),
+      WN.source.card(context),
       el('div.overview-grid', {}, el('div.overview-column', {},
         card({
           title: 'İşler',

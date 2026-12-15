@@ -22,16 +22,10 @@
   const go = (...target) => WN.shell.open(...target);
   const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] ?? 0), 0);
 
-  function weekStart(date) {
-    const day = WN.startOfDay(date);
-    day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-    return day;
-  }
-
   /** Bu hafta dahil son 12 hafta, pazartesiden başlayarak. */
   function emptyWeeks(now) {
     return Array.from({ length: WEEKS }, (_, index) => {
-      const start = weekStart(now);
+      const start = WN.weekStart(now);
       start.setDate(start.getDate() - 7 * (WEEKS - 1 - index));
       const end = new Date(start);
       end.setDate(end.getDate() + 6);
@@ -50,7 +44,7 @@
     const byStart = new Map(weeks.map((week) => [week.start.getTime(), week]));
     for (const [key] of SERIES) {
       for (const created of data.created[key]) {
-        const week = byStart.get(weekStart(new Date(created)).getTime());
+        const week = byStart.get(WN.weekStart(new Date(created)).getTime());
         if (week) week[key] += 1;
       }
     }

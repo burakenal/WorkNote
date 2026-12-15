@@ -83,7 +83,7 @@
           field('Yok sayılan klasörler', $ignored, 'Virgülle ayırın. Nokta veya $ ile başlayan klasörler her zaman atlanır.'),
           $scan],
         ['Yedekler', 'archive',
-          el('p.hint', { text: 'Her kayıttan önce bir yedek alınır; iş ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.' }), $backups],
+          el('p.hint', { text: 'Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.' }), $backups],
         ['Hakkında', 'info',
           el('p.hint', { text: `WorkNote ${WN.VERSION}. Verileriniz ${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db dosyasında durur.` })],
       ]),
@@ -124,7 +124,7 @@
   async function restore(ws, backup, dialog) {
     const accepted = await confirm({
       title: 'Yedek geri yüklensin mi?',
-      text: `Tüm işler, notlar, şifreler, linkler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
+      text: `Tüm işler, günlük kayıtları, notlar, şifreler, linkler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
       submit: 'Geri yükle',
     });
     if (!accepted) return;

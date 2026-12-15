@@ -645,6 +645,7 @@ try {
       new WN.Repository(old).saveNote({ project_id: id, title: 'Eski not', body: '', pinned: 0 });
       old.run('DROP TABLE links');
       old.run('DROP TABLE tasks');
+      old.run('DROP TABLE journal');
       old.run('PRAGMA user_version = 1');
       const db = await WN.Database.open(old.export());
       const repo = new WN.Repository(db);
@@ -654,7 +655,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [4, 'Eski not', true, false, 0]);
+    })()`), [5, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -664,6 +665,7 @@ try {
       old.run('ALTER TABLE projects DROP COLUMN status');
       old.run("ALTER TABLE projects ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'waiting', 'done'))");
       old.run('DROP TABLE tasks');
+      old.run('DROP TABLE journal');
       old.run('PRAGMA user_version = 2');
       for (const status of ['active', 'waiting', 'done']) {
         const id = repo.addProject(status, status);
@@ -810,6 +812,162 @@ try {
     })()`), [true, false, 1, 0, 0]);
   });
 
+  console.log('Günlük');
+  // .git/logs/HEAD satırları: [ayırt edici harf, işlem, kaç gün önce]
+  const gitLog = (rows) => rows.map(([mark, message, daysAgo = 0], index) =>
+    `${(rows[index - 1]?.[0] ?? '0').repeat(40)} ${mark.repeat(40)} Ad Soyad <a@ornek.com> ${Math.floor(Date.now() / 1000) - daysAgo * 86400} +0300\t${message}\n`).join('');
+  const putRepository = async (workspace, path, branch, rows) => {
+    await js(`T.put(${str(workspace)}, ${str(`${path}.git/HEAD`)}, ${str(`ref: refs/heads/${branch}\n`)})`);
+    await js(`T.put(${str(workspace)}, ${str(`${path}.git/logs/HEAD`)}, ${str(gitLog(rows))})`);
+  };
+  const journal = (offset = 0) => js(`(() => { const date = new Date(); date.setDate(date.getDate() + ${offset}); return [...document.querySelectorAll('[data-day="' + WN.dayKey(date) + '"] .journal-item')].map((n) => [n.dataset.kind, n.children[1].textContent]); })()`);
+  const openJournal = async () => {
+    await js("T.click('Günlük')");
+    await until("T.text('.home h1') === 'Günlük'");
+  };
+  const addEntry = async (text, project) => {
+    await js(`(() => { const form = document.querySelector('.journal-add'); const select = form.querySelector('select'); select.value = [...select.options].find((n) => n.text === ${str(project)}).value; T.set(form.querySelector('[type=text]'), ${str(text)}); form.requestSubmit(); })()`);
+    await until(`T.saved() && [...document.querySelectorAll('[data-kind=entry]')].some((n) => n.children[1].textContent === ${str(text)})`);
+  };
+  const entryButton = (text) => `[...document.querySelectorAll('[data-kind=entry]')].find((n) => n.children[1].textContent === ${str(text)}).children[1]`;
+  const reportText = async (label) => {
+    await js(`T.click(${str(label)})`);
+    await until("document.querySelector('dialog[open] .report')?.value");
+    return js("document.querySelector('dialog[open] .report').value");
+  };
+
+  await test('kaynak klasörü seçilmeden hiçbir depo okunmaz, proje klasöründe olsa bile', async () => {
+    await putRepository('Projeler', 'Alfa Portal/', 'main', [['1', 'commit (initial): Seçilmeden görünmemeli']]);
+    await openProject('Alfa Portal', 'Özet');
+    await until("/^Kaynak kod.*Seçilmedi/s.test(T.text('.source'))");
+    await openJournal();
+    await until("/yalnızca kaynak klasörü seçilen/.test(T.text('.journal-notice'))");
+    assert.equal(await js("document.querySelectorAll('[data-kind=commit]').length"), 0);
+    assert.equal((await journal()).some(([kind, title]) => kind === 'task' && title === 'Durum toplantısı'), true, 'biten iş kaynak klasöründen bağımsız görünür');
+  });
+
+  await test('seçilen kaynak klasöründeki depoların dalı ve commit\'leri görünür; seçim yenilemede kalır', async () => {
+    await putRepository('Kaynak', 'api/', 'ozellik/rapor', [
+      ['a', 'commit (initial): Dünkü iş <b>x</b>', 1], ['b', 'commit: Yanlış başlık'], ['c', 'commit (amend): Doğru başlık'], ['d', 'checkout: moving from main to ozellik/rapor'],
+      ['e', 'commit: Aynı mesaj'], ['f', 'commit: Aynı mesaj'], ['1', 'pull: Fast-forward'], ['2', 'commit (merge): Merge branch'], ['3', 'rebase (pick): Doğru başlık'], ['4', 'commit: Son iş'],
+    ]);
+    await js("T.put('Kaynak', 'belgeler/okuma.txt', 'x')");
+    await openProject('Alfa Portal', 'Özet');
+    await until("T.button('Kaynak klasörü seç')");
+    await js("window.pickName = 'Kaynak'; T.click('Kaynak klasörü seç')");
+    await until("/Son iş/.test(T.text('.repositories'))");
+    assert.deepEqual(await js("[...document.querySelectorAll('.repositories li')].map((n) => [n.querySelector('strong').textContent, n.querySelector('.repository').textContent, n.querySelector('.last-commit').textContent])"), [['ozellik/rapor', 'api', 'Son iş']]);
+    await page.goto(url);
+    await until("/Son iş/.test(T.text('.repositories'))", 'seçim tarayıcıda kalmalı');
+    await openJournal();
+    await until("document.querySelectorAll('[data-kind=commit]').length >= 3");
+    assert.deepEqual((await journal()).filter(([kind]) => kind === 'commit').map(([, title]) => title), ['Doğru başlık', 'Aynı mesaj', 'Son iş']);
+    assert.match(await js("[...document.querySelectorAll('[data-kind=commit]')].find((n) => /Aynı mesaj/.test(n.textContent)).textContent"), /api · 2 kez/);
+    const { bytes } = await readDatabase();
+    assert.equal(bytes.includes(Buffer.from('Son iş')), false, 'commit başlıkları çalışma alanına yazılmamalı');
+  });
+
+  await test('günlüğe kayıt eklenir, düzenlenir, silinir; ileri tarih reddedilir', async () => {
+    await addEntry('Müşteri toplantısı <b>x</b>', 'Alfa Portal');
+    assert.equal(await js("document.activeElement === document.querySelector('.journal-add [type=text]')"), true, 'art arda eklenebilsin diye odak kutuda kalmalı');
+    await js(`(() => { const form = document.querySelector('.journal-add'); T.set(form.querySelector('[type=text]'), 'ileri'); form.querySelector('[type=date]').value = ${str(await day(1))}; form.requestSubmit(); })()`);
+    await until("/ileri tarihli/.test(T.text('#toasts'))");
+    await js(`(() => { const form = document.querySelector('.journal-add'); T.set(form.querySelector('[type=text]'), ''); form.querySelector('[type=date]').value = ${str(await day(0))}; })()`);
+    await js(`${entryButton('Müşteri toplantısı <b>x</b>')}.click(); T.fill('Kayıt', 'Müşteri toplantısı'); T.click('Kaydet')`);
+    await dialogClosed();
+    const entries = async () => (await readDatabase()).db.prepare('SELECT j.text, j.day, p.name FROM journal j JOIN projects p ON p.id = j.project_id ORDER BY j.created_at').all().map((row) => Object.values(row));
+    assert.deepEqual(await entries(), [['Müşteri toplantısı', await day(0), 'Alfa Portal']]);
+    await addEntry('Silinecek kayıt', 'Alfa Portal');
+    await js(`${entryButton('Silinecek kayıt')}.click(); T.click('Kaydı sil')`);
+    await until("document.querySelectorAll('dialog[open]').length === 2");
+    await js("T.click('Kaydı sil')");
+    await dialogClosed();
+    assert.equal((await entries()).length, 1);
+    await shot('14-gunluk');
+  });
+
+  await test('Ctrl+I günlüğe yazılmakta olan kaydı silmez', async () => {
+    await js("T.set(document.querySelector('.journal-add [type=text]'), 'yarım kayıt')");
+    await press('i');
+    await js("T.fill('İş', 'Günlükten biten'); T.field('Durum').value = 'done'; T.click('İşi ekle')");
+    await dialogClosed();
+    assert.equal(await js("document.querySelector('.journal-add [type=text]').value"), 'yarım kayıt');
+    assert.equal((await journal()).some(([kind, title]) => kind === 'task' && title === 'Günlükten biten'), true);
+    await js("T.set(document.querySelector('.journal-add [type=text]'), '')");
+  });
+
+  await test('"Dün / bugün" ve haftalık rapor metni hazırlanır, seçime uyar ve kopyalanır', async () => {
+    const standup = await reportText('Dün / bugün');
+    assert.match(standup, /^Dün \([^)]+\)\nAlfa Portal:\n- Dünkü iş <b>x<\/b>\n\nBugün \(/);
+    assert.match(standup, /- Müşteri toplantısı\n- Doğru başlık\n- Aynı mesaj\n- Son iş/);
+    assert.match(standup, /\n\nBeklenen\n- Alfa Portal: Yayın notları \(Test ekibinden onay\)$/);
+    await js("T.scope().querySelector('[type=checkbox]').click()");
+    assert.equal(/Son iş/.test(await js("T.scope().querySelector('.report').value")), false);
+    await js("T.scope().querySelector('[type=checkbox]').click(); T.set(T.scope().querySelector('.report'), 'elle düzeltildi'); T.click('Kopyala')");
+    await dialogClosed();
+    await until("window.copied === 'elle düzeltildi'");
+    assert.match(await reportText('Haftalık rapor'), /^Haftalık rapor: .+\n\n(.+:\n(- .+\n)+\n)*Alfa Portal:\n(- .+\n)*- Müşteri toplantısı\n/);
+    await js("T.click('Kapat')");
+    await dialogClosed();
+  });
+
+  await test('izin gerektiren kaynak klasörü söylenir, izin verilince commit\'ler gelir', async () => {
+    await js(`(() => {
+      const { queryPermission } = FileSystemHandle.prototype;
+      FileSystemHandle.prototype.queryPermission = async function (options) { return this.name === 'Kaynak' ? 'prompt' : queryPermission.call(this, options); };
+      FileSystemHandle.prototype.requestPermission = async () => { FileSystemHandle.prototype.queryPermission = queryPermission; return 'granted'; };
+      window.dispatchEvent(new Event('focus'));
+    })()`);
+    await until("/yeniden izin istiyor.*Alfa Portal/.test(T.text('.journal-notice')) && !document.querySelector('[data-kind=commit]')");
+    await js("T.click('İzin ver')");
+    await until("!T.text('.journal-notice') && document.querySelectorAll('[data-kind=commit]').length >= 3");
+  });
+
+  await test('günlük kaydı aramada bulunur ve kendi haftasında açılır', async () => {
+    await js(`(() => { const form = document.querySelector('.journal-add'); form.querySelector('[type=date]').value = ${str(await day(-14))}; })()`);
+    await addEntry('ŞARTNAME görüşmesi', 'Alfa Portal');
+    await js("T.click('Bu hafta')");
+    assert.equal(await js("[...document.querySelectorAll('[data-kind=entry]')].some((n) => /ŞARTNAME/.test(n.textContent))"), false);
+    assert.match(await search('sartname gorus'), /Günlük.*ŞARTNAME görüşmesi.*Alfa Portal/);
+    await js("document.querySelector('.search-panel .result').click()");
+    await until("/ŞARTNAME/.test(T.text('.journal-item.highlight'))");
+    await js("T.set(document.getElementById('global-search'), '')");
+    await openJournal();
+    assert.equal(await js("T.button('Bu hafta').disabled"), true, 'menüden açınca bu hafta gelmeli');
+  });
+
+  await test('kaynak klasörü yeni projede seçilir, Düzenle\'den kaldırılınca commit\'ler gider', async () => {
+    await js("window.pickName = 'Kaynak'; T.click('Yeni proje'); T.fill('Proje adı', 'Gama'); T.click('Klasör seç')");
+    await until("T.text('dialog[open] .source-name') === 'Kaynak'");
+    await js("T.click('Projeyi oluştur')");
+    await until("T.text('.project-head h1') === 'Gama' && /Son iş/.test(T.text('.repositories'))");
+    for (const name of ['Gama', 'Alfa Portal']) {
+      await openProject(name, 'Özet');
+      await js("T.click('Düzenle')");
+      await until("T.text('dialog[open] .source-name') === 'Kaynak'");
+      await js("T.click('Kaldır'); T.click('Kaydet')");
+      await dialogClosed();
+      await until("/Seçilmedi/.test(T.text('.source'))");
+    }
+    await openJournal();
+    await until("!document.querySelector('[data-kind=commit]')");
+    await js("window.pickName = undefined");
+  });
+
+  await test('yalnızca günlük kaydı olan proje boş sayılmaz; arşivdeki projenin geçmişi günlükte kalır', async () => {
+    assert.deepEqual(await js(`(async () => {
+      const db = await WN.Database.open(null);
+      const repo = new WN.Repository(db);
+      const id = repo.addProject('A', 'A');
+      const before = repo.isEmpty(id);
+      repo.saveEntry({ project_id: id, day: '2026-12-01', text: 'a' });
+      repo.updateProject(id, { ...repo.project(id), archived: true });
+      const result = [before, repo.isEmpty(id), WN.journal.items(repo, [], '2026-12-01', '2026-12-02').length];
+      repo.deleteProject(id);
+      return [...result, db.value('SELECT COUNT(*) FROM journal')];
+    })()`), [true, false, 1, 0]);
+  });
+
   console.log('Logo');
   const chooseLogo = (file) => js(`(async () => {
     const data = new DataTransfer();
@@ -889,6 +1047,13 @@ try {
         assert.deepEqual(await js("(() => { const tabs = document.querySelector('.tabs'); return [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight, tabs.scrollWidth - tabs.clientWidth].map((n) => Math.max(n, 0)); })()"), [0, 0, 0], `${tab}, ${width} px`);
       }
     }
+    await js("WN.shell.open(null, 'journal')");
+    await until("T.text('.home h1') === 'Günlük'");
+    for (const width of [1024, 768, 480, 360]) {
+      await page.call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      assert.deepEqual(await js("(() => { const home = document.querySelector('.home'); return [document.documentElement.scrollWidth - innerWidth, home.scrollWidth - home.clientWidth].map((n) => Math.max(n, 0)); })()"), [0, 0], `Günlük, ${width} px`);
+    }
+    await js("T.project('Alfa Portal')");
     await page.call('Emulation.clearDeviceMetricsOverride');
   });
 
@@ -969,7 +1134,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '4|sig|ş|reddedildi');
+    })()`), '5|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

@@ -442,7 +442,7 @@
 
   /** Projeden bağımsız sayfalar: Bugün, Günlük ve Özet. options yalnızca sayfa yeni açılırken verilir. */
   function renderPage(options) {
-    const scroll = $main.find('.home').scrollTop() ?? 0;
+    const scroll = options ? 0 : $main.find('.home').scrollTop(); // yeni açılan sayfa baştan, yenilenen kaldığı yerden
     const $host = el('div.home');
     $main.empty().append($host);
     WN.views[current.tab === 'overview' ? 'home' : current.tab].render($host, {
@@ -450,7 +450,7 @@
       isCurrent: () => document.contains($host[0]),
       rerender: () => renderPage(),
     });
-    $host.scrollTop(scroll);
+    if (scroll) $host.scrollTop(scroll);
   }
 
   function show(projectId, tab, options = {}) {

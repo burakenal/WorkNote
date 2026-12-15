@@ -125,7 +125,15 @@
     async function preview(file) {
       const kind = WN.files.previewKind(file.name);
       if (kind === 'image') {
-        return { build: () => el('div.preview-image', {}, el('img', { src: urlFor(file), alt: file.name })) };
+        return {
+          build: () => {
+            const $image = el('div.preview-image', {}, el('img', {
+              src: urlFor(file), alt: file.name,
+              on: { error: () => $image.replaceWith(empty('alert', 'Görsel açılamadı', 'Dosya bozuk ya da uzantısı içeriğiyle uyuşmuyor olabilir.')) },
+            }));
+            return $image;
+          },
+        };
       }
       if (kind === 'pdf') {
         return { build: () => el('iframe.preview-pdf', { src: urlFor(new Blob([file], { type: 'application/pdf' })), title: file.name }) };

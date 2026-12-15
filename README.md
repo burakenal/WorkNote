@@ -131,6 +131,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
 src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), overview (proje özeti ve linkler), notes, secrets, files, search, settings; logo: çalışma alanı logosu
+src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
 build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri
 tests/          uçtan uca test (kurulu Edge/Chrome ile)

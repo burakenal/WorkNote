@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-JNFCeMCsazOtWoqQYg5L83YL7irm0g0Rb1N1qFePX0U=' 'wasm-unsafe-eval'; style-src 'sha256-I9gFgkAfKpgq5mnJATPMZxjXcATzCm7TyRv9EOINOCo='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wY+ITfw6Q1ybNnTZzR4XPrjLRVvZ8XhkjX8FonM0BRM=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-IIqZ0u6wEuqV80Sb8GmP9WJoP51tQnJDyZtiNPN2eNA=' 'wasm-unsafe-eval'; style-src 'sha256-HX3o0ONMQYPE4Vqd7uyTP58NYFW2mRFuO8ioRTgdRLs='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -44,12 +44,13 @@
    Odak ve metin seçimi gridir; aksi halde hata gibi okunur.
    Koyu değerler TRCollect'in koyu temasıdır (trcollect-ui: globals.css ve trcollect-design-tokens.scss, .dark);
    oradaki oklch ve saydam renkler burada, kart zeminine düştükleri hex karşılıklarıyla yazılıdır.
-   Yalnızca --brand-ink bizimdir: TRCollect'in kırmızıları soluk kırmızı zeminde yazı olarak okunmuyor. */
+   Bizim eklediklerimiz: --brand-ink (TRCollect'in kırmızıları soluk kırmızı zeminde yazı olarak okunmuyor),
+   --brand-field (geniş kırmızı alan karanlıkta göz almasın) ve --raised. */
 :root {
   --brand: light-dark(#da0d16, #cb3636);
   --brand-hover: light-dark(#bd0a12, #d84a4a);
   --brand-active: light-dark(#a3070e, #b42d2d);
-  --brand-field: linear-gradient(140deg, light-dark(#dc1d25, #cb3636) 0%, light-dark(#c2141c, #b42d2d) 100%);
+  --brand-field: linear-gradient(140deg, light-dark(#dc1d25, #b53131) 0%, light-dark(#c2141c, #952525) 100%);
   --brand-soft: light-dark(#fdeeee, #391c1f);
   --brand-ink: light-dark(#c0222a, #ff9d98);
   --nav-current: #cb3636;                          /* yan menüde ve Ayarlar'da seçili satır; iki temada da TRCollect'in menü kırmızısı */
@@ -57,6 +58,7 @@
   --bg: light-dark(#f4f4f6, #0e0f11);
   --chrome: light-dark(#ffffff, #080809);          /* yan menü ve üst çubuk */
   --surface: light-dark(#ffffff, #151619);
+  --raised: light-dark(#ffffff, #1b1c1f);          /* pencere, arama sonucu, ipucu */
   --surface-2: light-dark(#f6f6f8, #1e1f22);
   --selected: light-dark(#ededf0, #27292c);
   --selection: light-dark(#d9d6d8, #454548);
@@ -67,7 +69,7 @@
   --muted: light-dark(#6b676b, #9498a0);
   --icon: light-dark(#918c91, #84868a);        /* yanında yazı olan simgeler */
   --icon-button: light-dark(#7f7a7f, #9498a0); /* tek başına düğme olan simgeler */
-  --tile: light-dark(#f6f6f8, #27292c);
+  --tile: light-dark(#f6f6f8, rgb(255 255 255 / 8%)); /* koyuda saydam: üstüne gelinen ya da seçili satırda kaybolmaz */
   --tile-icon: light-dark(#918c91, #9498a0);
   --ok: light-dark(#24733f, #10b981);
 
@@ -80,7 +82,7 @@
 
   --shadow-card: 0 1px 2px light-dark(rgb(35 30 32 / 5%), transparent), 0 0 0 1px light-dark(rgb(35 30 32 / 5%), #2e2f32);
   --shadow: 0 4px 12px light-dark(rgb(35 30 32 / 8%), rgb(0 0 0 / 30%)), 0 24px 60px light-dark(rgb(35 30 32 / 18%), rgb(0 0 0 / 55%));
-  --ring: 0 0 0 3px light-dark(rgb(35 30 32 / 13%), rgb(227 228 232 / 22%));
+  --ring: 0 0 0 3px light-dark(rgb(35 30 32 / 13%), rgb(227 228 232 / 13%));
   --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 7 22 18'%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-opacity='.1' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --font: "Figtree Variable", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
@@ -129,6 +131,8 @@ a, .link { color: var(--text); text-decoration: underline; text-decoration-color
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 ::selection { background: var(--selection); }
 ::placeholder { color: var(--muted) !important; opacity: 1; }
+/* Tarayıcının çizdiği takvim ve temizle simgeleri siyah ya da bembeyazdır; diğer simgelerin tonuna iner. */
+::-webkit-calendar-picker-indicator, ::-webkit-search-cancel-button { opacity: .6; }
 
 .sprite { position: absolute; width: 0; height: 0; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -336,10 +340,10 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .tabs { align-self: flex-start; display: flex; gap: 4px; max-width: 100%; margin: 10px var(--gutter) 0; padding: 3px; background: light-dark(#ededf0, #1e1f22); border-radius: 10px; }
 .tab { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 14.5px; font-weight: var(--weight-label); color: var(--muted); background: none; border: 0; border-radius: 8px; }
 .tab[data-count]::after { content: attr(data-count); min-width: 20px; padding: 0 6px; font-size: 13px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; background: light-dark(#dfdfe4, #2e2f32); border-radius: 10px; }
-.tab .icon { color: var(--icon); }
+.tab .icon { color: var(--icon-button); }
 .tab:hover { color: var(--text); }
 .tab[aria-selected="true"] { color: var(--text); background: light-dark(#fff, #3e3f42); box-shadow: 0 1px 3px light-dark(rgb(35 30 32 / 14%), transparent); }
-.tab[aria-selected="true"] .icon { color: var(--accent); }
+.tab[aria-selected="true"] .icon { color: light-dark(#da0d16, #f87171); }
 .tab[aria-selected="true"]::after { color: #fff; background: var(--brand); }
 .tab-panel { flex: 1; min-height: 0; padding: 10px var(--gutter) var(--panel-end); }
 .view { height: 100%; min-height: 0; }
@@ -392,7 +396,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .stack { display: flex; flex-direction: column-reverse; gap: 2px; width: min(22px, 54%); border-radius: 6px 6px 0 0; overflow: hidden; }
 .weeks { display: flex; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .weeks span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
-.tip { position: absolute; z-index: 5; bottom: calc(100% - 40px); display: grid; gap: 3px; padding: 7px 11px; white-space: nowrap; pointer-events: none; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px var(--line); transform: translateX(-50%); }
+.tip { position: absolute; z-index: 5; bottom: calc(100% - 40px); display: grid; gap: 3px; padding: 7px 11px; white-space: nowrap; pointer-events: none; background: var(--raised); border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px var(--line); transform: translateX(-50%); }
 .tip[data-side="start"] { transform: translateX(-20px); }
 .tip[data-side="end"] { transform: translateX(calc(-100% + 20px)); }
 .tip p { display: flex; align-items: center; gap: 7px; color: var(--muted); }
@@ -495,7 +499,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .task-title .link { min-width: 0; padding: 0; font-weight: var(--weight-label); }
 .task-title .link:not(:hover) { text-decoration-color: transparent; }
 .task.done .task-title .link { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
-.task.done > .form-check-input:checked { background-color: var(--icon); border-color: var(--icon); } /* uzun "Bitti" listesi kırmızıya boyanmasın */
+.task.done > .form-check-input:checked { background-color: light-dark(#918c91, #64676b); border-color: transparent; } /* uzun "Bitti" listesi kırmızıya boyanmasın */
 .task-flag { flex: none; color: var(--accent); }
 .task-flag .icon { width: 15px; height: 15px; margin-top: 3px; }
 .task.done .task-flag { color: var(--icon); }
@@ -560,6 +564,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .environment-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 8px; padding: 6px 16px 16px; }
 .environment { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 8px 10px 14px; border-radius: 11px; box-shadow: inset 0 0 0 1px var(--line-mid); }
 .environment.highlight { background: var(--selected); }
+.environment.highlight .version { background: var(--surface); }
 .environment > :is(header, footer) { display: flex; align-items: center; gap: 8px; }
 .environment > footer { margin-top: auto; padding-top: 6px; }
 .environment h3 { min-width: 0; overflow-wrap: anywhere; }
@@ -685,7 +690,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .file-preview > .notice { margin: 8px 10px 0; }
 .preview-text { flex: 1; min-height: 0; overflow: auto; padding: 12px 18px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 .preview-image { flex: 1; min-height: 0; overflow: auto; padding: 16px; background: var(--surface-2); }
-.preview-image img { max-width: 100%; border-radius: 8px; }
+.preview-image img { max-width: 100%; background: #fff; border-radius: 8px; } /* saydam görseldeki koyu yazı koyu temada da okunur */
 .preview-pdf { flex: 1; width: 100%; border: 0; }
 @container browser (max-width: 400px) {
   .file-columns, .file-item { grid-template-columns: minmax(0, 1fr) 72px; }
@@ -701,7 +706,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .search > input:placeholder-shown::-webkit-search-cancel-button { display: none; } /* boşken yer tutup yazıyı kesmesin */
 .search > kbd { position: absolute; right: 8px; inset-block: 0; margin-block: auto; height: 22px; padding: 0 7px; font: 400 13px/20px var(--font); color: var(--muted); background: var(--surface); border: 1px solid var(--line-mid); border-radius: 6px; pointer-events: none; }
 .search > input:not(:placeholder-shown) + kbd { display: none; }
-.search-panel { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: min(72vh, 660px); overflow-y: auto; padding: 6px; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.search-panel { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-height: min(72vh, 660px); overflow-y: auto; padding: 6px; background: var(--raised); border-radius: var(--radius-card); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 .search-panel section + section { margin-top: 4px; }
 .search-panel h3 { padding: 5px 10px 2px; font-size: 13.5px; font-weight: var(--weight-label); color: var(--muted); }
 .search-panel > .hint, .content-search .hint { padding: 6px 10px; }
@@ -719,7 +724,13 @@ a.result { text-decoration: none; }
 .result-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Pencereler ve bildirimler ---------- */
-dialog { width: min(540px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; color: var(--text); background: var(--surface); border: 0; border-radius: 18px; box-shadow: var(--shadow), 0 0 0 1px light-dark(transparent, var(--line)); overflow: hidden; }
+/* Koyu temada gölge seçilmez; üstte açılan katman bir ton açık zeminde durur, içindeki ara tonlar da onunla açılır. */
+:is(dialog, .search-panel, .tip) {
+  --surface-2: light-dark(#f6f6f8, #25262a); --selected: light-dark(#ededf0, #303236);
+  --line: light-dark(#e9e9ec, #36373b); --line-mid: light-dark(#d9d9de, #47484c);
+}
+dialog .btn-light { --bs-btn-bg: light-dark(#fff, transparent); }
+dialog { width: min(540px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; color: var(--text); background: var(--raised); border: 0; border-radius: 18px; box-shadow: var(--shadow), 0 0 0 1px light-dark(transparent, var(--line)); overflow: hidden; }
 dialog.wide { width: min(880px, calc(100vw - 32px)); }
 dialog::backdrop { background: light-dark(rgb(61 56 59 / 34%), rgb(0 0 0 / 50%)); backdrop-filter: blur(3px); }
 dialog[open] { display: flex; }
@@ -758,7 +769,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 .backup-list li + li { border-top: 1px solid var(--line); }
 
 #toasts { position: fixed; z-index: 50; right: 16px; bottom: 16px; display: grid; gap: 8px; justify-items: end; }
-.notification { display: flex; align-items: center; gap: 10px; max-width: 440px; padding: 9px 14px; background: light-dark(#5a5458, #eae7e7); color: light-dark(#fff, #343a40); border-radius: 12px; box-shadow: var(--shadow); }
+.notification { display: flex; align-items: center; gap: 10px; max-width: 440px; padding: 9px 14px; background: light-dark(#5a5458, #3a3b3f); color: #fff; border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 12%)); }
 .notification.error { background: var(--brand); color: #fff; }
 .notification.in-dialog { position: fixed; right: 16px; bottom: 16px; }
 
@@ -920,6 +931,28 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   :is(.icon-btn, .nav-item, .project, .note-item, .file-item, .tab, .recents li, .records button, .quick-links li, .settings-nav button) { transition: background-color .15s, color .15s; }
 }
 </style>
+<script>/* Tema. <head> içinde, sayfa çizilmeden önce çalışır; yoksa koyu temada her açılış önce beyaz parlar. */
+window.WN = window.WN || {};
+(function (WN) {
+  'use strict';
+
+  const THEMES = ['auto', 'light', 'dark'];
+  const THEME_NAMES = { auto: 'sistem', light: 'açık', dark: 'koyu' };
+
+  WN.theme = {
+    current: () => localStorage.getItem('worknote.theme') ?? 'light', // kurumsal görünüm açık temadır
+    apply() { document.documentElement.dataset.theme = WN.theme.current(); },
+    next() {
+      const theme = THEMES[(THEMES.indexOf(WN.theme.current()) + 1) % THEMES.length];
+      localStorage.setItem('worknote.theme', theme);
+      WN.theme.apply();
+      WN.ui.toast(`Tema: ${THEME_NAMES[theme]}`);
+    },
+  };
+
+  WN.theme.apply();
+})(window.WN);
+</script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true">
@@ -4039,7 +4072,7 @@ window.WN = window.WN || {};
 
   /** Projeden bağımsız sayfalar: Bugün, Günlük ve Özet. options yalnızca sayfa yeni açılırken verilir. */
   function renderPage(options) {
-    const scroll = $main.find('.home').scrollTop() ?? 0;
+    const scroll = options ? 0 : $main.find('.home').scrollTop(); // yeni açılan sayfa baştan, yenilenen kaldığı yerden
     const $host = el('div.home');
     $main.empty().append($host);
     WN.views[current.tab === 'overview' ? 'home' : current.tab].render($host, {
@@ -4047,7 +4080,7 @@ window.WN = window.WN || {};
       isCurrent: () => document.contains($host[0]),
       rerender: () => renderPage(),
     });
-    $host.scrollTop(scroll);
+    if (scroll) $host.scrollTop(scroll);
   }
 
   function show(projectId, tab, options = {}) {
@@ -6103,7 +6136,15 @@ window.WN = window.WN || {};
     async function preview(file) {
       const kind = WN.files.previewKind(file.name);
       if (kind === 'image') {
-        return { build: () => el('div.preview-image', {}, el('img', { src: urlFor(file), alt: file.name })) };
+        return {
+          build: () => {
+            const $image = el('div.preview-image', {}, el('img', {
+              src: urlFor(file), alt: file.name,
+              on: { error: () => $image.replaceWith(empty('alert', 'Görsel açılamadı', 'Dosya bozuk ya da uzantısı içeriğiyle uyuşmuyor olabilir.')) },
+            }));
+            return $image;
+          },
+        };
       }
       if (kind === 'pdf') {
         return { build: () => el('iframe.preview-pdf', { src: urlFor(new Blob([file], { type: 'application/pdf' })), title: file.name }) };
@@ -6439,25 +6480,10 @@ window.WN = window.WN || {};
   WN.settings = { open };
 })(window.WN, window.jQuery);
 
-/* Giriş noktası: tema ve açılış. */
+/* Giriş noktası. */
 (function (WN, $) {
   'use strict';
 
-  const THEMES = ['auto', 'light', 'dark'];
-  const THEME_NAMES = { auto: 'sistem', light: 'açık', dark: 'koyu' };
-
-  WN.theme = {
-    current: () => localStorage.getItem('worknote.theme') ?? 'light', // kurumsal görünüm açık temadır
-    apply() { document.documentElement.dataset.theme = WN.theme.current(); },
-    next() {
-      const theme = THEMES[(THEMES.indexOf(WN.theme.current()) + 1) % THEMES.length];
-      localStorage.setItem('worknote.theme', theme);
-      WN.theme.apply();
-      WN.ui.toast(`Tema: ${THEME_NAMES[theme]}`);
-    },
-  };
-
-  WN.theme.apply();
   window.addEventListener('unhandledrejection', (event) => WN.ui.reportError(event.reason));
   $(() => {
     WN.shell.bindGlobals();

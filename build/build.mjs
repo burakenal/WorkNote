@@ -20,11 +20,12 @@ const SOURCES = [
   'app',
 ].map((name) => `src/js/${name}.js`);
 
+const theme = text('src/js/theme.js');
 const scripts = [
   ...LIBRARIES.map(text),
   SOURCES.map(text).join('\n').replace('__VERSION__', version),
 ];
-for (const script of scripts) {
+for (const script of [theme, ...scripts]) {
   if (/<\/script|<!--/i.test(script)) throw new Error('Betik, HTML içine gömülemeyecek bir dizi içeriyor.');
 }
 
@@ -49,7 +50,7 @@ const symbols = Object.entries(ICONS).map(([name, source]) => {
 // Sayfa hiçbir adrese bağlanamaz (connect-src 'none') ve yalnızca aşağıda özeti verilen betikleri çalıştırır.
 const csp = [
   "default-src 'none'",
-  `script-src ${scripts.map(sha256).join(' ')} 'wasm-unsafe-eval'`,
+  `script-src ${[theme, ...scripts].map(sha256).join(' ')} 'wasm-unsafe-eval'`,
   `style-src ${sha256(css)}`,
   'img-src data: blob:',
   'font-src data:',
@@ -62,6 +63,7 @@ const csp = [
 const parts = {
   CSP: csp,
   CSS: css,
+  THEME: theme,
   ICONS: symbols,
   WASM: read('node_modules/sql.js/dist/sql-wasm.wasm', 'base64'),
   LICENSES: ['jquery/LICENSE.txt', 'sql.js/LICENSE', 'bootstrap/LICENSE', 'lucide-static/LICENSE', '@fontsource-variable/figtree/LICENSE'].map((path) => `${path}\n\n${text(`node_modules/${path}`)}`).join('\n\n'),

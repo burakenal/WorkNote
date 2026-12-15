@@ -359,6 +359,16 @@ try {
     assert.equal((await js("T.names('Projeler', 'Alfa Portal')")).includes('okuma.txt'), true);
   });
 
+  await test('bozuk görselde boş çerçeve yerine açıklama görünür', async () => {
+    await js("T.put('Projeler', 'Alfa Portal/bozuk.png', 'x')");
+    await openTab('Dosyalar');
+    await until("!!document.querySelector('[data-path=\"bozuk.png\"]')");
+    await js("document.querySelector('[data-path=\"bozuk.png\"]').click()");
+    await until("/Görsel açılamadı/.test(T.text('.file-preview'))");
+    await js("T.dir('Projeler', 'Alfa Portal').then((dir) => dir.removeEntry('bozuk.png'))");
+    await openTab('Notlar');
+  });
+
   console.log('Süreklilik');
   await test('sayfa yenilenince kaldığı yerden, kasa açık açılır', async () => {
     await js("T.click('Şifreler')");
@@ -787,6 +797,31 @@ try {
     await shot('13-bugun');
     await page.goto(url);
     await until("T.text('.home h1') === 'Bugün'", 'yenilemede Bugün sayfasında kalmalı');
+  });
+
+  await test('yeni açılan sayfa baştan başlar, yenilenen sayfa kaldığı yerde durur', async () => {
+    const top = "Math.round(document.querySelector('.home').scrollTop)";
+    const openPage = async (index, title) => {
+      await js(`document.querySelectorAll('.home-link')[${index}].click()`);
+      await until(`T.text('.home h1') === ${str(title)}`);
+    };
+    // İki sayfa da kayacak kadar kısaltılır; stil etiketi CSP'ye takılır.
+    await js("(() => { const sheet = new CSSStyleSheet(); sheet.replaceSync('.home { flex: none; height: 120px; }'); document.adoptedStyleSheets = [sheet]; })()");
+    await openPage(2, 'Özet');
+    await js("document.querySelector('.home').scrollTop = 90; WN.shell.refresh()");
+    assert.equal(await js(top), 90);
+    await openPage(0, 'Bugün');
+    assert.deepEqual(await js(`[${top}, document.querySelector('.home').scrollHeight > 210]`), [0, true]);
+  });
+
+  await test('koyu tema yenilemeden sonra, sayfa çizilmeden önce uygulanır', async () => {
+    await js("localStorage.setItem('worknote.theme', 'dark')");
+    await page.goto(url);
+    await until("T.text('.home h1') === 'Bugün'");
+    assert.deepEqual(await js("[getComputedStyle(document.documentElement).colorScheme, !!document.querySelector('head > script')?.textContent.includes('worknote.theme')]"), ['dark', true]);
+    await shot('13b-bugun-koyu');
+    await js("localStorage.removeItem('worknote.theme'); WN.theme.apply()");
+    assert.equal(await js('getComputedStyle(document.documentElement).colorScheme'), 'light');
   });
 
   await test('geciken iş Özet uyarısında çıkar ve işe götürür; aramada bulunur', async () => {

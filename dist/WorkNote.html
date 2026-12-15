@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-Qjkd5RKkpW1+rQygbXDf+++wCz2L0mnexKU03AkW6BM=' 'wasm-unsafe-eval'; style-src 'sha256-iSGNKMsnkTIn3umlVqJRrwD0NqCldtIb3PrLRnYXkXg='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-Qjkd5RKkpW1+rQygbXDf+++wCz2L0mnexKU03AkW6BM=' 'wasm-unsafe-eval'; style-src 'sha256-klYyQPOWRm90TIEAqIun1RqCIsDUMbkDWFAddUrrei0='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -40,7 +40,7 @@
    light-dark(açık, koyu) değeri, kullanıldığı öğenin color-scheme'ine göre seçilir.
    Palet yalnızca gri ve kırmızı tonlarıdır. Kırmızı (#da0d16) Kızılay logosundan gelir; yazı rengi logodaki
    #231e20'nin yumuşatılmış halidir. Açık temada siyaha yakın dolgu kullanılmaz: simge ve karolar açık tonludur.
-   Dolu kırmızı: ana düğme, Özet'teki proje kartı, grafik, açılış paneli. Soluk kırmızı: seçili menü ve uyarı.
+   Dolu kırmızı: ana düğme, menüde seçili satır, Özet'teki proje kartı, grafik, açılış paneli. Soluk kırmızı: uyarı.
    Odak ve metin seçimi gridir; aksi halde hata gibi okunur.
    Koyu değerler TRCollect'in koyu temasıdır (trcollect-ui: globals.css ve trcollect-design-tokens.scss, .dark);
    oradaki oklch ve saydam renkler burada, kart zeminine düştükleri hex karşılıklarıyla yazılıdır.
@@ -52,6 +52,7 @@
   --brand-field: linear-gradient(140deg, light-dark(#dc1d25, #cb3636) 0%, light-dark(#c2141c, #b42d2d) 100%);
   --brand-soft: light-dark(#fdeeee, #391c1f);
   --brand-ink: light-dark(#c0222a, #ff9d98);
+  --nav-current: #cb3636;                          /* yan menüde ve Ayarlar'da seçili satır; iki temada da TRCollect'in menü kırmızısı */
   --accent: light-dark(#da0d16, #ef4444);          /* yalnızca simge; yazıda --brand-ink */
   --bg: light-dark(#f4f4f6, #0e0f11);
   --chrome: light-dark(#ffffff, #080809);          /* yan menü ve üst çubuk */
@@ -289,9 +290,11 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .nav-item, .project { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 4px 10px; font-size: 14.5px; text-align: left; background: none; border: 0; border-radius: 8px; }
 :is(.nav-item, .project) > .icon { color: var(--icon-button); }
 :is(.nav-item, .project):hover { background: var(--surface-2); }
-:is(.nav-item, .project)[aria-current] { background: var(--brand-soft); color: var(--brand-ink); font-weight: var(--weight-label); }
-:is(:is(.nav-item, .project)[aria-current], .project.missing) > .icon { color: var(--accent); }
+.project.missing > .icon { color: var(--accent); }
+:is(.nav-item, .project)[aria-current] { background: var(--nav-current); color: #fff; font-weight: var(--weight-label); }
+:is(.nav-item, .project)[aria-current] > :is(.icon, small) { color: inherit; }
 :is(.nav-item, .project, .file-item, .note-item, .result, .recent):focus-visible { outline-offset: -2px; }
+:is(.nav-item, .project)[aria-current]:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .sidebar-head { display: flex; align-items: center; margin-top: 10px; }
 .sidebar-head .icon-btn { width: 28px; height: 28px; margin-right: 2px; }
 .filter { position: relative; margin: 2px 0 6px; }
@@ -303,7 +306,7 @@ legend .icon { width: 17px; height: 17px; color: var(--accent); }
 .project > .icon:last-child { width: 14px; height: 14px; }
 .nav-count { margin-left: auto; min-width: 22px; padding: 0 7px; font-size: 13px; font-weight: var(--weight-label); line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--selected); border-radius: 10px; }
 .nav-count.late { color: var(--brand-ink); background: var(--brand-soft); }
-[aria-current] > .nav-count.late { background: var(--surface); }
+[aria-current] > .nav-count { background: var(--surface); }
 .side-foot { padding: 4px 8px 8px; border-top: 1px solid var(--line); }
 
 .topbar { display: flex; align-items: center; gap: 12px; padding: 0 var(--gutter); background: var(--chrome); border-bottom: 1px solid var(--line); }
@@ -629,8 +632,9 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 .settings-nav button { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 10px; text-align: left; background: none; border: 0; border-radius: 8px; }
 .settings-nav .icon { color: var(--icon); }
 .settings-nav button:hover { background: var(--selected); }
-.settings-nav button[aria-current] { font-weight: var(--weight-label); color: var(--brand-ink); background: var(--brand-soft); }
-.settings-nav button[aria-current] .icon { color: var(--accent); }
+.settings-nav button[aria-current] { font-weight: var(--weight-label); color: #fff; background: var(--nav-current); }
+.settings-nav button[aria-current] .icon { color: inherit; }
+.settings-nav button[aria-current]:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .settings-sections { min-height: 0; padding: 0 20px; overflow-y: auto; }
 .settings-sections section { display: grid; gap: 12px; padding: 14px 0 18px; }
 .settings-sections section + section { border-top: 1px solid var(--line); }

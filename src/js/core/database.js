@@ -63,7 +63,7 @@
       kind       TEXT NOT NULL,
       url        TEXT NOT NULL DEFAULT '',
       iv         BLOB NOT NULL,
-      payload    BLOB NOT NULL,              -- AES-GCM: kullanıcı adı, şifre, ek bilgi
+      payload    BLOB NOT NULL,              -- AES-GCM: kullanıcı adı, şifre, türe özel alanlar, ek alanlar, ek bilgi
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -184,6 +184,8 @@
     `
     ALTER TABLE tasks ADD COLUMN ticket TEXT NOT NULL DEFAULT '';
     `,
+    // Tablolar değişmez. Şifreli bölüme ad-değer satırları (extras) eklendi; eski WorkNote.html kaydı düzenlerken bunları silerdi, sürüm numarası onu durdurur.
+    '',
   ];
 
   let engine = null;

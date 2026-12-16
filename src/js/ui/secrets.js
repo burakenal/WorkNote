@@ -1,5 +1,5 @@
-/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre, türe özel alanlar ve ek bilgi kasa açılmadan okunamaz. */
-(function (WN) {
+/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre, türe özel alanlar, ek alanlar ve ek bilgi kasa açılmadan okunamaz. */
+(function (WN, $) {
   'use strict';
 
   const { t } = WN;
@@ -44,6 +44,11 @@
   const isLinked = (environment, secret) => environment.secrets.some(({ id }) => id === secret?.id);
   const kindOf = (key) => KINDS.find(([kind]) => kind === key) ?? [key, key, 'key', {}];
   const formOf = (key) => ({ ...FORM, ...kindOf(key)[3] });
+  /** Listede "Ek bilgiyi göster" ile açılanlar: ek alanlar (extras: { name, value }), sonunda serbest metin (extra). */
+  const extraLines = ({ extras = [], extra }) => [
+    ...extras.map(({ name, value }) => ({ name: name || t('Değer'), value })),
+    ...(extra ? [{ name: t('Ek bilgi'), value: extra }] : []),
+  ];
 
   const NO_FILTER = { text: '', environment: '', kind: '' };
   const NO_ENVIRONMENT = '-'; // ortam süzgecinde, hiçbir ortama bağlı olmayanlar
@@ -125,7 +130,7 @@
       await Promise.all(rows.map(async (row) => {
         try {
           const data = await ws.vault.decrypt(row.id, row);
-          details.set(row.id, { username: data.username, fields: data.fields ?? {}, hasPassword: !!data.password, hasExtra: !!data.extra });
+          details.set(row.id, { username: data.username, fields: data.fields ?? {}, hasPassword: !!data.password, hasExtra: extraLines(data).length > 0 });
         } catch (error) {
           details.set(row.id, { error: WN.errorText(error) });
         }
@@ -233,7 +238,9 @@
     const guarded = (work) => () => work().catch(reportError);
 
     const $password = el('code.secret-value', { text: MASK });
-    const $extra = el('pre.secret-extra').prop('hidden', true);
+    const $extra = el('dl.secret-extra').prop('hidden', true);
+    const extraLine = ({ name, value }) => el('div', {}, el('dt', { text: name }), el('dd', {}, el('code.secret-value', { text: value }),
+      value && iconButton(t('Kopyala: {title}', { title: name }), 'copy', () => copy(value, t('"{title}" kopyalandı.', { title: name })))));
     const toggle = iconButton(t('Şifreyi göster'), 'eye', guarded(async () => {
       const visible = toggle.attr('aria-pressed') === 'true';
       $password.text(visible ? MASK : (await read()).password);
@@ -245,7 +252,8 @@
       on: {
         click: guarded(async () => {
           const visible = !$extra.prop('hidden');
-          $extra.text(visible ? '' : (await read()).extra).prop('hidden', visible);
+          const lines = visible ? [] : extraLines(await read()).map(extraLine);
+          $extra.empty().append(lines).prop('hidden', visible);
           $extraToggle.text(visible ? t('Ek bilgiyi göster') : t('Ek bilgiyi gizle')).attr('aria-expanded', String(!visible));
         }),
       },
@@ -310,6 +318,34 @@
     };
   }
 
+  /** Kayıt penceresindeki ek alanlar: ad ve değer satırları. rows(): yazılanlar; ikisi de boş olan satır atlanır. */
+  function extraEditor(secret) {
+    const $rows = el('div.extra-rows');
+    const $add = el('button.link', { type: 'button', text: t('Alan ekle'), on: { click: () => add().find('input').trigger('focus') } });
+
+    function add({ name = '', value = '' } = {}) {
+      const $row = el('div.extra-row', {},
+        el('input.form-control', { type: 'text', val: name, maxlength: 100, placeholder: t('Ad'), 'aria-label': t('Ad'), autocomplete: 'off', spellcheck: 'false' }),
+        // Değer birden çok satır olabilir (SSH anahtarı gibi); kutu yazdıkça uzar.
+        el('textarea.form-control', { rows: 1, val: value, placeholder: t('Değer'), 'aria-label': t('Değer'), spellcheck: 'false' }),
+        iconButton(t('Alanı kaldır'), 'close', () => {
+          const $near = $row.next().length ? $row.next() : $row.prev();
+          $row.remove();
+          ($near.length ? $near.find('input') : $add).trigger('focus'); // düğme silinince odak kaybolmasın
+        }));
+      return $row.appendTo($rows);
+    }
+    for (const row of secret?.extras ?? []) add(row);
+
+    return {
+      $node: el('div.field', { role: 'group', 'aria-label': t('Ek alanlar') },
+        el('span.form-label', { text: t('Ek alanlar') }), $rows, el('div', {}, $add)),
+      rows: () => $rows.children().get()
+        .map((row) => ({ name: $(row).find('input').val().trim(), value: $(row).find('textarea').val() }))
+        .filter(({ name, value }) => name || value.trim()),
+    };
+  }
+
   function edit(context, secret) {
     const { ws, project, rerender } = context;
     const $title = el('input', { type: 'text', val: secret?.title ?? '', maxlength: 200 });
@@ -318,6 +354,7 @@
     const $username = el('input', { type: 'text', val: secret?.username ?? '', autocomplete: 'off', spellcheck: 'false' });
     const $password = el('input', { type: 'password', val: secret?.password ?? '', autocomplete: 'new-password', spellcheck: 'false' });
     const environments = environmentPicker(context, secret);
+    const extras = extraEditor(secret);
     const $extra = el('textarea', { rows: 4, val: secret?.extra ?? '', spellcheck: 'false' });
     const special = Object.entries(FIELDS).map(([key, label]) => {
       const $input = el('input', { type: 'text', val: secret?.fields?.[key] ?? '', maxlength: 500, autocomplete: 'off', spellcheck: 'false' });
@@ -363,6 +400,7 @@
           $special,
           $usernameField,
           el('div.with-button', {}, $passwordField, toggle),
+          extras.$node,
           $extraField),
       ],
       submit: t('Kaydet'),
@@ -371,7 +409,7 @@
         if (!title) throw new WN.UserError(t('Başlık yazın.'));
         const id = secret?.id ?? ws.repo.newSecretId();
         const fields = Object.fromEntries(special.map(({ key, $input }) => [key, $input.val().trim()]).filter(([, value]) => value));
-        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val(), fields });
+        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val(), extras: extras.rows(), fields });
         ws.repo.saveSecret({
           id, projectId: project.id, title, kind: $kind.val(), url: $url.val().trim(), ...encrypted,
           environments: environments.save(),
@@ -394,4 +432,4 @@
   }
 
   WN.views.secrets = { render, kindOf };
-})(window.WN);
+})(window.WN, window.jQuery);

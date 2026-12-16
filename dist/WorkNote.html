@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-arar8Wqwt0Cozze2p4oUNEqrc7CK7ZzhD6/HjLbp9SI=' 'wasm-unsafe-eval'; style-src 'sha256-CMWTwEi2VlBj4UcsS0TZJUtmIV6gnGnNSy14foQCVzw='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-AsUzs5wWfHZL1DnUXPYKfsFkb1Ssb31G3YhZC4brH1M=' 'wasm-unsafe-eval'; style-src 'sha256-pmbWwAPaoNRjKCcSVRlVN0q4NqhQwaoN8OERHNtBg1k='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -774,8 +774,19 @@ textarea.code { font-family: var(--mono); font-size: 14px; line-height: 1.55; ta
 .secret-value { flex: 0 1 auto; margin-right: 6px; font-size: 14px; overflow-wrap: anywhere; }
 .secret-actions { grid-column: -2 / -1; display: flex; }
 .secret > .form-error { grid-column: 2 / 4; }
-.secret-extra { grid-column: 1 / -1; margin: 0 6px 10px 30px; padding: 9px 12px; background: var(--surface-2); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.secret-extra { grid-column: 1 / -1; display: grid; grid-template-columns: fit-content(34%) minmax(0, 1fr); gap: 0 20px; margin: 0 6px 10px 30px; padding: 5px 12px; background: var(--surface-2); border-radius: 10px; }
+.secret-extra[hidden] { display: none; }
+.secret-extra > div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; }
+.secret-extra dt { padding-block: 5px; font-size: 14px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.secret-extra dd { display: flex; align-items: start; min-width: 0; min-height: 32px; }
+.secret-extra .secret-value { padding-block: 5px; white-space: pre-wrap; }
 .secret.highlight .secret-extra { background: var(--selected); }
+.extra-rows { display: grid; gap: 6px; }
+.extra-rows:empty { display: none; }
+.extra-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: start; gap: 6px; }
+.extra-row > textarea { field-sizing: content; max-height: 30vh; resize: none; overflow-wrap: anywhere; }
+.extra-row > .icon-btn { height: 38px; margin-left: -2px; }
+.extra-rows + div > .link { font-size: 14px; }
 
 /* ---------- Dosyalar ---------- */
 .files { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); }
@@ -999,6 +1010,9 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 /* Dar pencerede yan menü, üst çubuktaki düğmeyle soldan açılan panele döner (shell.js: fitMenu; sınır orada da yazılıdır).
    Satırlar parmakla basılacak boydadır. */
 @media (max-width: 620px) {
+  .extra-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .extra-row > textarea { grid-area: 2 / 1 / 3 / -1; } /* değer adın altına iner */
+  .extra-rows { gap: 12px; }
   .copy-line { grid-template-columns: minmax(0, 1fr) auto; padding-block: 3px; }
   :is(.copy-line > small, .task-commits) { grid-column: 1 / -1; }
   .shell { grid-template: 56px minmax(0, 1fr) / minmax(0, 1fr); }
@@ -2241,6 +2255,10 @@ window.WN.english = {
   'Başlık ve adres aranabilsin diye şifrelenmez.': 'The title and address are not encrypted, so that they can be searched.',
   'Şifreli alanlar': 'Encrypted fields',
   'Ek bilgi': 'Extra details',
+  'Değer': 'Value',
+  'Ek alanlar': 'Extra fields',
+  'Alan ekle': 'Add field',
+  'Alanı kaldır': 'Remove field',
   'Bağlantı dizesi, API anahtarı, kurtarma kodu gibi.': 'Such as a connection string, API key or recovery code.',
   'Kurtarma kodu, güvenlik sorusu gibi.': 'Such as a recovery code or security question.',
   'Bağlantı dizesi, şema adı gibi.': 'Such as a connection string or schema name.',
@@ -3012,7 +3030,7 @@ window.WN = window.WN || {};
       kind       TEXT NOT NULL,
       url        TEXT NOT NULL DEFAULT '',
       iv         BLOB NOT NULL,
-      payload    BLOB NOT NULL,              -- AES-GCM: kullanıcı adı, şifre, ek bilgi
+      payload    BLOB NOT NULL,              -- AES-GCM: kullanıcı adı, şifre, türe özel alanlar, ek alanlar, ek bilgi
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -3133,6 +3151,8 @@ window.WN = window.WN || {};
     `
     ALTER TABLE tasks ADD COLUMN ticket TEXT NOT NULL DEFAULT '';
     `,
+    // Tablolar değişmez. Şifreli bölüme ad-değer satırları (extras) eklendi; eski WorkNote.html kaydı düzenlerken bunları silerdi, sürüm numarası onu durdurur.
+    '',
   ];
 
   let engine = null;
@@ -8093,8 +8113,8 @@ window.WN = window.WN || {};
   WN.views.notes = { render, importText };
 })(window.WN);
 
-/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre, türe özel alanlar ve ek bilgi kasa açılmadan okunamaz. */
-(function (WN) {
+/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre, türe özel alanlar, ek alanlar ve ek bilgi kasa açılmadan okunamaz. */
+(function (WN, $) {
   'use strict';
 
   const { t } = WN;
@@ -8139,6 +8159,11 @@ window.WN = window.WN || {};
   const isLinked = (environment, secret) => environment.secrets.some(({ id }) => id === secret?.id);
   const kindOf = (key) => KINDS.find(([kind]) => kind === key) ?? [key, key, 'key', {}];
   const formOf = (key) => ({ ...FORM, ...kindOf(key)[3] });
+  /** Listede "Ek bilgiyi göster" ile açılanlar: ek alanlar (extras: { name, value }), sonunda serbest metin (extra). */
+  const extraLines = ({ extras = [], extra }) => [
+    ...extras.map(({ name, value }) => ({ name: name || t('Değer'), value })),
+    ...(extra ? [{ name: t('Ek bilgi'), value: extra }] : []),
+  ];
 
   const NO_FILTER = { text: '', environment: '', kind: '' };
   const NO_ENVIRONMENT = '-'; // ortam süzgecinde, hiçbir ortama bağlı olmayanlar
@@ -8220,7 +8245,7 @@ window.WN = window.WN || {};
       await Promise.all(rows.map(async (row) => {
         try {
           const data = await ws.vault.decrypt(row.id, row);
-          details.set(row.id, { username: data.username, fields: data.fields ?? {}, hasPassword: !!data.password, hasExtra: !!data.extra });
+          details.set(row.id, { username: data.username, fields: data.fields ?? {}, hasPassword: !!data.password, hasExtra: extraLines(data).length > 0 });
         } catch (error) {
           details.set(row.id, { error: WN.errorText(error) });
         }
@@ -8328,7 +8353,9 @@ window.WN = window.WN || {};
     const guarded = (work) => () => work().catch(reportError);
 
     const $password = el('code.secret-value', { text: MASK });
-    const $extra = el('pre.secret-extra').prop('hidden', true);
+    const $extra = el('dl.secret-extra').prop('hidden', true);
+    const extraLine = ({ name, value }) => el('div', {}, el('dt', { text: name }), el('dd', {}, el('code.secret-value', { text: value }),
+      value && iconButton(t('Kopyala: {title}', { title: name }), 'copy', () => copy(value, t('"{title}" kopyalandı.', { title: name })))));
     const toggle = iconButton(t('Şifreyi göster'), 'eye', guarded(async () => {
       const visible = toggle.attr('aria-pressed') === 'true';
       $password.text(visible ? MASK : (await read()).password);
@@ -8340,7 +8367,8 @@ window.WN = window.WN || {};
       on: {
         click: guarded(async () => {
           const visible = !$extra.prop('hidden');
-          $extra.text(visible ? '' : (await read()).extra).prop('hidden', visible);
+          const lines = visible ? [] : extraLines(await read()).map(extraLine);
+          $extra.empty().append(lines).prop('hidden', visible);
           $extraToggle.text(visible ? t('Ek bilgiyi göster') : t('Ek bilgiyi gizle')).attr('aria-expanded', String(!visible));
         }),
       },
@@ -8405,6 +8433,34 @@ window.WN = window.WN || {};
     };
   }
 
+  /** Kayıt penceresindeki ek alanlar: ad ve değer satırları. rows(): yazılanlar; ikisi de boş olan satır atlanır. */
+  function extraEditor(secret) {
+    const $rows = el('div.extra-rows');
+    const $add = el('button.link', { type: 'button', text: t('Alan ekle'), on: { click: () => add().find('input').trigger('focus') } });
+
+    function add({ name = '', value = '' } = {}) {
+      const $row = el('div.extra-row', {},
+        el('input.form-control', { type: 'text', val: name, maxlength: 100, placeholder: t('Ad'), 'aria-label': t('Ad'), autocomplete: 'off', spellcheck: 'false' }),
+        // Değer birden çok satır olabilir (SSH anahtarı gibi); kutu yazdıkça uzar.
+        el('textarea.form-control', { rows: 1, val: value, placeholder: t('Değer'), 'aria-label': t('Değer'), spellcheck: 'false' }),
+        iconButton(t('Alanı kaldır'), 'close', () => {
+          const $near = $row.next().length ? $row.next() : $row.prev();
+          $row.remove();
+          ($near.length ? $near.find('input') : $add).trigger('focus'); // düğme silinince odak kaybolmasın
+        }));
+      return $row.appendTo($rows);
+    }
+    for (const row of secret?.extras ?? []) add(row);
+
+    return {
+      $node: el('div.field', { role: 'group', 'aria-label': t('Ek alanlar') },
+        el('span.form-label', { text: t('Ek alanlar') }), $rows, el('div', {}, $add)),
+      rows: () => $rows.children().get()
+        .map((row) => ({ name: $(row).find('input').val().trim(), value: $(row).find('textarea').val() }))
+        .filter(({ name, value }) => name || value.trim()),
+    };
+  }
+
   function edit(context, secret) {
     const { ws, project, rerender } = context;
     const $title = el('input', { type: 'text', val: secret?.title ?? '', maxlength: 200 });
@@ -8413,6 +8469,7 @@ window.WN = window.WN || {};
     const $username = el('input', { type: 'text', val: secret?.username ?? '', autocomplete: 'off', spellcheck: 'false' });
     const $password = el('input', { type: 'password', val: secret?.password ?? '', autocomplete: 'new-password', spellcheck: 'false' });
     const environments = environmentPicker(context, secret);
+    const extras = extraEditor(secret);
     const $extra = el('textarea', { rows: 4, val: secret?.extra ?? '', spellcheck: 'false' });
     const special = Object.entries(FIELDS).map(([key, label]) => {
       const $input = el('input', { type: 'text', val: secret?.fields?.[key] ?? '', maxlength: 500, autocomplete: 'off', spellcheck: 'false' });
@@ -8458,6 +8515,7 @@ window.WN = window.WN || {};
           $special,
           $usernameField,
           el('div.with-button', {}, $passwordField, toggle),
+          extras.$node,
           $extraField),
       ],
       submit: t('Kaydet'),
@@ -8466,7 +8524,7 @@ window.WN = window.WN || {};
         if (!title) throw new WN.UserError(t('Başlık yazın.'));
         const id = secret?.id ?? ws.repo.newSecretId();
         const fields = Object.fromEntries(special.map(({ key, $input }) => [key, $input.val().trim()]).filter(([, value]) => value));
-        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val(), fields });
+        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val(), extras: extras.rows(), fields });
         ws.repo.saveSecret({
           id, projectId: project.id, title, kind: $kind.val(), url: $url.val().trim(), ...encrypted,
           environments: environments.save(),
@@ -8489,7 +8547,7 @@ window.WN = window.WN || {};
   }
 
   WN.views.secrets = { render, kindOf };
-})(window.WN);
+})(window.WN, window.jQuery);
 
 /* Dosyalar sekmesi: proje klasöründe canlı gezinme ve önizleme. Dosyalara yalnızca okuma yapılır. Dar alanda liste ya da önizleme görünür (.detail, app.css). */
 (function (WN) {

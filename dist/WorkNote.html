@@ -2,11 +2,11 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-5MGYtFTR3QUzBJlQTFaCtnf1LIXdL8UtyayylI9wo9w=' 'wasm-unsafe-eval'; style-src 'sha256-E9EvS5tmQ8Bo9Q+GmZHx93Ms7NPC7lU+9YMNAZg/fHA='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-hO8tiZt3wyPs26R40s/0eTcr6TduEHeyy5wQK2wG8e4=' 'wasm-unsafe-eval'; style-src 'sha256-E9EvS5tmQ8Bo9Q+GmZHx93Ms7NPC7lU+9YMNAZg/fHA='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="worknote-build" content="2026-12-16T08:20:46.100Z">
+<meta name="worknote-build" content="2026-12-16T08:25:46.916Z">
 <title>WorkNote</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23cb3636'/%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>/* figtree-latin-ext-wght-normal */
@@ -2349,7 +2349,9 @@ window.WN.english = {
   'Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.': 'A backup is made before every save; when adding or updating tasks and journal entries, at most once every half hour. The last 20 backups and the newest one from each of the last 30 days are kept.',
   'Hakkında': 'About',
   'WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.': 'WorkNote {version}, built {date}. Your data is stored in {path}.',
-  'Sayfa internete bağlanmadığı için yeni sürümü kendisi denetlemez. WorkNote\'u GitHub\'dan aldıysanız klasöründeki WorkNote.cmd ile açın; her açılışta son sürüme bakar ve indirir. Dosya size gönderildiyse yenisini gönderenden isteyin.': 'The page does not connect to the internet, so it cannot check for a new version itself. If you got WorkNote from GitHub, open it with WorkNote.cmd in its folder; it checks for the latest version every time and downloads it. If the file was sent to you, ask the sender for the new one.',
+  'Güncelleme': 'Update',
+  'GitHub\'daki son sürüme WorkNote.cmd bakar; düğme onu çalıştırır, bitince sayfa yenilenir. Bunun için WorkNote\'u önce bir kez WorkNote.cmd ile açın. Dosya size gönderildiyse yenisini gönderenden isteyin.': 'WorkNote.cmd checks GitHub for the latest version; the button runs it and the page reloads when it is done. For this to work, open WorkNote once with WorkNote.cmd first. If the file was sent to you, ask the sender for the new one.',
+  'Yeni sürüme bak': 'Check for updates',
   'Geri yükle': 'Restore',
   'Henüz yedek yok.': 'No backups yet.',
   'Yedek geri yüklensin mi?': 'Restore this backup?',
@@ -2365,7 +2367,11 @@ window.WN.english = {
   'Bütün projelerin Bilgiler sekmesindeki {count} kayıt silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.': ['The {count} entry in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.', 'All {count} entries in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.'],
   '{count} kaydı sil ve sıfırla': ['Delete {count} entry and reset', 'Delete {count} entries and reset'],
 
-  // ---- Eski sürüm uyarısı
+  // ---- Güncelleme ve eski sürüm uyarısı
+  'Tarayıcı sorarsa WorkNote\'un açılmasına izin verin. Güncelleme bitince sayfa yenilenir.': 'If the browser asks, allow it to open WorkNote. The page reloads when the update is done.',
+  'Güncelleme penceresi açılmadıysa WorkNote.cmd dosyasını bir kez çift tıklayarak çalıştırın. Düğme ondan sonra çalışır.': 'If the update window did not open, double-click WorkNote.cmd once. The button works after that.',
+  'Sürüm değişmedi. Güncelleme penceresi hâlâ açıksa bitince sayfayı yenileyin.': 'The version did not change. If the update window is still open, reload the page when it is done.',
+  'WorkNote güncellendi.': 'WorkNote has been updated.',
   'Bu sekmede eski sürüm açık': 'This tab is running an old version',
   'Buradaki sürüm {built}, en yenisi {newest} tarihli. Sayfayı yenileyin; değişmezse WorkNote.cmd ile açın.': 'This version was built {built}; the newest one {newest}. Reload the page; if it does not change, open WorkNote with WorkNote.cmd.',
   'Yenile': 'Reload',
@@ -5935,7 +5941,7 @@ window.WN = window.WN || {};
   }
 
   WN.views = {};
-  WN.shell = { mount, open, refresh, changeLanguage, newTask, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed };
+  WN.shell = { mount, open, refresh, canLeave, changeLanguage, newTask, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed };
 })(window.WN, window.jQuery);
 
 /* Özet sayfası: toplamlar, haftalık kayıt grafiği, proje kartları ya da tablosu, durum dağılımı, dikkat isteyenler, son notlar. Veritabanına yazmaz. */
@@ -8992,7 +8998,8 @@ window.WN = window.WN || {};
           el('p.hint', { text: t('Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.') }), $backups],
         [t('Hakkında'), 'info',
           el('p.hint', { text: t('WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, date: WN.formatDate(WN.BUILT), path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) }),
-          el('p.hint', { text: t('Sayfa internete bağlanmadığı için yeni sürümü kendisi denetlemez. WorkNote\'u GitHub\'dan aldıysanız klasöründeki WorkNote.cmd ile açın; her açılışta son sürüme bakar ve indirir. Dosya size gönderildiyse yenisini gönderenden isteyin.') })],
+          line(el('strong', { text: t('Güncelleme') }), t('GitHub\'daki son sürüme WorkNote.cmd bakar; düğme onu çalıştırır, bitince sayfa yenilenir. Bunun için WorkNote\'u önce bir kez WorkNote.cmd ile açın. Dosya size gönderildiyse yenisini gönderenden isteyin.'),
+            button(t('Yeni sürüme bak'), { icon: 'refresh', click: () => WN.update.start().catch(reportError) }))],
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {
@@ -9093,20 +9100,30 @@ window.WN = window.WN || {};
 })(window.WN, window.jQuery);
 
 /*
- * Eski sürüm uyarısı. Sayfa ağa bağlanamadığı için GitHub'a kendisi bakmaz; yeni sürümü WorkNote.cmd denetler ve indirir.
- * Burada yalnızca bu tarayıcıda açılmış en yeni derleme hatırlanır. Güncellemeden önce açık kalan sekme ve başka yerdeki
- * eski kopya bununla anlaşılır.
+ * Güncelleme. Sayfa ağa bağlanamadığı için GitHub'a kendisi bakmaz; yeni sürümü WorkNote.cmd denetler ve indirir.
+ *
+ * - Eski sürüm uyarısı: bu tarayıcıda açılmış en yeni derleme hatırlanır. Güncellemeden önce açık kalan sekme ve başka
+ *   yerdeki eski kopya bununla anlaşılır.
+ * - "Yeni sürüme bak": worknote: bağlantısıyla WorkNote.cmd'yi çalıştırır. Tarayıcı, programın ne zaman bittiğini bildirmez;
+ *   penceresi kapanınca odak sayfaya döner, sayfa o zaman yenilenir.
  */
 (function (WN, $) {
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton } = WN.ui;
+  const { el, icon, button, iconButton, toast } = WN.ui;
 
   const NEWEST_KEY = 'worknote.newest';
   const IGNORED_KEY = 'worknote.newest.ignored'; // "eski yeni": bu ikili için uyarı bir kez kapatıldı
 
+  const LINK = 'worknote:guncelle'; // WorkNote.cmd ilk açılışta kaydeder
+  const PENDING_KEY = 'worknote.updating'; // güncelleme başlarken açık olan derleme; yenilenen sayfa sonucu bununla söyler
+  const START_LIMIT = 4000; // ms; pencere bu sürede açılmadıysa bağlantı kurulmamış olabilir
+  const SETTLE = 1500; // ms; tarayıcının izin penceresi kapanınca da odak kısa süre sayfaya döner
+  const GIVE_UP = 3 * 60 * 1000; // ms; bundan sonra sayfaya dönmek güncellemeyle ilgili sayılmaz
+
   let $notice = null;
+  let waiting = null;
 
   function check() {
     $notice?.remove();
@@ -9125,12 +9142,39 @@ window.WN = window.WN || {};
     $('#toasts').prepend($notice);
   }
 
+  async function start() {
+    if (!(await WN.shell.canLeave())) return;
+    waiting?.abort();
+    waiting = new AbortController();
+    const { signal } = waiting;
+    let reloading = null;
+    const starting = setTimeout(() => toast(t('Güncelleme penceresi açılmadıysa WorkNote.cmd dosyasını bir kez çift tıklayarak çalıştırın. Düğme ondan sonra çalışır.'), 'error'), START_LIMIT);
+    const ending = setTimeout(() => waiting.abort(), GIVE_UP);
+    signal.addEventListener('abort', () => [starting, ending, reloading].forEach(clearTimeout));
+    window.addEventListener('blur', () => { clearTimeout(starting); clearTimeout(reloading); }, { signal });
+    window.addEventListener('focus', () => {
+      clearTimeout(reloading);
+      reloading = setTimeout(() => { sessionStorage.setItem(PENDING_KEY, WN.BUILT); window.location.reload(); }, SETTLE);
+    }, { signal });
+    toast(t('Tarayıcı sorarsa WorkNote\'un açılmasına izin verin. Güncelleme bitince sayfa yenilenir.'));
+    window.location.href = LINK;
+  }
+
+  /** Güncellemeden sonra yenilenen sayfa sonucu söyler. */
+  function report() {
+    const before = sessionStorage.getItem(PENDING_KEY);
+    sessionStorage.removeItem(PENDING_KEY);
+    if (!before) return;
+    toast(before === WN.BUILT ? t('Sürüm değişmedi. Güncelleme penceresi hâlâ açıksa bitince sayfayı yenileyin.') : t('WorkNote güncellendi.'));
+  }
+
   function watch() {
+    report();
     window.addEventListener('storage', (event) => { if (event.key === NEWEST_KEY) check(); });
     check();
   }
 
-  WN.update = { watch };
+  WN.update = { watch, start };
 })(window.WN, window.jQuery);
 
 /* Giriş noktası. */

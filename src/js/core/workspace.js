@@ -254,30 +254,45 @@
     }
 
     /**
-     * Kaynak klasörü seçilmiş projelerin commit'lerini okuyup history'ye koyar; saklanmaz.
-     * waiting: tarayıcının yeniden izin istediği projeler, failed: klasörü okunamayanlar. Biri diğerlerini etkilemez.
+     * Projelerden kaynak klasörü seçilmiş olanların depolarını read(depolar, proje) ile okur; rows, dönen satırların hepsidir.
+     * sources: klasörü seçilmiş proje sayısı, waiting: tarayıcının yeniden izin istediği projeler, failed: klasörü okunamayanlar.
+     * Biri diğerlerini etkilemez.
      */
-    async readHistory() {
+    async #readSources(projects, read) {
       const sources = await WN.sources.all();
-      const projects = this.repo.projects().filter((project) => sources.has(project.id));
-      const history = { loaded: true, commits: [], sources: projects.length, waiting: [], failed: [] };
-      const lists = await Promise.all(projects.map(async (project) => {
+      const chosen = projects.filter((project) => sources.has(project.id));
+      const waiting = [];
+      const failed = [];
+      const rows = await Promise.all(chosen.map(async (project) => {
         const handle = sources.get(project.id);
         try {
-          if (!(await WN.files.hasPermission(handle, 'read'))) { history.waiting.push({ project, handle }); return []; }
-          const repositories = await WN.git.repositories(handle, this.repo.ignoredFolders());
-          return (await WN.git.allCommits(repositories)).map((commit) => ({ ...commit, project_id: project.id }));
+          if (!(await WN.files.hasPermission(handle, 'read'))) { waiting.push({ project, handle }); return []; }
+          return await read(await WN.git.repositories(handle, this.repo.ignoredFolders()), project);
         } catch (error) {
           console.warn(`Kaynak klasörü okunamadı: ${project.name}`, error);
-          history.failed.push({ project, error });
+          failed.push({ project, error });
           return [];
         }
       }));
+      return { sources: chosen.length, waiting, failed, rows: rows.flat() };
+    }
+
+    /** Commit'leri okuyup history'ye koyar; saklanmaz. */
+    async readHistory() {
+      const { rows, ...state } = await this.#readSources(this.repo.projects(), async (repositories, project) =>
+        (await WN.git.allCommits(repositories)).map((commit) => ({ ...commit, project_id: project.id })));
       // Aynı depoyu iki proje gösteriyorsa commit ilk projede sayılır.
       const seen = new Set();
-      history.commits = lists.flat().filter(({ hash }) => !seen.has(hash) && seen.add(hash));
-      this.history = history;
-      return history;
+      this.history = { loaded: true, ...state, commits: rows.filter(({ hash }) => !seen.has(hash) && seen.add(hash)) };
+      return this.history;
+    }
+
+    /** Arşivdekiler dışındaki projelerde push edilmemiş commit'i olan depolar. rows: { project, repository, count, branches }. */
+    readUnpushed() {
+      return this.#readSources(this.repo.projects().filter((project) => !project.archived), async (repositories, project) => {
+        const rows = await Promise.all(repositories.map(async ({ name, git }) => ({ project, repository: name, ...await WN.git.unpushed(git) })));
+        return rows.filter(({ count }) => count);
+      });
     }
 
     // ---- Dosya adı indeksi

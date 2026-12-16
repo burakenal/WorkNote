@@ -1,9 +1,9 @@
 /* Bugün sayfası: arşivdekiler dışında bütün projelerin açık işleri ve bugün bitenler. Her iş, uyduğu ilk grupta bir kez görünür. */
-(function (WN) {
+(function (WN, $) {
   'use strict';
 
   const { t } = WN;
-  const { el, button, reveal, empty } = WN.ui;
+  const { el, icon, button, reveal, empty, reportError } = WN.ui;
 
   const GROUPS = [
     ['late', t('Geciken')], ['today', t('Bugün')], ['doing', t('Devam eden')], ['waiting', t('Bekleyen')], ['later', t('Sonraki')], ['undated', t('Tarihi olmayan')], ['done', t('Bugün biten')],
@@ -20,7 +20,7 @@
     return task.due ? 'later' : 'undated';
   }
 
-  function render($host, { ws }) {
+  function render($host, { ws, isCurrent }) {
     const add = () => WN.shell.newTask();
     const $line = el('p.page-line');
     const $focus = el('ul.card.focus', { 'aria-label': t('İş sayıları') });
@@ -36,6 +36,32 @@
           type: 'button', disabled: !count(key), on: { click: () => reveal($host.find(`[data-group="${key}"]`)[0]) },
         }, stat(title, count(key).toLocaleString(WN.locale))))),
         el('li', {}, el('div.stat.done', { title: t('Geciken ve bugünkü işlerle birlikte') }, stat(t('Bugün biten'), `${count('done')}/${total}`))));
+    }
+
+    const $push = el('div.push-notice');
+    let shownPush = null;
+
+    /** Push edilmemiş commit'i olan projeler. Saklanmaz; sayfa açılırken ve pencereye dönülünce okunur. */
+    async function readPush() {
+      const { rows, waiting, failed } = await ws.readUnpushed();
+      const signature = JSON.stringify([rows, waiting, failed]);
+      if (!isCurrent() || signature === shownPush) return;
+      shownPush = signature;
+      const names = (list) => list.map(({ project }) => project.name).join(', ');
+      const projects = [...Map.groupBy(rows, ({ project }) => project.id).values()];
+      $push.empty().append(
+        projects.length > 0 && el('p.notice.quiet', {}, icon('commit'), el('span', {}, `${t('Push edilmemiş commit\'ler:')} `, projects.map((repositories, index) => [
+          index > 0 && ', ',
+          el('button.link', {
+            type: 'button', text: `${repositories[0].project.name} (${repositories.reduce((total, { count }) => total + count, 0)})`,
+            title: repositories.map(({ repository, count, branches }) => `${[repository, branches.join(', ')].filter(Boolean).join(' · ')} (${count})`).join('\n'),
+            on: { click: () => WN.shell.open(repositories[0].project.id, 'overview') },
+          }),
+        ]))),
+        waiting.length > 0 && el('p.notice.quiet', {}, icon('info'),
+          el('span', { text: t('Push durumu okunamadı, tarayıcı kaynak klasörleri için yeniden izin istiyor: {names}', { names: names(waiting) }) }),
+          button(t('İzin ver'), { small: true, click: () => WN.source.allow(waiting).then(readPush).catch(reportError) })),
+        failed.length > 0 && el('p.notice.quiet', {}, icon('info'), el('span', { text: t('Push durumu okunamadı: {names}', { names: names(failed) }) })));
     }
 
     const { $card } = WN.tasks.board(ws, {
@@ -56,8 +82,14 @@
         title: t('Bugün'), hint: el('p.hint', { text: WN.formatLongDay(new Date()) }), line: $line,
         actions: button(t('Yeni iş'), { icon: 'plus', variant: 'primary', title: t('Son tarihi bugün olan iş ekle'), click: add }),
       }),
-      $focus, $card);
+      $focus, $push, $card);
+
+    readPush().catch(reportError);
+    $(document).off('wn:focus.today').on('wn:focus.today', () => {
+      if (isCurrent()) readPush().catch(reportError);
+      else $(document).off('wn:focus.today');
+    });
   }
 
   WN.views.today = { render };
-})(window.WN);
+})(window.WN, window.jQuery);

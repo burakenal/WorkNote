@@ -1,6 +1,7 @@
 // dist/WorkNote.html'i uygulama içi tarayıcı panelinde açmak için yerel sunucu (.claude/launch.json). Tarayıcı başlatmaz.
 // Panelde klasör seçici yoktur; yalnızca o durumda, seçici tarayıcının özel dosya sistemindeki (OPFS) örnek klasöre yönlendirilir.
 // Kaynak klasörü seçilirken iki örnek deposu olan "Örnek Kaynak" klasörü verilir; commit'leri son birkaç güne dağılır.
+// portal-api'nin son iki commit'i push edilmemiştir.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
@@ -16,9 +17,19 @@ if (!window.showDirectoryPicker) window.showDirectoryPicker = async ({ id } = {}
     for (const [name, titles] of Object.entries(commits)) {
       const git = await (await source.getDirectoryHandle(name, { create: true })).getDirectoryHandle('.git', { create: true });
       const write = async (dir, file, text) => { const stream = await (await dir.getFileHandle(file, { create: true })).createWritable(); await stream.write(text); await stream.close(); };
+      const at = (dir, parts) => parts.reduce(async (parent, part) => (await parent).getDirectoryHandle(part, { create: true }), dir);
+      const current = name === 'portal-ui' ? 'main' : 'ozellik/rapor';
       const hash = (index) => String(index + 1).padStart(40, name === 'portal-ui' ? 'b' : 'a');
       const seconds = (index) => Math.floor(Date.now() / 1000) - (titles.length - index) * 900 - (index < 2 ? 86400 : 0);
-      await write(git, 'HEAD', 'ref: refs/heads/' + (name === 'portal-ui' ? 'main' : 'ozellik/rapor') + '\\n');
+      await write(git, 'HEAD', 'ref: refs/heads/' + current + '\\n');
+      await write(git, 'config', '[remote "origin"]\\n\\turl = https://git.ornek.com/' + name + '.git\\n[branch "' + current + '"]\\n\\tremote = origin\\n\\tmerge = refs/heads/' + current + '\\n');
+      const refs = { heads: titles.length - 1, 'remotes/origin': titles.length - (name === 'portal-ui' ? 1 : 3) };
+      for (const [path, index] of Object.entries(refs)) await write(await at(git, ['refs', ...path.split('/'), ...current.split('/').slice(0, -1)]), current.split('/').at(-1), hash(index) + '\\n');
+      for (const index of titles.keys()) {
+        const body = 'tree ' + '0'.repeat(40) + '\\n' + (index ? 'parent ' + hash(index - 1) + '\\n' : '') + 'author Ö <o@ornek.com> ' + seconds(index) + ' +0300\\ncommitter Ö <o@ornek.com> ' + seconds(index) + ' +0300\\n\\n' + titles[index] + '\\n';
+        const packed = new Blob(['commit ' + new Blob([body]).size + '\\0' + body]).stream().pipeThrough(new CompressionStream('deflate'));
+        await write(await at(git, ['objects', hash(index).slice(0, 2)]), hash(index).slice(2), await new Response(packed).blob());
+      }
       await write(await git.getDirectoryHandle('logs', { create: true }), 'HEAD', titles.map((title, index) => hash(index - 1) + ' ' + hash(index) + ' Örnek Kişi <ornek@ornek.com> ' + seconds(index) + ' +0300\\tcommit: ' + title + '\\n').join(''));
     }
     return source;

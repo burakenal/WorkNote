@@ -114,21 +114,11 @@
       $notice.empty().append(
         waiting.length > 0 && el('p.notice', {}, icon('alert'),
           el('span', { text: t('Tarayıcı kaynak klasörleri için yeniden izin istiyor; commit\'leri eksik: {names}', { names: names(waiting) }) }),
-          button(t('İzin ver'), { small: true, click: () => allow(waiting).catch(reportError) })),
+          button(t('İzin ver'), { small: true, click: () => WN.source.allow(waiting).then(read).catch(reportError) })),
         failed.length > 0 && el('p.notice', {}, icon('alert'),
           el('span', { text: t('Kaynak klasörü okunamadı: {names}. Projenin Özet sekmesinden yeniden seçin.', { names: names(failed) }) })),
         loaded && sources === 0 && el('p.notice.quiet', {}, icon('info'),
           el('span', { text: t('Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.') })));
-    }
-
-    async function allow(waiting) {
-      try {
-        for (const { handle } of waiting) if (!(await WN.files.ensurePermission(handle, 'read'))) break;
-      } catch (error) {
-        // Tarayıcı bir tıklamada tek izin penceresi açabilir; kalanlar uyarıda durur, düğmeye yeniden basılır.
-        if (error.name !== 'SecurityError') throw error;
-      }
-      await read();
     }
 
     /** Commit'ler saklanmadığı için sayfa açılırken ve pencereye dönülünce okunur; değişmediyse liste olduğu gibi kalır. */

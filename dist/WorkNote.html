@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-DR9NVvQzUr0mYiMKqAozlAy7CRMqPPUAQfHzw8iQnoU=' 'wasm-unsafe-eval'; style-src 'sha256-Dge1Rmj6SAn9s29HCSbriDa9ymx+orZnys8wmi2acA4='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-mz7+t9WGq9yEqMsPFnOS/XIzEv8leW9kBUHOGwNL0wo=' 'wasm-unsafe-eval'; style-src 'sha256-JTadYfeSbunyHFUQXTAc3P6tGDJGLZC9MjHbcW9YR80='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -360,7 +360,10 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .filter { position: relative; margin: 2px 0 6px; }
 .filter .icon { position: absolute; left: 10px; inset-block: 0; margin-block: auto; width: 17px; height: 17px; color: var(--icon); pointer-events: none; }
 .filter > input { min-height: 34px; padding: 4px 10px 4px 37px; font-size: 14px; text-overflow: ellipsis; background-color: var(--surface-2); border-color: transparent; }
-.project-list { flex: 1; min-height: 0; overflow-y: auto; }
+.project-list { flex: 1; min-height: 0; overflow-y: auto; user-select: none; }
+.project-list .dragging .project { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.project-list .dragging .project:not([aria-current]) { background: var(--surface-2); }
+.project-list:has(.dragging) * { cursor: grabbing; }
 .sidebar > .link, .sidebar > .hint { padding: 6px 10px; font-size: 13.5px; }
 .project-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project > .icon:last-child { width: 14px; height: 14px; }
@@ -1787,6 +1790,7 @@ window.WN.english = {
   '{count} geciken': '{count} overdue',
   '{count} bugün': '{count} due today',
   'Klasörü bulunamadı': 'Folder not found',
+  'Sıralamak için sürükleyin ya da Alt+↑/↓ kullanın': 'Drag to reorder, or use Alt+↑/↓',
   'arşiv': 'archived',
   'Proje adı': 'Project name',
   'Kök klasörde bu adla yeni bir klasör açılır.': 'A new folder with this name is created in the root folder.',
@@ -2947,6 +2951,10 @@ window.WN = window.WN || {};
     `
     ALTER TABLE projects ADD COLUMN logo TEXT NOT NULL DEFAULT '';
     `,
+    // Menüdeki sıra, sabitlenenlerde ve diğerlerinde ayrı ayrı; NULL = kullanıcı henüz sıralamadı.
+    `
+    ALTER TABLE projects ADD COLUMN position INTEGER;
+    `,
   ];
 
   let engine = null;
@@ -3105,6 +3113,7 @@ window.WN = window.WN || {};
     }
 
     // ---- Projeler
+    /** Genel, sabitlenenler, diğerleri. Grup içinde kullanıcının sırası geçerlidir; sıralanmamış olanlar sona, ada göre gelir. */
     projects() {
       const tags = Map.groupBy(this.db.all('SELECT project_id, tag FROM project_tags ORDER BY tag'), (row) => row.project_id);
       return this.db.all('SELECT * FROM projects')
@@ -3112,6 +3121,7 @@ window.WN = window.WN || {};
         .sort((a, b) =>
           (b.folder === '') - (a.folder === '') ||
           b.pinned - a.pinned ||
+          (a.position ?? Infinity) - (b.position ?? Infinity) || // ikisi de sırasızsa NaN: ada geçilir
           a.name.localeCompare(b.name, locale, { numeric: true, sensitivity: 'base' }));
     }
 
@@ -3132,9 +3142,10 @@ window.WN = window.WN || {};
           if (!this.isEmpty(other.id)) throw new WN.UserError(t('Bu klasör, içinde kayıt olan başka bir projeye bağlı.'));
           this.db.run('DELETE FROM projects WHERE id = ?', [other.id]);
         }
+        // Sabitleme değişince proje öbür gruba geçer; eski grubundaki sırası orada anlamsızdır.
         this.db.run(
-          `UPDATE projects SET folder = ?, name = ?, description = ?, status = ?, pinned = ?, archived = ?, updated_at = ?
-           WHERE id = ?`,
+          `UPDATE projects SET folder = ?1, name = ?2, description = ?3, status = ?4, position = CASE WHEN pinned = ?5 THEN position END,
+             pinned = ?5, archived = ?6, updated_at = ?7 WHERE id = ?8`,
           [folder, name, description, status, pinned ? 1 : 0, archived ? 1 : 0, now(), id]);
         this.db.run('DELETE FROM project_tags WHERE project_id = ?', [id]);
         for (const tag of new Set(tags)) this.db.run('INSERT INTO project_tags (project_id, tag) VALUES (?, ?)', [id, tag]);
@@ -3143,6 +3154,18 @@ window.WN = window.WN || {};
 
     /** logo: WN.logo'nun küçülttüğü PNG ya da ''. */
     setProjectLogo(id, logo) { this.db.run('UPDATE projects SET logo = ?, updated_at = ? WHERE id = ?', [logo, now(), id]); }
+
+    /**
+     * Projeyi kendi grubunda (sabitlenenler ya da diğerleri) taşır. shown: grubun listede görünen projeleri, yeni sırayla.
+     * Listede görünmeyenler (arşivdekiler, süzülenler) yerinde kalır.
+     */
+    moveProject(id, shown) {
+      const { pinned } = this.project(id);
+      const order = this.projects().filter((project) => project.folder !== '' && project.pinned === pinned && project.id !== id).map((project) => project.id);
+      const index = shown.indexOf(id);
+      order.splice(index > 0 ? order.indexOf(shown[index - 1]) + 1 : order.indexOf(shown[1]), 0, id);
+      this.db.transaction(() => order.forEach((other, position) => this.db.run('UPDATE projects SET position = ? WHERE id = ?', [position, other])));
+    }
 
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
@@ -4370,9 +4393,105 @@ window.WN = window.WN || {};
     }
   }
 
+  const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
+
+  /**
+   * Kullanıcının sıraladığı liste; öğeler data-id taşır. Fareyle her yerinden, dokunmatik ekranda tutamaçtan (.grip) sürüklenir;
+   * tutamaç odaktayken ok tuşları da taşır. Esc sürüklemeyi geri alır.
+   * column: tek sütunlu, tutamaçsız liste. Yalnızca işaretçinin yüksekliğine bakılır, klavyede Alt+↑/↓ taşır.
+   * onChange yalnızca sıra gerçekten değişince, yeni kimlik sırası ve taşınanın kimliğiyle çağrılır.
+   */
+  function sortable($list, onChange, { column = false } = {}) {
+    const list = $list[0];
+    const items = () => [...list.children];
+    const order = () => items().map((item) => item.dataset.id);
+
+    function label() {
+      items().forEach((item, index, { length }) => {
+        const grip = item.querySelector('.grip');
+        grip?.setAttribute('aria-label', t('{name}: sırasını değiştir ({position}/{count})', { name: grip.dataset.name, position: index + 1, count: length }));
+      });
+    }
+
+    function move(item, index) {
+      list.insertBefore(item, items().filter((other) => other !== item)[index] ?? null);
+      if (column) item.scrollIntoView({ block: 'nearest' }); // uzun liste, kenarına sürükledikçe kayar
+      label();
+    }
+
+    function stepOf({ key, altKey, target }) {
+      if (column) return altKey && { ArrowUp: -1, ArrowDown: 1 }[key];
+      return target.closest('.grip') && { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[key];
+    }
+
+    /** İşaretçinin altındaki öğe. Sütunda işaretçi yana kaçabilir; listenin üstünde ilk, altında son öğe sayılır. */
+    function itemAt({ clientX, clientY }) {
+      if (!column) return items().find((item) => item.contains(document.elementFromPoint(clientX, clientY)));
+      return items().find((item) => clientY < item.getBoundingClientRect().bottom) ?? items().at(-1);
+    }
+
+    $list.on('keydown', (event) => {
+      const step = stepOf(event);
+      if (!step) return;
+      event.preventDefault();
+      const item = event.target.closest('li');
+      const index = items().indexOf(item) + step;
+      if (index < 0 || index >= items().length) return;
+      move(item, index);
+      event.target.focus(); // taşınan öğe odağı yitirir
+      onChange(order(), item.dataset.id);
+    });
+
+    $list.on('pointerdown', ({ originalEvent: down, target }) => {
+      const item = target.closest('li');
+      const onGrip = !!target.closest('.grip');
+      if (!item || down.button !== 0 || (!onGrip && (down.pointerType !== 'mouse' || target.closest('.icon-btn')))) return;
+      const before = order();
+      const start = items().indexOf(item);
+      const listeners = new AbortController();
+      const on = (type, handler) => document.addEventListener(type, handler, { signal: listeners.signal });
+      let state = 'waiting'; // waiting → dragging → (Esc) cancelled
+
+      function finish() {
+        listeners.abort();
+        if (state === 'waiting') return;
+        item.classList.remove('dragging');
+        // Bırakınca gelen tıklama linki ya da projeyi açmasın.
+        const swallow = (event) => { event.preventDefault(); event.stopPropagation(); };
+        document.addEventListener('click', swallow, { capture: true });
+        setTimeout(() => document.removeEventListener('click', swallow, { capture: true }));
+        if (order().join() !== before.join()) onChange(order(), item.dataset.id);
+      }
+
+      function cancel() {
+        if (state !== 'dragging') return;
+        state = 'cancelled';
+        item.classList.remove('dragging');
+        move(item, start);
+      }
+
+      on('pointermove', (event) => {
+        if (event.pointerId !== down.pointerId || state === 'cancelled') return;
+        if (state === 'waiting') {
+          if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < DRAG_START) return;
+          state = 'dragging';
+          item.classList.add('dragging');
+        }
+        const over = itemAt(event);
+        if (over && over !== item) move(item, items().indexOf(over));
+      });
+      on('pointerup', finish);
+      on('pointercancel', () => { cancel(); finish(); });
+      on('keydown', (event) => { if (event.key === 'Escape') cancel(); });
+    });
+
+    label();
+    return $list;
+  }
+
   WN.ui = {
     el, svg, icon, scene, button, iconButton, field, checkbox, pickList, select, status,
-    projectIcon, fileIcon, records, cardHead, reveal, empty, toast, reportError, modal, confirm, copy,
+    projectIcon, fileIcon, records, cardHead, reveal, empty, toast, reportError, modal, confirm, copy, sortable,
   };
 })(window.WN, window.jQuery);
 
@@ -4483,7 +4602,7 @@ window.WN = window.WN || {};
 
   /** Beyaz zeminli logo; yoksa null. small: satır içinde, simge boyunda. Veritabanından gelen değer PNG değilse kullanılmaz. */
   function tile(value, { small = false } = {}) {
-    return value?.startsWith(PNG) ? el(`span.logo-tile${small ? '.small' : ''}`, {}, el('img', { src: value, alt: '' })) : null;
+    return value?.startsWith(PNG) ? el(`span.logo-tile${small ? '.small' : ''}`, {}, el('img', { src: value, alt: '', draggable: 'false' })) : null;
   }
 
   /** Çalışma alanının işareti: logosu, yoksa WorkNote simgesi. */
@@ -4720,7 +4839,7 @@ window.WN = window.WN || {};
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton, field, checkbox, select, status, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, status, toast, reportError, modal, confirm, sortable } = WN.ui;
 
   const TABS = [['overview', t('Özet')], ['tasks', t('İşler')], ['notes', t('Notlar')], ['secrets', t('Bilgiler')], ['files', t('Dosyalar')]];
   const PAGES = { today: t('Bugün'), journal: t('Günlük'), overview: t('Özet') };
@@ -4967,6 +5086,8 @@ window.WN = window.WN || {};
       input.setSelectionRange(filter.length, filter.length);
     });
 
+    const group = (rows) => rows.length > 0 && sortable(el('ul', {}, rows.map((project) => projectItem(project, rows.length > 1))), moveProject, { column: true });
+
     const pageItem = (tab, label, iconName, extra) => el('button.nav-item.home-link', {
       type: 'button', 'aria-current': current.projectId === null && current.tab === tab ? 'page' : null, on: { click: () => open(null, tab) },
     }, icon(iconName), label, extra);
@@ -4981,7 +5102,7 @@ window.WN = window.WN || {};
       el('ul', {}, projectItem(general)),
       el('div.sidebar-head', {}, el('h2.nav-label', { text: t('Projeler') }), el('span.spacer'), iconButton(t('Yeni proje'), 'plus', newProject)),
       el('div.filter', {}, icon('search'), $filter),
-      visible.length ? el('ul.project-list', {}, visible.map(projectItem))
+      visible.length ? el('div.project-list', {}, group(visible.filter((project) => project.pinned)), group(visible.filter((project) => !project.pinned)))
         : el('p.hint', { text: words.length ? t('Eşleşen proje yok.') : t('Henüz proje yok.') }),
       archivedCount ? el('button.link', {
         type: 'button', text: showArchived ? t('Arşivi gizle') : t('Arşivi göster ({count})', { count: archivedCount }),
@@ -4999,13 +5120,21 @@ window.WN = window.WN || {};
     return el(`span.nav-count${late ? '.late' : ''}`, { title: text }, el('span', { 'aria-hidden': 'true', text: String(due.length) }), el('span.visually-hidden', { text }));
   }
 
-  function projectItem(project) {
+  /** Sabitlenenler ve diğerleri kendi içinde sıralanır; proje sürüklenerek öbür gruba geçmez. */
+  async function moveProject(order, id) {
+    ws.repo.moveProject(id, order);
+    if (current.projectId === null && current.tab === 'journal') WN.views.journal.refresh(); // bir günün kayıtları proje sırasıyla dizilir
+    await ws.save({ sparse: true });
+  }
+
+  function projectItem(project, movable = false) {
     const missing = ws.missing.has(project.id);
-    const label = STATUSES.find(([key]) => key === project.status)[1];
-    return el('li', {}, el(`button.project${missing ? '.missing' : ''}`, {
+    const label = missing ? t('Klasörü bulunamadı') : STATUSES.find(([key]) => key === project.status)[1];
+    return el('li', { 'data-id': project.id }, el(`button.project${missing ? '.missing' : ''}`, {
       type: 'button',
       'aria-current': project.id === current.projectId ? 'true' : null,
-      title: missing ? t('Klasörü bulunamadı') : label,
+      'aria-keyshortcuts': movable && 'Alt+ArrowUp Alt+ArrowDown',
+      title: movable ? `${label}\n${t('Sıralamak için sürükleyin ya da Alt+↑/↓ kullanın')}` : label,
       on: { click: () => open(project.id) },
     },
     WN.logo.projectMark(project, missing),
@@ -6770,10 +6899,9 @@ window.WN = window.WN || {};
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton, field, pickList, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, pickList, records, cardHead, fileIcon, modal, confirm, sortable, reportError } = WN.ui;
 
   const ROWS = 6;
-  const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
 
   function render($host, context) {
     const { ws, project } = context;
@@ -6943,86 +7071,6 @@ window.WN = window.WN || {};
 
     draw();
     return $card;
-  }
-
-  /**
-   * Öğeler fareyle her yerinden, dokunmatik ekranda tutamaçtan sürüklenir; tutamaç odaktayken ok tuşları da taşır.
-   * Esc sürüklemeyi geri alır. onChange yalnızca sıra gerçekten değişince, yeni kimlik sırasıyla çağrılır.
-   */
-  function sortable($list, onChange) {
-    const list = $list[0];
-    const items = () => [...list.children];
-    const order = () => items().map((item) => item.dataset.id);
-
-    function label() {
-      items().forEach((item, index, { length }) => {
-        const grip = item.querySelector('.grip');
-        grip.setAttribute('aria-label', t('{name}: sırasını değiştir ({position}/{count})', { name: grip.dataset.name, position: index + 1, count: length }));
-      });
-    }
-
-    function move(item, index) {
-      list.insertBefore(item, items().filter((other) => other !== item)[index] ?? null);
-      label();
-    }
-
-    $list.on('keydown', '.grip', (event) => {
-      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-      if (!step) return;
-      event.preventDefault();
-      const item = event.currentTarget.closest('li');
-      const index = items().indexOf(item) + step;
-      if (index < 0 || index >= items().length) return;
-      move(item, index);
-      event.currentTarget.focus(); // taşınan öğe odağı yitirir
-      onChange(order());
-    });
-
-    $list.on('pointerdown', ({ originalEvent: down, target }) => {
-      const item = target.closest('li');
-      const onGrip = !!target.closest('.grip');
-      if (!item || down.button !== 0 || (!onGrip && (down.pointerType !== 'mouse' || target.closest('button')))) return;
-      const before = order();
-      const start = items().indexOf(item);
-      const listeners = new AbortController();
-      const on = (type, handler) => document.addEventListener(type, handler, { signal: listeners.signal });
-      let state = 'waiting'; // waiting → dragging → (Esc) cancelled
-
-      function finish() {
-        listeners.abort();
-        if (state === 'waiting') return;
-        item.classList.remove('dragging');
-        // Bırakınca gelen tıklama linki açmasın.
-        const swallow = (event) => { event.preventDefault(); event.stopPropagation(); };
-        document.addEventListener('click', swallow, { capture: true });
-        setTimeout(() => document.removeEventListener('click', swallow, { capture: true }));
-        if (order().join() !== before.join()) onChange(order());
-      }
-
-      function cancel() {
-        if (state !== 'dragging') return;
-        state = 'cancelled';
-        item.classList.remove('dragging');
-        move(item, start);
-      }
-
-      on('pointermove', (event) => {
-        if (event.pointerId !== down.pointerId || state === 'cancelled') return;
-        if (state === 'waiting') {
-          if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < DRAG_START) return;
-          state = 'dragging';
-          item.classList.add('dragging');
-        }
-        const over = items().find((other) => other !== item && other.contains(document.elementFromPoint(event.clientX, event.clientY)));
-        if (over) move(item, items().indexOf(over));
-      });
-      on('pointerup', finish);
-      on('pointercancel', () => { cancel(); finish(); });
-      on('keydown', (event) => { if (event.key === 'Escape') cancel(); });
-    });
-
-    label();
-    return $list;
   }
 
   WN.views.overview = { render };

@@ -325,7 +325,10 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .filter { position: relative; margin: 2px 0 6px; }
 .filter .icon { position: absolute; left: 10px; inset-block: 0; margin-block: auto; width: 17px; height: 17px; color: var(--icon); pointer-events: none; }
 .filter > input { min-height: 34px; padding: 4px 10px 4px 37px; font-size: 14px; text-overflow: ellipsis; background-color: var(--surface-2); border-color: transparent; }
-.project-list { flex: 1; min-height: 0; overflow-y: auto; }
+.project-list { flex: 1; min-height: 0; overflow-y: auto; user-select: none; }
+.project-list .dragging .project { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.project-list .dragging .project:not([aria-current]) { background: var(--surface-2); }
+.project-list:has(.dragging) * { cursor: grabbing; }
 .sidebar > .link, .sidebar > .hint { padding: 6px 10px; font-size: 13.5px; }
 .project-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project > .icon:last-child { width: 14px; height: 14px; }

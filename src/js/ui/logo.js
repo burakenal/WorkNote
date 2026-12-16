@@ -40,7 +40,7 @@
 
   /** Beyaz zeminli logo; yoksa null. small: satır içinde, simge boyunda. Veritabanından gelen değer PNG değilse kullanılmaz. */
   function tile(value, { small = false } = {}) {
-    return value?.startsWith(PNG) ? el(`span.logo-tile${small ? '.small' : ''}`, {}, el('img', { src: value, alt: '' })) : null;
+    return value?.startsWith(PNG) ? el(`span.logo-tile${small ? '.small' : ''}`, {}, el('img', { src: value, alt: '', draggable: 'false' })) : null;
   }
 
   /** Çalışma alanının işareti: logosu, yoksa WorkNote simgesi. */

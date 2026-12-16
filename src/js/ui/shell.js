@@ -3,7 +3,7 @@
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton, field, checkbox, select, status, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, status, toast, reportError, modal, confirm, sortable } = WN.ui;
 
   const TABS = [['overview', t('Özet')], ['tasks', t('İşler')], ['notes', t('Notlar')], ['secrets', t('Bilgiler')], ['files', t('Dosyalar')]];
   const PAGES = { today: t('Bugün'), journal: t('Günlük'), overview: t('Özet') };
@@ -250,6 +250,8 @@
       input.setSelectionRange(filter.length, filter.length);
     });
 
+    const group = (rows) => rows.length > 0 && sortable(el('ul', {}, rows.map((project) => projectItem(project, rows.length > 1))), moveProject, { column: true });
+
     const pageItem = (tab, label, iconName, extra) => el('button.nav-item.home-link', {
       type: 'button', 'aria-current': current.projectId === null && current.tab === tab ? 'page' : null, on: { click: () => open(null, tab) },
     }, icon(iconName), label, extra);
@@ -264,7 +266,7 @@
       el('ul', {}, projectItem(general)),
       el('div.sidebar-head', {}, el('h2.nav-label', { text: t('Projeler') }), el('span.spacer'), iconButton(t('Yeni proje'), 'plus', newProject)),
       el('div.filter', {}, icon('search'), $filter),
-      visible.length ? el('ul.project-list', {}, visible.map(projectItem))
+      visible.length ? el('div.project-list', {}, group(visible.filter((project) => project.pinned)), group(visible.filter((project) => !project.pinned)))
         : el('p.hint', { text: words.length ? t('Eşleşen proje yok.') : t('Henüz proje yok.') }),
       archivedCount ? el('button.link', {
         type: 'button', text: showArchived ? t('Arşivi gizle') : t('Arşivi göster ({count})', { count: archivedCount }),
@@ -282,13 +284,21 @@
     return el(`span.nav-count${late ? '.late' : ''}`, { title: text }, el('span', { 'aria-hidden': 'true', text: String(due.length) }), el('span.visually-hidden', { text }));
   }
 
-  function projectItem(project) {
+  /** Sabitlenenler ve diğerleri kendi içinde sıralanır; proje sürüklenerek öbür gruba geçmez. */
+  async function moveProject(order, id) {
+    ws.repo.moveProject(id, order);
+    if (current.projectId === null && current.tab === 'journal') WN.views.journal.refresh(); // bir günün kayıtları proje sırasıyla dizilir
+    await ws.save({ sparse: true });
+  }
+
+  function projectItem(project, movable = false) {
     const missing = ws.missing.has(project.id);
-    const label = STATUSES.find(([key]) => key === project.status)[1];
-    return el('li', {}, el(`button.project${missing ? '.missing' : ''}`, {
+    const label = missing ? t('Klasörü bulunamadı') : STATUSES.find(([key]) => key === project.status)[1];
+    return el('li', { 'data-id': project.id }, el(`button.project${missing ? '.missing' : ''}`, {
       type: 'button',
       'aria-current': project.id === current.projectId ? 'true' : null,
-      title: missing ? t('Klasörü bulunamadı') : label,
+      'aria-keyshortcuts': movable && 'Alt+ArrowUp Alt+ArrowDown',
+      title: movable ? `${label}\n${t('Sıralamak için sürükleyin ya da Alt+↑/↓ kullanın')}` : label,
       on: { click: () => open(project.id) },
     },
     WN.logo.projectMark(project, missing),

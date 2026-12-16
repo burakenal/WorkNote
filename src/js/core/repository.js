@@ -56,6 +56,7 @@
     }
 
     // ---- Projeler
+    /** Genel, sabitlenenler, diğerleri. Grup içinde kullanıcının sırası geçerlidir; sıralanmamış olanlar sona, ada göre gelir. */
     projects() {
       const tags = Map.groupBy(this.db.all('SELECT project_id, tag FROM project_tags ORDER BY tag'), (row) => row.project_id);
       return this.db.all('SELECT * FROM projects')
@@ -63,6 +64,7 @@
         .sort((a, b) =>
           (b.folder === '') - (a.folder === '') ||
           b.pinned - a.pinned ||
+          (a.position ?? Infinity) - (b.position ?? Infinity) || // ikisi de sırasızsa NaN: ada geçilir
           a.name.localeCompare(b.name, locale, { numeric: true, sensitivity: 'base' }));
     }
 
@@ -83,9 +85,10 @@
           if (!this.isEmpty(other.id)) throw new WN.UserError(t('Bu klasör, içinde kayıt olan başka bir projeye bağlı.'));
           this.db.run('DELETE FROM projects WHERE id = ?', [other.id]);
         }
+        // Sabitleme değişince proje öbür gruba geçer; eski grubundaki sırası orada anlamsızdır.
         this.db.run(
-          `UPDATE projects SET folder = ?, name = ?, description = ?, status = ?, pinned = ?, archived = ?, updated_at = ?
-           WHERE id = ?`,
+          `UPDATE projects SET folder = ?1, name = ?2, description = ?3, status = ?4, position = CASE WHEN pinned = ?5 THEN position END,
+             pinned = ?5, archived = ?6, updated_at = ?7 WHERE id = ?8`,
           [folder, name, description, status, pinned ? 1 : 0, archived ? 1 : 0, now(), id]);
         this.db.run('DELETE FROM project_tags WHERE project_id = ?', [id]);
         for (const tag of new Set(tags)) this.db.run('INSERT INTO project_tags (project_id, tag) VALUES (?, ?)', [id, tag]);
@@ -94,6 +97,18 @@
 
     /** logo: WN.logo'nun küçülttüğü PNG ya da ''. */
     setProjectLogo(id, logo) { this.db.run('UPDATE projects SET logo = ?, updated_at = ? WHERE id = ?', [logo, now(), id]); }
+
+    /**
+     * Projeyi kendi grubunda (sabitlenenler ya da diğerleri) taşır. shown: grubun listede görünen projeleri, yeni sırayla.
+     * Listede görünmeyenler (arşivdekiler, süzülenler) yerinde kalır.
+     */
+    moveProject(id, shown) {
+      const { pinned } = this.project(id);
+      const order = this.projects().filter((project) => project.folder !== '' && project.pinned === pinned && project.id !== id).map((project) => project.id);
+      const index = shown.indexOf(id);
+      order.splice(index > 0 ? order.indexOf(shown[index - 1]) + 1 : order.indexOf(shown[1]), 0, id);
+      this.db.transaction(() => order.forEach((other, position) => this.db.run('UPDATE projects SET position = ? WHERE id = ?', [position, other])));
+    }
 
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 

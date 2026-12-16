@@ -2,7 +2,7 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, tile, hueOf, fileIcon, empty, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, fileIcon, empty, copy, reportError } = WN.ui;
   const TEXT_LIMIT = 1024 * 1024;
 
   const baseOf = (project) => (project.folder ? [project.folder] : []);
@@ -20,7 +20,7 @@
   }
 
   function render($host, { ws, project, options, isCurrent }) {
-    $host.addClass('files hue-slate');
+    $host.addClass('files');
     const base = baseOf(project);
     const $browser = el('div.file-browser');
     const $preview = el('div.file-preview');
@@ -46,7 +46,7 @@
     function hint() {
       release();
       $host.removeClass('detail');
-      $preview.empty().append(empty('file-text', 'Dosya seçin', 'Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.'));
+      $preview.empty().append(empty(null, 'Dosya seçin', 'Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.'));
     }
 
     async function openFolder(parts) {
@@ -55,7 +55,7 @@
       try {
         rows = await entries(ws, project, parts);
       } catch (error) {
-        if (isCurrent()) $browser.empty().append(crumbs(parts), empty('alert', 'Klasör açılamadı', WN.errorText(error)));
+        if (isCurrent()) $browser.empty().append(crumbs(parts), empty(null, 'Klasör açılamadı', WN.errorText(error)));
         return;
       }
       if (!isCurrent()) return;
@@ -66,12 +66,11 @@
         rows.length ? el('ul.file-list', {}, rows.map((row) => {
           const path = [...parts, row.name];
           const open = () => (row.kind === 'directory' ? openFolder(path) : openFile(path));
-          const iconName = row.kind === 'directory' ? 'folder' : fileIcon(row.name);
           return el('li', {}, el('button.file-item', { type: 'button', 'data-path': path.join('/'), on: { click: open } },
-            el(`span.file-name.hue-${hueOf(iconName)}`, {}, icon(iconName), el('span', { text: row.name })),
+            el('span.file-name', {}, icon(row.kind === 'directory' ? 'folder' : fileIcon(row.name)), el('span', { text: row.name })),
             row.size !== undefined && el('small.file-size', { text: WN.formatSize(row.size) }),
             row.modified && el('small.file-date', { text: WN.formatRelative(row.modified), title: WN.formatDate(row.modified) })));
-        })) : empty('folder', 'Klasör boş', 'Bu klasörde dosya yok.'));
+        })) : empty(null, 'Klasör boş', 'Bu klasörde dosya yok.'));
       if (focused) $browser.find('.file-item, .link').last().trigger('focus');
     }
 
@@ -105,20 +104,20 @@
         release();
         $host.addClass('detail');
         $preview.empty().append(
-          el('div.preview-head', {}, back(), tile(fileIcon(name)),
+          el('div.preview-head', {}, back(),
             el('div', {}, el('strong', { text: name }), el('small', { text: `${WN.formatSize(file.size)} · ${WN.formatDate(file.lastModified)}` })),
             el('span.spacer'),
             content.text !== undefined && !content.truncated && button('Nota aktar', {
-              icon: 'note', click: () => WN.views.notes.importText(ws, project, name, content.text).catch(reportError),
+              click: () => WN.views.notes.importText(ws, project, name, content.text).catch(reportError),
             }),
-            button('Yolu kopyala', { icon: 'copy', click: () => copyPath(parts) }),
+            button('Yolu kopyala', { click: () => copyPath(parts) }),
             iconButton('Kopyasını indir', 'download', () => download(file))),
           content.build());
       } catch (error) {
         if (ticket === request && isCurrent()) {
           release();
           $host.addClass('detail');
-          $preview.empty().append(el('div.preview-head', {}, back(), el('strong', { text: name })), empty('alert', 'Dosya açılamadı', WN.errorText(error)));
+          $preview.empty().append(el('div.preview-head', {}, back(), el('strong', { text: name })), empty(null, 'Dosya açılamadı', WN.errorText(error)));
         }
       }
     }
@@ -130,7 +129,7 @@
           build: () => {
             const $image = el('div.preview-image', {}, el('img', {
               src: urlFor(file), alt: file.name,
-              on: { error: () => $image.replaceWith(empty('alert', 'Görsel açılamadı', 'Dosya bozuk ya da uzantısı içeriğiyle uyuşmuyor olabilir.')) },
+              on: { error: () => $image.replaceWith(empty(null, 'Görsel açılamadı', 'Dosya bozuk ya da uzantısı içeriğiyle uyuşmuyor olabilir.')) },
             }));
             return $image;
           },
@@ -141,7 +140,7 @@
       }
       const text = WN.files.decodeText(new Uint8Array(await file.slice(0, TEXT_LIMIT).arrayBuffer()));
       if (text === null) {
-        return { build: () => empty(fileIcon(file.name), 'Bu dosya türü önizlenemiyor', 'Yolu kopyalayıp Dosya Gezgini\'nde ya da kendi programında açabilirsiniz. İndirilen kopyada yapılan değişiklik özgün dosyaya yansımaz.') };
+        return { build: () => empty(null, 'Bu dosya türü önizlenemiyor', 'Yolu kopyalayıp Dosya Gezgini\'nde ya da kendi programında açabilirsiniz. İndirilen kopyada yapılan değişiklik özgün dosyaya yansımaz.') };
       }
       const truncated = file.size > TEXT_LIMIT;
       return {

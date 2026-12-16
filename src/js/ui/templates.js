@@ -20,7 +20,7 @@
           const title = fill(template.title, project);
           const body = fill(template.body, project);
           return {
-            icon: 'template', title, detail: body.slice(0, 140).replace(/\s+/g, ' ') || 'Yalnızca başlık', hint: body,
+            title, detail: body.slice(0, 140).replace(/\s+/g, ' ') || 'Yalnızca başlık', hint: body,
             click: () => { dialog.close(); onPick({ title, body }); },
             action: iconButton(`Şablonu düzenle: ${title}`, 'edit', () => edit(ws, template, draw)),
           };

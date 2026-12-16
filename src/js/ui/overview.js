@@ -2,7 +2,7 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, tile, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
 
   const ROWS = 6;
   const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
@@ -21,7 +21,7 @@
       WN.source.card(context),
       el('div.overview-grid', {}, el('div.overview-column', {},
         card({
-          title: 'İşler', icon: 'task',
+          title: 'İşler',
           action: iconButton('Yeni iş', 'plus', () => WN.shell.newTask()),
           rows: tasks.map((task) => ({
             dot: WN.tasks.statusOf(task.status)[2], title: task.title, when: task.due && WN.formatDue(task.due), late: WN.tasks.isLate(task),
@@ -33,10 +33,10 @@
           empty: 'Bu projede açık iş yok.',
         }),
         card({
-          title: 'Notlar', icon: 'note',
+          title: 'Notlar',
           action: iconButton('Yeni not', 'plus', () => go('notes', { create: true })),
           rows: notes.map((note) => ({
-            icon: 'note', title: note.title, detail: note.body.slice(0, 140).replace(/\s+/g, ' '), at: note.updated_at,
+            title: note.title, detail: note.body.slice(0, 140).replace(/\s+/g, ' '), at: note.updated_at,
             click: () => go('notes', { noteId: note.id }),
           })),
           more: notes.length > ROWS && `Tümünü göster (${notes.length})`,
@@ -44,11 +44,10 @@
           empty: 'Bu projede henüz not yok.',
         })), el('div.overview-column', {},
         card({
-          title: 'Şifreler', icon: 'key',
-          rows: secrets.map((row) => {
-            const [, kind, kindIcon] = WN.views.secrets.kindOf(row.kind);
-            return { icon: kindIcon, title: row.title, detail: [kind, row.url].filter(Boolean).join(' · '), click: () => go('secrets', { secretId: row.id }) };
-          }),
+          title: 'Şifreler',
+          rows: secrets.map((row) => ({
+            title: row.title, detail: [WN.views.secrets.kindOf(row.kind)[1], row.url].filter(Boolean).join(' · '), click: () => go('secrets', { secretId: row.id }),
+          })),
           more: secrets.length > ROWS && `Tümünü göster (${secrets.length})`,
           showMore: () => go('secrets'),
           empty: 'Bu projede kayıtlı şifre yok.',
@@ -57,16 +56,16 @@
     $host.find('.highlight')[0]?.scrollIntoView({ block: 'nearest' });
   }
 
-  function card({ title, icon: iconName, hint, action, rows, more, showMore, empty }) {
+  function card({ title, hint, action, rows, more, showMore, empty }) {
     return el('section.card', {},
-      cardHead(iconName, title, hint && el('small', { text: hint }), el('span.spacer'), action),
+      cardHead(title, hint && el('small', { text: hint }), el('span.spacer'), action),
       rows.length ? records(rows.slice(0, ROWS)) : el('p.card-empty', { text: empty }),
       more && el('footer.card-foot', {}, el('button.link', { type: 'button', text: more, on: { click: showMore } })));
   }
 
   /** Alt klasörler gezilmez; tarih dosyanın kendisinden okunduğu için büyük projelerde uzun sürerdi. */
   function fileCard({ ws, project, isCurrent }, go) {
-    const options = { title: 'Dosyalar', icon: 'file', showMore: () => go('files') };
+    const options = { title: 'Dosyalar', showMore: () => go('files') };
     const $card = card({ ...options, rows: [], empty: 'Klasör okunuyor…' });
     WN.views.files.entries(ws, project, []).then((entries) => {
       if (!isCurrent()) return;
@@ -109,13 +108,13 @@
       const links = ws.repo.links(project.id);
       const found = foundAddresses(ws, project, links);
       $card.toggleClass('slim', !links.length).empty().append(
-        cardHead('globe', 'Linkler',
+        cardHead('Linkler',
           links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
           el('span.spacer'),
           found.length > 0 && button(`Kayıtlardan seç (${found.length})`, {
             small: true, title: 'Şifre kayıtlarında ve notlarda geçen adresler', click: () => pick(found),
           }),
-          button('Link ekle', { icon: 'plus', small: true, variant: links.length ? '' : 'primary', click: () => edit(null) })),
+          button('Link ekle', { small: true, variant: links.length ? '' : 'primary', click: () => edit(null) })),
         links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
           ws.repo.orderLinks(ids);
           ws.save();
@@ -125,7 +124,6 @@
     function item(link) {
       return el('li', { 'data-id': link.id },
         el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer', draggable: 'false', title: `${link.title}\n${link.url}` },
-          tile('globe'),
           el('span.quick-link-text', {}, el('strong', { text: link.title }), el('small', { text: WN.shortUrl(link.url) }))),
         el('div.quick-link-actions', {},
           iconButton('Linki düzenle', 'edit', () => edit(link)),

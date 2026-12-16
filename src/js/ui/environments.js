@@ -2,13 +2,12 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, select, cardHead, modal, confirm, copy, reportError } = WN.ui;
+  const { el, button, iconButton, field, select, cardHead, modal, confirm, copy, reportError } = WN.ui;
 
   const NAMES = ['Geliştirme', 'Test', 'Ön canlı', 'Canlı'];
-  const HUES = ['gray', 'slate', 'slate', 'red']; // NAMES sırasıyla; canlı ortam dikkat ister
   const VERSION_HINTS = 10;
 
-  const environmentHue = (name) => HUES[NAMES.findIndex((known) => WN.fold(known) === WN.fold(name))] ?? 'gray';
+  const isLive = (name) => WN.fold(name) === WN.fold(NAMES.at(-1)); // diğerleriyle karışmasın diye kırmızı noktayla ayrılır
 
   /** Alanın altında açılan öneri listesi. field() çağrıldıktan sonra bağlanır. */
   function suggest($input, values) {
@@ -25,11 +24,11 @@
       const environments = ws.repo.environments(project.id);
       const releases = ws.repo.releases(project.id);
       $card.toggleClass('slim', !environments.length).empty().append(
-        cardHead('server', 'Ortamlar',
+        cardHead('Ortamlar',
           el('span.spacer'),
           el('div.actions', {},
-            releases.length > 0 && button(`Yayın geçmişi (${releases.length})`, { small: true, icon: 'clock', click: () => history(ws, project, draw) }),
-            button('Ortam ekle', { icon: 'plus', small: true, click: () => edit(null, environments) }))),
+            releases.length > 0 && button(`Yayın geçmişi (${releases.length})`, { small: true, click: () => history(ws, project, draw) }),
+            button('Ortam ekle', { small: true, click: () => edit(null, environments) }))),
         environments.length
           ? el('ul.environment-list', {}, environments.map((environment) => item(environment, environments, releases.find((release) => release.environment_id === environment.id))))
           : el('p.card-empty', { text: 'Test ve canlı ortamı ekleyin: adresi, sunucusu, şifre kayıtları ve yayındaki sürümü burada durur.' }));
@@ -38,22 +37,23 @@
     /** last: ortamdaki son yayın; yayındaki sürüm odur. */
     function item(environment, environments, last) {
       const { name, url, server, secrets } = environment;
-      const line = (iconName, label, ...content) => el('div.environment-line', { title: label }, icon(iconName), el('span.visually-hidden', { text: `${label}: ` }), content);
-      return el(`li.environment.hue-${environmentHue(name)}${environment.id === options.environmentId ? '.highlight' : ''}`, { 'data-id': environment.id },
+      const line = (label, ...content) => el('div.environment-line', {}, el('small', { text: label }), content);
+      return el(`li.environment${environment.id === options.environmentId ? '.highlight' : ''}`, { 'data-id': environment.id },
         el('header', {},
+          isLive(name) && el('span.dot.live'),
           el('h3', { text: name }),
           last && el('span.version', { text: last.version, title: 'Yayındaki sürüm' }),
           el('span.spacer'),
           iconButton(`${name} ortamını düzenle`, 'edit', () => edit(environment, environments))),
-        url && line('globe', 'Adres', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url })),
-        server && line('server', 'Sunucu', el('span.environment-server', { text: server }), iconButton('Sunucuyu kopyala', 'copy', () => copy(server, 'Sunucu kopyalandı.'))),
-        secrets.length > 0 && line('key', 'Şifreler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
+        url && line('Adres', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url })),
+        server && line('Sunucu', el('span.environment-server', { text: server }), iconButton('Sunucuyu kopyala', 'copy', () => copy(server, 'Sunucu kopyalandı.'))),
+        secrets.length > 0 && line('Şifreler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
           type: 'button', text: secret.title, title: 'Şifre kaydını aç', on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
         })))),
         el('footer', {},
           el('small', { text: last ? `Son yayın: ${WN.formatPastDay(WN.fromDayKey(last.day))}` : 'Yayın kaydı yok', title: last && WN.formatLongDay(WN.fromDayKey(last.day)) }),
           el('span.spacer'),
-          button('Yayın ekle', { icon: 'release', small: true, click: () => editRelease(ws, { project_id: project.id, environment_id: environment.id }, { onDone: draw }) })));
+          button('Yayın ekle', { small: true, click: () => editRelease(ws, { project_id: project.id, environment_id: environment.id }, { onDone: draw }) })));
     }
 
     function edit(environment, environments) {

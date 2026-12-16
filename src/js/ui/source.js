@@ -133,7 +133,7 @@
         failed: text,
       }[state];
       $card.toggleClass('slim', !repositories.length).empty().append(
-        cardHead('branch', 'Kaynak kod',
+        cardHead('Kaynak kod',
           path ? el('span.source-path', {},
             el('button.link', { type: 'button', text: path, title: 'Yolu düzenle', on: { click: () => askPath({ folder, path }, 'Kaydet') } }),
             iconButton('Yolu kopyala', 'copy', () => copy(path, 'Yol kopyalandı.')))
@@ -141,7 +141,7 @@
           el('span.spacer'),
           state === 'waiting' && button('İzin ver', { small: true, click: () => WN.files.ensurePermission(handle, 'read').then(load).catch(reportError) }),
           folder && opener({ folder, path }),
-          state !== 'loading' && button(state === 'none' ? 'Kaynak klasörü seç' : 'Klasörü değiştir', { small: true, icon: 'folder', click: choose })),
+          state !== 'loading' && button(state === 'none' ? 'Kaynak klasörü seç' : 'Klasörü değiştir', { small: true, click: choose })),
         repositories.length ? el('ul.repositories', {}, repositories.map(({ name, branch, last }) => el('li', {},
           icon('branch'), el('strong', { text: branch || 'dal yok', title: 'Etkin dal' }), name && el('span.repository', { text: name }),
           el('span.last-commit', { text: last?.title ?? 'Bu kopyada commit yapılmamış', title: last && 'Bu kopyada yapılan son commit' }),

@@ -21,12 +21,12 @@
       if (snippets.findIndex((snippet) => snippet.id === options.snippetId) >= ROWS) expanded = true;
       const shown = expanded ? snippets : snippets.slice(0, ROWS);
       $card.toggleClass('slim', !snippets.length).empty().append(
-        cardHead('terminal', 'Komutlar',
+        cardHead('Komutlar',
           el('span.spacer'),
-          button('Komut ekle', { icon: 'plus', small: true, click: () => edit(null) })),
+          button('Komut ekle', { small: true, click: () => edit(null) })),
         snippets.length
           ? records(shown.map((snippet) => ({
-            icon: iconOf(snippet.kind), title: snippet.title, code: snippet.body.slice(0, 200).replace(/\s+/g, ' '), hint: snippet.body.slice(0, PREVIEW),
+            title: snippet.title, code: snippet.body.slice(0, 200).replace(/\s+/g, ' '), hint: snippet.body.slice(0, PREVIEW),
             highlight: snippet.id === options.snippetId,
             click: () => edit(snippet),
             action: iconButton(`Kopyala: ${snippet.title}`, 'copy', () => copy(snippet.body, `"${snippet.title}" kopyalandı.`)),

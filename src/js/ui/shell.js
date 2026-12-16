@@ -2,11 +2,9 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, checkbox, select, status, tile, hueOf, projectIcon, projectHue, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, status, projectIcon, toast, reportError, modal, confirm } = WN.ui;
 
-  const TABS = [
-    ['overview', 'Özet', 'home', 'red'], ['tasks', 'İşler', 'task', 'slate'], ['notes', 'Notlar', 'note', 'slate'], ['secrets', 'Şifreler', 'key', 'red'], ['files', 'Dosyalar', 'folder', 'gray'],
-  ];
+  const TABS = [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Şifreler'], ['files', 'Dosyalar']];
   const PAGES = { today: 'Bugün', journal: 'Günlük', overview: 'Özet' };
   const STATUSES = [
     ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
@@ -136,7 +134,7 @@
     $saveState.attr('data-kind', kind).empty();
     if (kind === 'saving') $saveState.text('Kaydediliyor…');
     else if (kind === 'saved') {
-      if (at) $saveState.append(icon('check'), el('span', { text: `Kaydedildi ${WN.formatTime(at)}` }));
+      if (at) $saveState.text(`Kaydedildi ${WN.formatTime(at)}`);
     } else {
       $saveState.append(icon('alert'), el('span', { text: 'Kaydedilemedi' }), button('Tekrar dene', { small: true, click: () => ws.save() }));
       if (error instanceof WN.ConflictError) resolveConflict();
@@ -194,7 +192,7 @@
     $lockButton.empty();
     if (!ws.repo.vaultParams()) return;
     $lockButton.append(ws.vault.unlocked
-      ? button('Kasa açık', { icon: 'unlock', variant: 'open', title: 'Kasayı kilitle', click: () => lock() })
+      ? button('Kasa açık', { icon: 'unlock', title: 'Kasayı kilitle', click: () => lock() }).addClass('unlocked')
       : button('Kasa kilitli', { icon: 'lock', title: 'Kasayı aç', click: () => unlock() }));
   }
 
@@ -251,7 +249,7 @@
       input.setSelectionRange(filter.length, filter.length);
     });
 
-    const pageItem = (tab, label, iconName, extra) => el(`button.nav-item.home-link.hue-${hueOf(iconName)}`, {
+    const pageItem = (tab, label, iconName, extra) => el('button.nav-item.home-link', {
       type: 'button', 'aria-current': current.projectId === null && current.tab === tab ? 'page' : null, on: { click: () => open(null, tab) },
     }, icon(iconName), label, extra);
 
@@ -286,7 +284,7 @@
   function projectItem(project) {
     const missing = ws.missing.has(project.id);
     const label = STATUSES.find(([key]) => key === project.status)[1];
-    return el('li', {}, el(`button.project.hue-${projectHue(project, missing)}${missing ? '.missing' : ''}`, {
+    return el('li', {}, el(`button.project${missing ? '.missing' : ''}`, {
       type: 'button',
       'aria-current': project.id === current.projectId ? 'true' : null,
       title: missing ? 'Klasörü bulunamadı' : label,
@@ -486,10 +484,10 @@
   function renderProject(options) {
     $main.empty().append(
       el('header.project-head'),
-      el('div.tabs', { role: 'tablist' }, TABS.map(([key, label, iconName, hue]) => el(`button.tab.hue-${hue}`, {
+      el('div.tabs', { role: 'tablist' }, TABS.map(([key, label]) => el('button.tab', {
         type: 'button', role: 'tab', id: `tab-${key}`, 'aria-controls': 'tab-panel',
-        'aria-selected': String(key === current.tab), on: { click: () => open(current.projectId, key) },
-      }, icon(iconName), label))),
+        'aria-selected': String(key === current.tab), text: label, on: { click: () => open(current.projectId, key) },
+      }))),
       el('section.tab-panel', { id: 'tab-panel', role: 'tabpanel', 'aria-labelledby': `tab-${current.tab}` }));
     renderHeader(ws.repo.project(current.projectId));
     renderTab(options);
@@ -512,10 +510,8 @@
     if (!project || project.id !== current.projectId) return;
     const missing = ws.missing.has(project.id);
     const label = STATUSES.find(([key]) => key === project.status)[1];
-    const hue = projectHue(project, missing);
     $main.find('.project-head').empty().append(
-      el(`div.project-title.hue-${hue}`, {}, WN.visual.cover(project),
-        tile(projectIcon(project, missing), hue),
+      el('div.project-title', {},
         el('div.project-identity', {},
           el('div.project-line', {},
             el('h1', { text: project.name }),

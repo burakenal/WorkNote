@@ -4,10 +4,9 @@
 
   const { el, icon, button, iconButton, field, checkbox, select, cardHead, reveal, modal, confirm, copy, reportError } = WN.ui;
 
-  // Ad, simge, sayının birimi, renk
+  // Ad, simge, sayının birimi
   const KINDS = {
-    release: ['Yayın', 'release', 'yayın', 'red'], task: ['Biten iş', 'check', 'iş', 'slate'], entry: ['Kayıt', 'entry', 'kayıt', 'gray'],
-    note: ['Not', 'note', 'not', 'slate'], commit: ['Commit', 'commit', 'commit', 'gray'],
+    release: ['Yayın', 'release', 'yayın'], task: ['Biten iş', 'check', 'iş'], entry: ['Kayıt', 'entry', 'kayıt'], note: ['Not', 'note', 'not'], commit: ['Commit', 'commit', 'commit'],
   };
   const COMMIT_ROWS = 5;
 
@@ -44,7 +43,7 @@
     const $next = iconButton('Sonraki hafta', 'chevron', () => move(7));
     const $today = button('Bu hafta', { click: () => { shownWeek = null; draw(); } });
     const $notice = el('div.journal-notice');
-    const $week = el('section.card.week.hue-slate', { 'aria-label': 'Haftanın kayıtları' });
+    const $week = el('section.card.week', { 'aria-label': 'Haftanın kayıtları' });
     const $days = el('div.journal');
 
     const $text = el('input.form-control', { type: 'text', placeholder: 'Ne yaptınız? Toplantı, inceleme, destek…', 'aria-label': 'Günlük kaydı', maxlength: 500, autocomplete: 'off' });
@@ -91,7 +90,7 @@
     function drawWeek(week, shown, byDay, today) {
       const most = Math.max(1, ...week.map((day) => byDay.get(day)?.length ?? 0));
       $week.empty().append(
-        cardHead('chart', 'Haftanın kayıtları'),
+        cardHead('Haftanın kayıtları'),
         el('ol.week-days', {}, week.map((day) => {
           const items = byDay.get(day) ?? [];
           const date = WN.fromDayKey(day);
@@ -175,7 +174,7 @@
     }
 
     function row(item) {
-      const [label, iconName, , hue] = KINDS[item.kind];
+      const [label, iconName] = KINDS[item.kind];
       const open = {
         task: () => WN.shell.open(item.project_id, 'tasks', { taskId: item.id }),
         note: () => WN.shell.open(item.project_id, 'notes', { noteId: item.id }),
@@ -183,7 +182,7 @@
         release: () => WN.environments.editRelease(ws, item.release, { onDone: () => redraw(item) }),
       }[item.kind];
       return el(`li.journal-item${options?.entryId === item.id ? '.highlight' : ''}`, { 'data-id': item.id, 'data-kind': item.kind },
-        el(`span.journal-kind.hue-${hue}`, { title: label }, icon(iconName), el('span.visually-hidden', { text: label })),
+        el('span.journal-kind', { title: label }, icon(iconName), el('span.visually-hidden', { text: label })),
         open ? el('button.link', { type: 'button', text: item.title, title: ['entry', 'release'].includes(item.kind) ? 'Düzenle' : 'Aç', on: { click: open } }) : el('span', { text: item.title }),
         el('small', { text: [item.detail, item.count > 1 && `${item.count} kez`].filter(Boolean).join(' · ') }),
         el('small.journal-time', { text: ['entry', 'release'].includes(item.kind) ? '' : WN.formatTime(item.at) }));
@@ -254,13 +253,13 @@
     }
 
     $host.append(
-      WN.visual.hero({
-        hue: 'slate', art: 'journal', title: 'Günlük', hint: $range,
+      WN.visual.pageHead({
+        title: 'Günlük', hint: $range,
         extra: el('div.week-nav', {}, iconButton('Önceki hafta', 'previous', () => move(-7)), $next, $today),
         actions: [
-          button('Dün / bugün', { icon: 'copy', title: 'Kısa durum metnini hazırla', click: () => report('Dün / bugün', (chosen) => WN.journal.standup(ws.repo, ws.history.commits, chosen)) }),
+          button('Dün / bugün', { title: 'Kısa durum metnini hazırla', click: () => report('Dün / bugün', (chosen) => WN.journal.standup(ws.repo, ws.history.commits, chosen)) }),
           button('Haftalık rapor', {
-            icon: 'copy', title: 'Gösterilen haftanın raporunu hazırla',
+            title: 'Gösterilen haftanın raporunu hazırla',
             click: () => report('Haftalık rapor', (chosen) => WN.journal.weekly(ws.repo, ws.history.commits, shownWeek ?? thisWeek(), chosen)),
           }),
         ],

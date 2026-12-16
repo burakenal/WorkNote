@@ -22,6 +22,14 @@ Arşivdeki projeler Özet'e katılmaz.
 
 Renkler her ekranda aynı anlama gelir: iş ve not koyu gri, bilgi kaydı kırmızı, dosya açık gridir; geciken, bekleyen ve dikkat isteyen de kırmızıdır. Projenin rengi durumundan gelir: süren koyu gri, canlıdaki ve bekleyen kırmızı, biten açık gri. Kapağın deseni kendiliğinden verilir, değişmez.
 
+### Dil
+
+Arayüz Türkçe ve İngilizcedir. Dili **Ayarlar > Genel > Dil** alanından ya da açılış ekranının sağ üstünden seçin; ilk açılışta Türkçedir.
+
+- Seçim tarayıcıda kalır, çalışma alanıyla taşınmaz. Aynı çalışma alanını biri Türkçe, biri İngilizce kullanabilir.
+- Yazdığınız kayıtlar çevrilmez; not şablonları ve ortam adları da buna dahildir. Yeni çalışma alanının hazır şablonları, kurulduğu andaki dilde gelir.
+- Tarih seçme kutularının biçimi tarayıcının dilinden gelir.
+
 ### İşler ve Bugün
 
 Her projenin bir **İşler** sekmesi vardır. Yeni işi üstteki kutuya yazıp Enter'a basın; son tarih, öncelik, talep linki ve ayrıntı için işin adına tıklayın.
@@ -46,10 +54,18 @@ Menüdeki **Günlük** sayfası haftayı gün gün gösterir. Yayınlar, biten i
 
 Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamlar durur: adresi, sunucusu, ilgili bilgi kayıtları ve yayındaki sürüm.
 
-- **Ortam ekle** ile yeni ortam açın. Bilgi kayıtları **Bilgiler** sekmesindekilerden seçilir; karttaki ada basınca o kayıt açılır. Kullanıcı adı ve şifre yalnızca kasada durur.
+- **Ortam ekle** ile yeni ortam açın. Bilgi kayıtları **Bilgiler** sekmesindekilerden seçilir; kaydın kendi penceresindeki **Ortam** alanından da bağlanabilir, yeni ortam da oradan eklenebilir. Karttaki ada basınca o kayıt açılır. Kullanıcı adı ve şifre yalnızca kasada durur.
 - Yeni sürümü yayınlayınca ortamın kartında **Yayın ekle**'ye basın: sürüm, gün ve isterseniz neler değiştiği. Yayın, Günlük'e ve raporlara kendiliğinden girer. Yayını WorkNote yapmaz, yalnızca kaydını tutar.
 - **Yayın geçmişi** bütün ortamların yayınlarını listeler; düzeltmek ya da silmek için sürüme tıklayın. Ortam silinse de yayınları geçmişte ve Günlük'te kalır.
 - Ortamlar ve yayınlar Ctrl+K aramasında da çıkar.
+
+### Bilgiler listesini süzmek
+
+**Bilgiler** sekmesinin üstündeki kutu ve listeler kayıtları süzer; üçü birlikte de kullanılabilir.
+
+- Kutu ad, adres, tür ve ortamda arar; kasa açıkken kullanıcı adında da arar. Şifre ve ek bilgide aramaz.
+- **Tüm ortamlar** ve **Tüm türler** listeleri, projede birden çok seçenek varsa görünür. Ortama bağlanmamış kayıtlar için **Ortamı olmayanlar**'ı seçin.
+- Filtre sekme değişince korunur, başka projeye geçince sıfırlanır. Yeni kaydettiğiniz kayıt filtreye uymuyorsa filtre kalkar ki kayıt görünsün.
 
 ### Komutlar ve SQL
 
@@ -67,7 +83,7 @@ Not düz metindir; satır başındaki ☐ ve ☑ işaretleri onay kutusu olarak 
 - Kutuya tıklayarak ya da o satırdayken Ctrl+Enter ile işaretleyin. Kayıtlı bir notta yalnızca kutuyu işaretlediyseniz not kendiliğinden kaydedilir.
 - Enter yeni kutu açar, boş kutuda Enter listeyi bitirir. Not listesinde `3/5` gibi ilerleme görünür.
 
-**Yeni not**'un yanındaki simge şablonları açar: toplantı, yayın kontrolü ve hata incelemesi hazır gelir. Hepsini değiştirebilir, silebilir, kendi şablonunuzu ekleyebilirsiniz; açık bir notu **Şablon olarak kaydet** ile de şablona çevirebilirsiniz. Şablonlar bütün projelerde aynıdır; `{tarih}` ve `{proje}` yeni notta kendiliğinden dolar.
+**Yeni not**'un yanındaki simge şablonları açar: toplantı, yayın kontrolü ve hata incelemesi hazır gelir. Hepsini değiştirebilir, silebilir, kendi şablonunuzu ekleyebilirsiniz; açık bir notu **Şablon olarak kaydet** ile de şablona çevirebilirsiniz. Şablonlar bütün projelerde aynıdır; `{tarih}` ve `{proje}` (ya da `{date}` ve `{project}`) yeni notta kendiliğinden dolar.
 
 ### Kaynak klasörü
 
@@ -156,10 +172,11 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
 src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
+src/js/lang/    çeviriler: en (İngilizce). Türkçe metin kodun içindedir; dili core/i18n seçer
 src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
-build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri
+build/          tek dosyada birleştirme, simge listesi (icons.mjs), çeviri denetimi (texts.mjs) ve CSP özetleri
 tests/          uçtan uca test (kurulu Edge/Chrome ile)
 ```
 
@@ -174,6 +191,7 @@ npm test
 `npm test` önce paketi üretir, sonra testleri çalıştırır. Yalnızca paket için `npm run build` yeterlidir.
 
 - `dist/WorkNote.html` elle düzenlenmez; betik özeti tutmayacağı için tarayıcı çalıştırmaz.
+- Ekranda görünen her metin `t('Kaydet')` biçiminde Türkçe yazılır, İngilizcesi `src/js/lang/en.js` dosyasına eklenir. Karşılığı olmayan, artık kullanılmayan ya da `{alan}`ları tutmayan metin derlemeyi durdurur. Çoğul ve aynı yazılıp farklı çevrilen metinler için `src/js/core/i18n.js` başındaki açıklamaya bakın.
 - Şema değişikliği, `src/js/core/database.js` içindeki `MIGRATIONS` dizisinin sonuna yeni adım eklenerek yapılır. Eski veritabanları açılışta kendiliğinden yükseltilir.
 - Bootstrap 5.3, Lucide simgeleri ve Figtree yazı tipi derlemede dosyanın içine gömülür; sayfa bunları internetten istemez. Yeni simge `build/icons.mjs` listesine eklenir.
 - Sürüm numarası `package.json` dosyasından gelir.

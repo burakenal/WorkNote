@@ -2,10 +2,11 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const { el, button, reveal, empty } = WN.ui;
 
   const GROUPS = [
-    ['late', 'Geciken'], ['today', 'Bugün'], ['doing', 'Devam eden'], ['waiting', 'Bekleyen'], ['later', 'Sonraki'], ['undated', 'Tarihi olmayan'], ['done', 'Bugün biten'],
+    ['late', t('Geciken')], ['today', t('Bugün')], ['doing', t('Devam eden')], ['waiting', t('Bekleyen')], ['later', t('Sonraki')], ['undated', t('Tarihi olmayan')], ['done', t('Bugün biten')],
   ];
   const FOCUS = new Set(['late', 'today', 'doing', 'waiting']); // üstteki sayaçlar
   const LONG = new Set(['later', 'undated']); // bugünü ilgilendirmeyen gruplar kısa başlar
@@ -22,7 +23,7 @@
   function render($host, { ws }) {
     const add = () => WN.shell.newTask();
     const $line = el('p.page-line');
-    const $focus = el('ul.card.focus', { 'aria-label': 'İş sayıları' });
+    const $focus = el('ul.card.focus', { 'aria-label': t('İş sayıları') });
 
     /** Başlıktaki cümle ve sayaçlar; listeyle aynı gruplardan beslenir. Sayaca basınca o gruba kayar; sonuncusu günün ilerlemesidir. */
     function summarize(open, grouped, today) {
@@ -33,8 +34,8 @@
       $focus.empty().prop('hidden', !grouped.size).append(
         GROUPS.filter(([key]) => FOCUS.has(key)).map(([key, title]) => el('li', {}, el(`button.stat.${key}`, {
           type: 'button', disabled: !count(key), on: { click: () => reveal($host.find(`[data-group="${key}"]`)[0]) },
-        }, stat(title, count(key).toLocaleString('tr-TR'))))),
-        el('li', {}, el('div.stat.done', { title: 'Geciken ve bugünkü işlerle birlikte' }, stat('Bugün biten', `${count('done')}/${total}`))));
+        }, stat(title, count(key).toLocaleString(WN.locale))))),
+        el('li', {}, el('div.stat.done', { title: t('Geciken ve bugünkü işlerle birlikte') }, stat(t('Bugün biten'), `${count('done')}/${total}`))));
     }
 
     const { $card } = WN.tasks.board(ws, {
@@ -46,14 +47,14 @@
         summarize(open, grouped, WN.dayKey(now));
         return GROUPS.map(([key, title]) => ({ key, title, tasks: grouped.get(key) ?? [], limit: LONG.has(key) ? ROWS : Infinity }));
       },
-      none: () => empty('tasks', 'Açık iş yok', 'Projelere eklediğiniz işler burada toplanır: önce gecikenler ve bugünküler, sonra devam edenler ve bekleyenler.',
-        button('İlk işi ekle', { variant: 'primary', click: add })),
+      none: () => empty('tasks', t('Açık iş yok'), t('Projelere eklediğiniz işler burada toplanır: önce gecikenler ve bugünküler, sonra devam edenler ve bekleyenler.'),
+        button(t('İlk işi ekle'), { variant: 'primary', click: add })),
       onChange: () => WN.shell.renderSidebar(),
     });
     $host.append(
       WN.visual.pageHead({
-        title: 'Bugün', hint: el('p.hint', { text: WN.formatLongDay(new Date()) }), line: $line,
-        actions: button('Yeni iş', { icon: 'plus', variant: 'primary', title: 'Son tarihi bugün olan iş ekle', click: add }),
+        title: t('Bugün'), hint: el('p.hint', { text: WN.formatLongDay(new Date()) }), line: $line,
+        actions: button(t('Yeni iş'), { icon: 'plus', variant: 'primary', title: t('Son tarihi bugün olan iş ekle'), click: add }),
       }),
       $focus, $card);
   }

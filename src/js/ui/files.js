@@ -2,6 +2,7 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, iconButton, fileIcon, empty, copy, reportError } = WN.ui;
   const TEXT_LIMIT = 1024 * 1024;
 
@@ -38,7 +39,7 @@
       objectUrl = null;
     }
 
-    const back = () => iconButton('Dosya listesine dön', 'previous', () => {
+    const back = () => iconButton(t('Dosya listesine dön'), 'previous', () => {
       $host.removeClass('detail');
       $browser.find('[aria-current]').trigger('focus');
     }).addClass('pane-back');
@@ -46,7 +47,7 @@
     function hint() {
       release();
       $host.removeClass('detail');
-      $preview.empty().append(empty(null, 'Dosya seçin', 'Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.'));
+      $preview.empty().append(empty(null, t('Dosya seçin'), t('Metin, PDF ve görseller burada açılır. Diğer türler için yolu kopyalayabilirsiniz.')));
     }
 
     async function openFolder(parts) {
@@ -55,14 +56,14 @@
       try {
         rows = await entries(ws, project, parts);
       } catch (error) {
-        if (isCurrent()) $browser.empty().append(crumbs(parts), empty(null, 'Klasör açılamadı', WN.errorText(error)));
+        if (isCurrent()) $browser.empty().append(crumbs(parts), empty(null, t('Klasör açılamadı'), WN.errorText(error)));
         return;
       }
       if (!isCurrent()) return;
       const focused = $browser[0].contains(document.activeElement);
       $browser.empty().append(
         crumbs(parts),
-        rows.length > 0 && el('div.file-columns', { 'aria-hidden': 'true' }, ['Ad', 'Boyut', 'Değiştirilme'].map((text) => el('span', { text }))),
+        rows.length > 0 && el('div.file-columns', { 'aria-hidden': 'true' }, [t('Ad'), t('Boyut'), t('Değiştirilme')].map((text) => el('span', { text }))),
         rows.length ? el('ul.file-list', {}, rows.map((row) => {
           const path = [...parts, row.name];
           const open = () => (row.kind === 'directory' ? openFolder(path) : openFile(path));
@@ -70,23 +71,23 @@
             el('span.file-name', {}, icon(row.kind === 'directory' ? 'folder' : fileIcon(row.name)), el('span', { text: row.name })),
             row.size !== undefined && el('small.file-size', { text: WN.formatSize(row.size) }),
             row.modified && el('small.file-date', { text: WN.formatRelative(row.modified), title: WN.formatDate(row.modified) })));
-        })) : empty(null, 'Klasör boş', 'Bu klasörde dosya yok.'));
+        })) : empty(null, t('Klasör boş'), t('Bu klasörde dosya yok.')));
       if (focused) $browser.find('.file-item, .link').last().trigger('focus');
     }
 
     function crumbs(parts) {
       const label = project.folder || ws.root.name;
-      return el('nav.crumbs', { 'aria-label': 'Klasör yolu' },
+      return el('nav.crumbs', { 'aria-label': t('Klasör yolu') },
         [label, ...parts].map((name, index) => [
           index > 0 && icon('chevron'),
           el('button.link', { type: 'button', text: name, on: { click: () => openFolder(parts.slice(0, index)) } }),
         ]),
-        el('span.spacer'), iconButton('Yolu kopyala', 'copy', () => copyPath(parts)));
+        el('span.spacer'), iconButton(t('Yolu kopyala'), 'copy', () => copyPath(parts)));
     }
 
     function copyPath(parts) {
       const { path, absolute } = ws.fullPath(project, parts);
-      copy(path, absolute ? 'Yol kopyalandı.' : 'Göreli yol kopyalandı. Tam yol için Ayarlar\'a klasörün tam yolunu yazın.');
+      copy(path, absolute ? t('Yol kopyalandı.') : t('Göreli yol kopyalandı. Tam yol için Ayarlar\'a klasörün tam yolunu yazın.'));
     }
 
     async function openFile(parts) {
@@ -107,17 +108,17 @@
           el('div.preview-head', {}, back(),
             el('div', {}, el('strong', { text: name }), el('small', { text: `${WN.formatSize(file.size)} · ${WN.formatDate(file.lastModified)}` })),
             el('span.spacer'),
-            content.text !== undefined && !content.truncated && button('Nota aktar', {
+            content.text !== undefined && !content.truncated && button(t('Nota aktar'), {
               click: () => WN.views.notes.importText(ws, project, name, content.text).catch(reportError),
             }),
-            button('Yolu kopyala', { click: () => copyPath(parts) }),
-            iconButton('Kopyasını indir', 'download', () => download(file))),
+            button(t('Yolu kopyala'), { click: () => copyPath(parts) }),
+            iconButton(t('Kopyasını indir'), 'download', () => download(file))),
           content.build());
       } catch (error) {
         if (ticket === request && isCurrent()) {
           release();
           $host.addClass('detail');
-          $preview.empty().append(el('div.preview-head', {}, back(), el('strong', { text: name })), empty(null, 'Dosya açılamadı', WN.errorText(error)));
+          $preview.empty().append(el('div.preview-head', {}, back(), el('strong', { text: name })), empty(null, t('Dosya açılamadı'), WN.errorText(error)));
         }
       }
     }
@@ -129,7 +130,7 @@
           build: () => {
             const $image = el('div.preview-image', {}, el('img', {
               src: urlFor(file), alt: file.name,
-              on: { error: () => $image.replaceWith(empty(null, 'Görsel açılamadı', 'Dosya bozuk ya da uzantısı içeriğiyle uyuşmuyor olabilir.')) },
+              on: { error: () => $image.replaceWith(empty(null, t('Görsel açılamadı'), t('Dosya bozuk ya da uzantısı içeriğiyle uyuşmuyor olabilir.'))) },
             }));
             return $image;
           },
@@ -140,12 +141,12 @@
       }
       const text = WN.files.decodeText(new Uint8Array(await file.slice(0, TEXT_LIMIT).arrayBuffer()));
       if (text === null) {
-        return { build: () => empty(null, 'Bu dosya türü önizlenemiyor', 'Yolu kopyalayıp Dosya Gezgini\'nde ya da kendi programında açabilirsiniz. İndirilen kopyada yapılan değişiklik özgün dosyaya yansımaz.') };
+        return { build: () => empty(null, t('Bu dosya türü önizlenemiyor'), t('Yolu kopyalayıp Dosya Gezgini\'nde ya da kendi programında açabilirsiniz. İndirilen kopyada yapılan değişiklik özgün dosyaya yansımaz.')) };
       }
       const truncated = file.size > TEXT_LIMIT;
       return {
         text, truncated,
-        build: () => [truncated && el('p.notice', { text: 'Dosya büyük olduğu için ilk 1 MB gösteriliyor.' }), el('pre.preview-text', { text, tabindex: '0' })],
+        build: () => [truncated && el('p.notice', { text: t('Dosya büyük olduğu için ilk 1 MB gösteriliyor.') }), el('pre.preview-text', { text, tabindex: '0' })],
       };
     }
 

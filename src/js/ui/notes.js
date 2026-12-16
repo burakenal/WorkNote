@@ -2,6 +2,7 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, iconButton, empty, confirm, reportError, toast } = WN.ui;
 
   /** "3/5": işaretli ve toplam onay kutusu; kutu yoksa boş. */
@@ -24,9 +25,9 @@
       const focused = $list[0].contains(document.activeElement);
       recount();
       $list.empty().append(
-        el('div.pane-head', {}, el('h2', { text: notes.length ? `${notes.length} not` : 'Notlar' }), el('span.spacer'),
-          iconButton('Şablondan yeni not', 'template', fromTemplate),
-          button('Yeni not', { icon: 'plus', click: () => leaveThen(() => edit(blank())) })),
+        el('div.pane-head', {}, el('h2', { text: notes.length ? t('{count} not', { count: notes.length }) : t('Notlar') }), el('span.spacer'),
+          iconButton(t('Şablondan yeni not'), 'template', fromTemplate),
+          button(t('Yeni not'), { icon: 'plus', click: () => leaveThen(() => edit(blank())) })),
         el('ul', {}, notes.map((note) => el('li', {}, el('button.note-item', {
           type: 'button', 'aria-current': note.id === draft?.id ? 'true' : null,
           on: { click: () => { if (note.id === draft?.id) $host.addClass('detail'); else leaveThen(() => edit(note)); } },
@@ -50,9 +51,9 @@
     async function leaveThen(next) {
       if (!draft?.isDirty()) { next(); return; }
       const save = await confirm({
-        title: 'Değişiklikler kaydedilsin mi?',
-        text: 'Açık notta kaydedilmemiş değişiklikler var. Vazgeçerseniz notta kalırsınız.',
-        submit: 'Kaydet ve geç', variant: 'primary',
+        title: t('Değişiklikler kaydedilsin mi?'),
+        text: t('Açık notta kaydedilmemiş değişiklikler var. Vazgeçerseniz notta kalırsınız.'),
+        submit: t('Kaydet ve geç'), variant: 'primary',
       });
       if (!save || !isCurrent()) return;
       try {
@@ -65,15 +66,15 @@
 
     /** inList: dar alanda liste görünür kalır; not yalnızca geniş alandaki boşluğu doldurmak için açılmıştır. */
     function edit(note, inList = false) {
-      const $title = el('input.note-title-input', { type: 'text', val: note.title, placeholder: 'Başlık', 'aria-label': 'Not başlığı', maxlength: 200 });
-      const $body = el('textarea.note-body', { val: note.body, placeholder: 'Notunuzu yazın', 'aria-label': 'Not metni', spellcheck: 'false' });
-      const $save = button('Kaydet', { variant: 'primary', title: 'Ctrl+S', click: () => save().catch(reportError) });
+      const $title = el('input.note-title-input', { type: 'text', val: note.title, placeholder: t('Başlık'), 'aria-label': t('Not başlığı'), maxlength: 200 });
+      const $body = el('textarea.note-body', { val: note.body, placeholder: t('Notunuzu yazın'), 'aria-label': t('Not metni'), spellcheck: 'false' });
+      const $save = button(t('Kaydet'), { variant: 'primary', title: 'Ctrl+S', click: () => save().catch(reportError) });
       let saved = { title: note.title, body: note.body };
       let pinned = !!note.pinned;
 
       const $meta = el('p.note-meta');
-      const $progress = el('span.note-progress', { title: 'İşaretli onay kutuları' });
-      const $links = el('nav.note-links', { 'aria-label': 'Nottaki linkler' });
+      const $progress = el('span.note-progress', { title: t('İşaretli onay kutuları') });
+      const $links = el('nav.note-links', { 'aria-label': t('Nottaki linkler') });
       let shownLinks = null;
       const isDirty = () => $title.val() !== saved.title || $body.val() !== saved.body;
       // Şablondan açılmış not değiştirilmeden de kaydedilebilir; dokunulmadan çıkılırsa sorulmaz.
@@ -84,8 +85,8 @@
         $save.prop('disabled', !canSave());
         $progress.text(progressText($body.val()));
         $meta.toggleClass('dirty', dirty)
-          .text(dirty ? 'Kaydedilmemiş değişiklikler var' : note.id ? `Son düzenleme: ${WN.formatRelative(note.updated_at)}` : 'Yeni not')
-          .attr('title', note.id ? `Oluşturuldu: ${WN.formatDate(note.created_at)}` : null);
+          .text(dirty ? t('Kaydedilmemiş değişiklikler var') : note.id ? t('Son düzenleme: {date}', { date: WN.formatRelative(note.updated_at) }) : t('Yeni not'))
+          .attr('title', note.id ? t('Oluşturuldu: {date}', { date: WN.formatDate(note.created_at) }) : null);
         renderLinks();
       }
 
@@ -103,7 +104,7 @@
         const body = $body.val();
         const firstLine = body.split('\n').map((line) => line.trim()).find(Boolean) ?? '';
         const title = $title.val().trim() || firstLine.slice(0, 80);
-        if (!title) throw new WN.UserError('Boş not kaydedilemez. Bir başlık ya da metin yazın.');
+        if (!title) throw new WN.UserError(t('Boş not kaydedilemez. Bir başlık ya da metin yazın.'));
         $title.val(title);
         note = { ...note, title, body, pinned };
         note.id = ws.repo.saveNote(note);
@@ -128,7 +129,7 @@
 
       async function remove() {
         const accepted = await confirm({
-          title: 'Not silinsin mi?', text: `"${saved.title}" notu silinir. Yalnızca yedekten geri getirilebilir.`, submit: 'Notu sil',
+          title: t('Not silinsin mi?'), text: t('"{title}" notu silinir. Yalnızca yedekten geri getirilebilir.', { title: saved.title }), submit: t('Notu sil'),
         });
         if (!accepted) return;
         ws.repo.deleteNote(note.id);
@@ -146,16 +147,16 @@
 
       /** Şablon her seferinde baştan başlar: kutular boşaltılır, başlıktaki tarih yeniden dolacak alana döner. */
       function saveAsTemplate() {
-        const title = $title.val().trim().replaceAll(WN.formatLongDay(note.created_at ?? new Date()), '{tarih}');
+        const title = $title.val().trim().replaceAll(WN.formatLongDay(note.created_at ?? new Date()), t('{tarih}'));
         const body = $body.val().replace(/^(\s*)☑/gm, '$1☐');
-        WN.templates.edit(ws, { title, body }, () => toast('Şablon kaydedildi. Yeni not düğmesinin yanından açabilirsiniz.'));
+        WN.templates.edit(ws, { title, body }, () => toast(t('Şablon kaydedildi. Yeni not düğmesinin yanından açabilirsiniz.')));
       }
 
       const $actions = el('div.note-actions');
       function renderActions() {
         $actions.empty().append(
-          note.id && iconButton(pinned ? 'Sabitlemeyi kaldır' : 'Başa sabitle', 'pin', togglePin, { 'aria-pressed': String(pinned) }),
-          note.id && iconButton('Notu sil', 'trash', remove));
+          note.id && iconButton(pinned ? t('Sabitlemeyi kaldır') : t('Başa sabitle'), 'pin', togglePin, { 'aria-pressed': String(pinned) }),
+          note.id && iconButton(t('Notu sil'), 'trash', remove));
       }
 
       draft = { id: note.id, isDirty, save };
@@ -163,13 +164,13 @@
       $title.add($body).on('input', update);
       WN.checklist.attach($body[0], mark);
       $editor.empty().append(
-        el('div.note-head', {}, iconButton('Not listesine dön', 'previous', backToList).addClass('pane-back'), $title, $actions, $save),
+        el('div.note-head', {}, iconButton(t('Not listesine dön'), 'previous', backToList).addClass('pane-back'), $title, $actions, $save),
         el('div.note-bar', {}, $meta, $progress, el('span.spacer'),
-          button('Onay kutusu', { small: true, title: 'Satıra onay kutusu koyar ya da kaldırır. Kutuya tıklamak ya da Ctrl+Enter işaretler.', click: () => WN.checklist.toggleLines($body[0]) }),
-          iconButton('Şablon olarak kaydet', 'template-add', saveAsTemplate)),
+          button(t('Onay kutusu'), { small: true, title: t('Satıra onay kutusu koyar ya da kaldırır. Kutuya tıklamak ya da Ctrl+Enter işaretler.'), click: () => WN.checklist.toggleLines($body[0]) }),
+          iconButton(t('Şablon olarak kaydet'), 'template-add', saveAsTemplate)),
         $body,
         $links,
-        el('p.hint.note-foot', { text: 'Notlar şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.' }));
+        el('p.hint.note-foot', { text: t('Notlar şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.') }));
       renderActions();
       renderList();
       update();
@@ -183,9 +184,9 @@
       guard(null);
       renderList();
       $host.addClass('detail');
-      $editor.empty().append(empty('notes', 'Bu projede henüz not yok', 'Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.',
-        button('İlk notu yaz', { variant: 'primary', click: () => edit(blank()) }),
-        button('Şablondan başla', { click: fromTemplate })));
+      $editor.empty().append(empty('notes', t('Bu projede henüz not yok'), t('Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.'),
+        button(t('İlk notu yaz'), { variant: 'primary', click: () => edit(blank()) }),
+        button(t('Şablondan başla'), { click: fromTemplate })));
     }
 
     const requested = notes.find((note) => note.id === options.noteId);
@@ -199,7 +200,7 @@
     const noteId = ws.repo.saveNote({ project_id: project.id, title, body, pinned: 0 });
     await ws.save();
     await WN.shell.open(project.id, 'notes', { noteId });
-    toast('Dosya içeriği nota kopyalandı. Özgün dosya yerinde duruyor.');
+    toast(t('Dosya içeriği nota kopyalandı. Özgün dosya yerinde duruyor.'));
   }
 
   WN.views.notes = { render, importText };

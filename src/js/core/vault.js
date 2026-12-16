@@ -11,6 +11,7 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const ITERATIONS = 600000;
   const MIN_PASSWORD = 10;
   const SESSION_KEY = 'worknote.vault.key';
@@ -48,7 +49,7 @@
         'raw', params.wrappedKey, kek, { name: 'AES-GCM', iv: params.wrapIv },
         'AES-GCM', true, ['encrypt', 'decrypt']);
     } catch {
-      throw new WN.WrongPasswordError('Ana parola yanlış.');
+      throw new WN.WrongPasswordError(t('Ana parola yanlış.'));
     }
   }
 
@@ -113,7 +114,7 @@
           { name: 'AES-GCM', iv, additionalData: encoder.encode(recordId) }, key, payload);
         return JSON.parse(decoder.decode(plain));
       } catch {
-        throw new WN.UserError('Kayıt çözülemedi. Veri bozulmuş olabilir; yedekten geri yüklemeyi deneyin.');
+        throw new WN.UserError(t('Kayıt çözülemedi. Veri bozulmuş olabilir; yedekten geri yüklemeyi deneyin.'));
       }
     }
 
@@ -131,7 +132,7 @@
     }
 
     #requireKey() {
-      if (!this.#key) throw new WN.UserError('Kasa kilitli.');
+      if (!this.#key) throw new WN.UserError(t('Kasa kilitli.'));
       return this.#key;
     }
   }
@@ -140,8 +141,8 @@
 
   /** Yeni parola kuralı; sorun yoksa null döner. */
   Vault.validate = function (password, repeat) {
-    if (password.length < MIN_PASSWORD) return `Ana parola en az ${MIN_PASSWORD} karakter olmalı.`;
-    if (password !== repeat) return 'Parolalar birbiriyle aynı değil.';
+    if (password.length < MIN_PASSWORD) return t('Ana parola en az {count} karakter olmalı.', { count: MIN_PASSWORD });
+    if (password !== repeat) return t('Parolalar birbiriyle aynı değil.');
     return null;
   };
 

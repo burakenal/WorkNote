@@ -2,6 +2,8 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
+
   const KINDS = ['release', 'task', 'entry', 'note', 'commit']; // bir günün içindeki sıra
   const LOOK_BACK = 7; // "dün": son bir haftada kayıt olan en yakın gün (pazartesi günü cuma)
 
@@ -12,7 +14,7 @@
   }
 
   /** Günlük satırı ve rapor maddesi: "2.4.1 yayınlandı (Canlı): Giriş hatası düzeltildi" */
-  const releaseText = ({ version, environment, detail }) => `${version} yayınlandı (${environment})${detail && `: ${detail}`}`;
+  const releaseText = ({ version, environment, detail }) => `${t('{version} yayınlandı ({environment})', { version, environment })}${detail && `: ${detail}`}`;
 
   /**
    * from ile until (hariç) arasındaki günlerin maddeleri; gün, proje, tür ve saat sırasında.
@@ -29,8 +31,8 @@
       ...stored.entries.map((row) => ({ kind: 'entry', id: row.id, project_id: row.project_id, title: row.text, day: row.day, at: Date.parse(row.created_at) })),
       ...stored.notes.flatMap((row) => {
         const note = { kind: 'note', id: row.id, project_id: row.project_id, title: row.title };
-        const created = { ...note, ...at(row.created_at), detail: 'eklendi' };
-        const updated = { ...note, ...at(row.updated_at), detail: 'güncellendi' };
+        const created = { ...note, ...at(row.created_at), detail: t('eklendi') };
+        const updated = { ...note, ...at(row.updated_at), detail: t('güncellendi') };
         return created.day === updated.day ? [created] : [created, updated];
       }),
       ...commits.map((row) => ({ kind: 'commit', id: row.hash, project_id: row.project_id, title: row.title, detail: row.repository, day: WN.dayKey(new Date(row.at)), at: row.at })),
@@ -66,12 +68,13 @@
     const yesterday = addDays(today, -1);
     const open = repo.openTasks();
     const plan = open.filter((task) => task.status === 'doing' || (task.status === 'todo' && task.due && task.due <= today))
-      .map((task) => ({ project_id: task.project_id, title: `${task.title} (${task.status === 'doing' ? 'devam ediyor' : 'yapılacak'})` }));
+      .map((task) => ({ project_id: task.project_id, title: `${task.title} (${task.status === 'doing' ? t('devam ediyor') : t('yapılacak')})` }));
     const named = (day) => WN.formatDayName(WN.fromDayKey(day));
+    const none = bullet(t('Kayıt yok'));
     return [
-      section(last && last !== yesterday ? named(last) : `Dün (${named(yesterday)})`, last ? byProject(repo, rows.filter((row) => row.day === last), '\n') : '- Kayıt yok'),
-      section(`Bugün (${named(today)})`, byProject(repo, [...rows.filter((row) => row.day === today), ...plan], '\n') || '- Kayıt yok'),
-      section('Beklenen', waitingFor(open).join('\n')),
+      section(last && last !== yesterday ? named(last) : t('Dün ({day})', { day: named(yesterday) }), last ? byProject(repo, rows.filter((row) => row.day === last), '\n') : none),
+      section(t('Bugün ({day})', { day: named(today) }), byProject(repo, [...rows.filter((row) => row.day === today), ...plan], '\n') || none),
+      section(t('Beklenen'), waitingFor(open).join('\n')),
     ].filter(Boolean).join('\n\n');
   }
 
@@ -81,10 +84,10 @@
     const rows = chosen(items(repo, commits, monday, until), options);
     const open = until > WN.dayKey(now) ? repo.openTasks() : [];
     return [
-      `Haftalık rapor: ${WN.formatDayRange(WN.fromDayKey(monday), WN.fromDayKey(addDays(monday, 6)))}`,
-      byProject(repo, rows, '\n\n') || 'Bu hafta kayıt yok.',
-      section('Devam eden', open.filter((task) => task.status === 'doing').map((task) => bullet(`${task.project}: ${task.title}`)).join('\n')),
-      section('Beklenen', waitingFor(open).join('\n')),
+      t('Haftalık rapor: {range}', { range: WN.formatDayRange(WN.fromDayKey(monday), WN.fromDayKey(addDays(monday, 6))) }),
+      byProject(repo, rows, '\n\n') || t('Bu hafta kayıt yok.'),
+      section(t('Devam eden'), open.filter((task) => task.status === 'doing').map((task) => bullet(`${task.project}: ${task.title}`)).join('\n')),
+      section(t('Beklenen'), waitingFor(open).join('\n')),
     ].filter(Boolean).join('\n\n');
   }
 

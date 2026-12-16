@@ -5,6 +5,7 @@
 (function (WN, $) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, iconButton, field: formField, cardHead, modal, copy, reportError } = WN.ui;
 
   const pick = () => WN.files.pickDirectory({ id: 'worknote-source', mode: 'read' });
@@ -29,15 +30,15 @@
   function field(projectId = null) {
     let saved = null;
     let value = null;
-    const $row = el('div.source-field', { role: 'group', 'aria-label': 'Kaynak klasörü' });
+    const $row = el('div.source-field', { role: 'group', 'aria-label': t('Kaynak klasörü') });
 
     function draw() {
       $row.empty().append(
-        el(`span.source-name${value ? '' : '.none'}`, {}, icon('folder'), el('span', { text: value?.name ?? 'Seçilmedi' })),
-        button(value ? 'Değiştir' : 'Klasör seç', {
+        el(`span.source-name${value ? '' : '.none'}`, {}, icon('folder'), el('span', { text: value?.name ?? t('Seçilmedi') })),
+        button(value ? t('Değiştir') : t('Klasör seç'), {
           click: () => pick().then((handle) => { if (handle) { value = handle; draw(); } }).catch(reportError),
         }),
-        value && button('Kaldır', { click: () => { value = null; draw(); } }));
+        value && button(t('Kaldır'), { click: () => { value = null; draw(); } }));
     }
 
     draw();
@@ -49,8 +50,8 @@
       }).catch(reportError);
     }
     return {
-      $node: el('div.field', {}, el('span.form-label', { text: 'Kaynak klasörü' }), $row,
-        el('p.form-text', { text: 'Kaynak kodun bu bilgisayardaki yeri; her yerde olabilir. Yalnızca git geçmişi okunur. Seçim bu tarayıcıda kalır, çalışma alanıyla taşınmaz.' })),
+      $node: el('div.field', {}, el('span.form-label', { text: t('Kaynak klasörü') }), $row,
+        el('p.form-text', { text: t('Kaynak kodun bu bilgisayardaki yeri; her yerde olabilir. Yalnızca git geçmişi okunur. Seçim bu tarayıcıda kalır, çalışma alanıyla taşınmaz.') })),
       async save(id) {
         if (value === saved) return;
         await (value ? WN.sources.set(id, value) : WN.sources.clear(id));
@@ -60,7 +61,7 @@
 
   /** Proje özetindeki kart: seçilmiş klasördeki depoların etkin dalı ve burada yapılan son commit. */
   function card({ ws, project, isCurrent }) {
-    const $card = el('section.card.source', { 'aria-label': 'Kaynak kod' });
+    const $card = el('section.card.source', { 'aria-label': t('Kaynak kod') });
     let shown = null;
 
     const choose = () => pick().then(async (handle) => {
@@ -91,19 +92,19 @@
 
     /** Klasörün tam yolunu sorar; kaydedilince onSaved çağrılır. */
     function askPath({ folder, path }, submit, onSaved) {
-      const $path = el('input', { type: 'text', val: path, placeholder: `C:\\Projeler\\${folder}`, autocomplete: 'off', spellcheck: 'false' });
+      const $path = el('input', { type: 'text', val: path, placeholder: t('C:\\Projeler\\{folder}', { folder }), autocomplete: 'off', spellcheck: 'false' });
       modal({
-        title: 'Klasörün yolu',
+        title: t('Klasörün yolu'),
         body: [
-          el('p.hint', { text: `Tarayıcı, seçtiğiniz klasörün tam yolunu bildirmez. Dosya Gezgini'nde "${folder}" klasörüne sağ tıklayıp "Yol olarak kopyala" deyin ve buraya yapıştırın.` }),
-          formField('Yol', $path, 'Yalnızca bu tarayıcıda kalır. Klasörü değiştirmedikçe yeniden sorulmaz.'),
+          el('p.hint', { text: t('Tarayıcı, seçtiğiniz klasörün tam yolunu bildirmez. Dosya Gezgini\'nde "{folder}" klasörüne sağ tıklayıp "Yol olarak kopyala" deyin ve buraya yapıştırın.', { folder }) }),
+          formField(t('Yol'), $path, t('Yalnızca bu tarayıcıda kalır. Klasörü değiştirmedikçe yeniden sorulmaz.')),
         ],
         submit,
         onSubmit: async () => {
           const value = cleanPath($path.val());
-          if (!value) throw new WN.UserError(`Klasörün tam yolunu yazın. Örnek: C:\\Projeler\\${folder}`);
+          if (!value) throw new WN.UserError(t('Klasörün tam yolunu yazın. Örnek: C:\\Projeler\\{folder}', { folder }));
           const last = value.split(/[\\/]/).at(-1);
-          if (last && WN.fold(last) !== WN.fold(folder)) throw new WN.UserError(`Yol, seçtiğiniz "${folder}" klasörüyle bitmeli.`);
+          if (last && WN.fold(last) !== WN.fold(folder)) throw new WN.UserError(t('Yol, seçtiğiniz "{folder}" klasörüyle bitmeli.', { folder }));
           await WN.sources.setPath(project.id, value);
           await load();
           onSaved?.();
@@ -113,38 +114,38 @@
 
     /** VS Code'da açar: yol biliniyorsa bağlantı, bilinmiyorsa önce yolu soran düğme. name: klasörün içindeki depo. */
     function opener({ folder, path }, name = '') {
-      const label = name ? `${name} deposunu VS Code'da aç` : "VS Code'da aç";
+      const label = name ? t('{name} deposunu VS Code\'da aç', { name }) : t('VS Code\'da aç');
       const spec = name ? 'icon-btn' : 'btn.btn-light.btn-sm';
       const content = [icon('editor'), !name && label];
       if (path) {
         return el(`a.${spec}`, { href: editorUrl(name ? inside(path, name) : path), title: label, 'aria-label': label, 'data-repository': name }, content);
       }
       const openLink = () => $card.find('a[data-repository]').filter((_, link) => link.dataset.repository === name)[0]?.click();
-      return el(`button.${spec}`, { type: 'button', title: label, 'aria-label': label, on: { click: () => askPath({ folder, path }, 'Kaydet ve aç', openLink) } }, content);
+      return el(`button.${spec}`, { type: 'button', title: label, 'aria-label': label, on: { click: () => askPath({ folder, path }, t('Kaydet ve aç'), openLink) } }, content);
     }
 
     function draw({ state, folder, path, handle, repositories = [], text }) {
       $card.prop('hidden', false);
       const message = {
-        loading: 'Okunuyor…',
-        none: 'Seçilmedi. Etkin dalı burada, commit\'leri Günlük\'te görmek için kaynak kodun klasörünü seçin.',
-        waiting: 'Tarayıcı bu klasör için yeniden izin istiyor.',
-        ready: 'Bu klasörde ve bir alt düzeyinde git deposu bulunamadı. Deponun kendi klasörünü seçin.',
+        loading: t('Okunuyor…'),
+        none: t('Seçilmedi. Etkin dalı burada, commit\'leri Günlük\'te görmek için kaynak kodun klasörünü seçin.'),
+        waiting: t('Tarayıcı bu klasör için yeniden izin istiyor.'),
+        ready: t('Bu klasörde ve bir alt düzeyinde git deposu bulunamadı. Deponun kendi klasörünü seçin.'),
         failed: text,
       }[state];
       $card.toggleClass('slim', !repositories.length).empty().append(
-        cardHead('Kaynak kod',
+        cardHead(t('Kaynak kod'),
           path ? el('span.source-path', {},
-            el('button.link', { type: 'button', text: path, title: 'Yolu düzenle', on: { click: () => askPath({ folder, path }, 'Kaydet') } }),
-            iconButton('Yolu kopyala', 'copy', () => copy(path, 'Yol kopyalandı.')))
+            el('button.link', { type: 'button', text: path, title: t('Yolu düzenle'), on: { click: () => askPath({ folder, path }, t('Kaydet')) } }),
+            iconButton(t('Yolu kopyala'), 'copy', () => copy(path, t('Yol kopyalandı.'))))
             : folder && el('small', { text: folder }),
           el('span.spacer'),
-          state === 'waiting' && button('İzin ver', { small: true, click: () => WN.files.ensurePermission(handle, 'read').then(load).catch(reportError) }),
+          state === 'waiting' && button(t('İzin ver'), { small: true, click: () => WN.files.ensurePermission(handle, 'read').then(load).catch(reportError) }),
           folder && opener({ folder, path }),
-          state !== 'loading' && button(state === 'none' ? 'Kaynak klasörü seç' : 'Klasörü değiştir', { small: true, click: choose })),
+          state !== 'loading' && button(state === 'none' ? t('Kaynak klasörü seç') : t('Klasörü değiştir'), { small: true, click: choose })),
         repositories.length ? el('ul.repositories', {}, repositories.map(({ name, branch, last }) => el('li', {},
-          icon('branch'), el('strong', { text: branch || 'dal yok', title: 'Etkin dal' }), name && el('span.repository', { text: name }),
-          el('span.last-commit', { text: last?.title ?? 'Bu kopyada commit yapılmamış', title: last && 'Bu kopyada yapılan son commit' }),
+          icon('branch'), el('strong', { text: branch || t('dal yok'), title: t('Etkin dal') }), name && el('span.repository', { text: name }),
+          el('span.last-commit', { text: last?.title ?? t('Bu kopyada commit yapılmamış'), title: last && t('Bu kopyada yapılan son commit') }),
           last && el('small', { text: WN.formatRelative(last.at), title: WN.formatDate(last.at) }),
           name && opener({ folder, path }, name))))
           : el('p.card-empty', { text: message }));

@@ -208,6 +208,9 @@ a:is(.btn, .icon-btn) { text-decoration: none; }
 .form-label { margin: 0; font-size: 14px; font-weight: var(--weight-label); }
 .form-text { margin: 0; font-size: 13px; color: var(--muted); }
 .form-check { display: flex; align-items: center; gap: 10px; min-height: 0; margin: 0; padding: 0; }
+.check-row { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-block: 4px; }
+.check-row > .link { padding: 0; font-size: 14px; }
+.check-row .form-check > span { min-width: 0; overflow-wrap: anywhere; }
 .form-check-input { float: none; margin: 0 !important; width: 18px; height: 18px; background-color: var(--surface); border-color: var(--line-strong); }
 .form-check-input:checked { background-color: var(--brand); border-color: var(--brand); }
 .form-check-input:focus { box-shadow: var(--ring); border-color: var(--line-strong); }
@@ -270,7 +273,10 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .facts li { display: flex; gap: 12px; }
 .fact-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: rgb(255 255 255 / 16%); border-radius: 11px; }
 .facts p { font-size: 14px; line-height: 1.45; }
-.start-main { display: grid; align-items: center; padding: 28px clamp(24px, 6vw, 96px); }
+.start-main { position: relative; display: grid; align-items: center; padding: 28px clamp(24px, 6vw, 96px); }
+.languages { position: absolute; top: 24px; right: 32px; display: flex; gap: 16px; font-size: 14px; }
+.languages .link[aria-pressed="true"] { font-weight: var(--weight-label); text-decoration: none; cursor: default; }
+.languages .link[aria-pressed="false"] { color: var(--muted); }
 .start-card { display: grid; gap: 16px; width: min(600px, 100%); min-width: 0; }
 .start-card h1 { font-size: 27px; }
 .start-card h1 + p { margin-top: -10px; color: var(--muted); }
@@ -593,6 +599,7 @@ button.stat:focus-visible { outline-offset: -3px; }
 .version { flex: 0 1 auto; min-width: 0; padding: 0 8px; overflow: hidden; font-size: 13.5px; font-weight: var(--weight-label); line-height: 22px; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); background: var(--selected); border-radius: 6px; }
 .environment-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: 1.5; }
 .environment-line > small { flex: none; width: 52px; }
+:lang(en) .environment-line > small { width: 70px; }
 .environment-line > a { min-width: 0; }
 .environment-line > .icon-btn { align-self: center; width: 24px; height: 24px; margin-block: -2px; }
 .environment-line > .icon-btn .icon { width: 15px; height: 15px; }
@@ -676,6 +683,12 @@ textarea.code { font-family: var(--mono); font-size: 14px; line-height: 1.55; ta
 .unlock-bar input { width: 250px; }
 .unlock-bar .form-error { flex-basis: 100%; }
 .secrets-bar { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.secrets-bar > .link { font-size: 14px; }
+.secrets-bar > :not(.secrets-filter, .spacer) { flex: none; }
+.secrets-filter { display: flex; gap: 8px; min-width: 0; }
+.secrets-filter > .filter { flex: 0 1 auto; width: 230px; margin: 0; }
+.secrets-filter > .filter > input { min-height: 38px; background-color: var(--surface); border-color: var(--line-mid); }
+.secrets-filter > .form-select { flex: 0 1 auto; width: auto; min-width: 0; max-width: 220px; font-size: 14px; text-overflow: ellipsis; }
 
 /* Kayıtlar tek tabloda hizalanır; dar alanda sütunlar alt alta iner. */
 .secret-list { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; overflow: hidden; }
@@ -819,6 +832,10 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .overview-grid { grid-template-columns: minmax(0, 1fr); }
   .secret-list { grid-template-columns: minmax(0, 1fr) auto; }
   .secret-columns { display: none !important; }
+  .secrets-bar { flex-wrap: wrap; }
+  .secrets-filter { order: 1; flex: 1 0 100%; flex-wrap: wrap; } /* başlık ve düğmenin altına iner */
+  .secrets-filter > .filter { flex: 1 1 200px; }
+  .secrets-filter > .form-select { flex: 1 1 130px; max-width: none; }
   .stat { padding-inline: 14px; }
   .stats .hint { display: none; } /* beş sayı yan yana kalır, açıklama sığmaz */
   .secret:has(.secret-fields) .secret-head { padding-bottom: 2px; }
@@ -842,6 +859,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .journal-add > input[type="date"] { flex: 0 1 143px; padding-inline: 10px; }
 }
 @container main (max-width: 560px) {
+  .secrets-filter > .filter { flex-basis: 100%; } /* iki liste altında yan yana */
   .tabs { gap: 0; justify-content: space-between; }
   .tab[data-count]::after { display: none; } /* beş sekme sayılarıyla sığmaz */
   /* Tarih ve durum, adın altındaki ikinci satıra iner. */
@@ -889,7 +907,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .chart .legend { order: 1; flex: 1 0 100%; }
   .plot-wrap { padding-right: 24px; }
   .weeks span { display: flex; justify-content: center; }
-  .weeks span:not(:nth-child(3n)) { visibility: hidden; }
+  .weeks span:not(:nth-child(3n + 2):nth-child(-n + 8), :last-child) { visibility: hidden; } /* 11. hafta gizli: sonuncusuyla çakışır */
   .weeks span:last-child { justify-content: flex-end; }
   /* Liste ile içerik yan yana sığmaz: liste görünür, seçilince içerik onun yerini alır. */
   .notes, .files { grid-template-columns: minmax(0, 1fr); }
@@ -912,6 +930,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .start-lead { max-width: none; margin: 0; font-size: 20px; }
   .facts { display: none; }
   .start-main { align-items: start; padding: 22px 24px; }
+  .languages { position: static; justify-content: flex-end; }
 }
 /* Dar pencerede yan menü, üst çubuktaki düğmeyle soldan açılan panele döner (shell.js: fitMenu; sınır orada da yazılıdır).
    Satırlar parmakla basılacak boydadır. */

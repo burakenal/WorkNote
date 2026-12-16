@@ -65,4 +65,13 @@
     path: async (project) => (await sources.get(project))?.path ?? '',
     setPath: async (project, path) => sources.put({ ...await sources.get(project), path }),
   };
+
+  // ---- WorkNote'un kendi klasörü; yeni sürüm uyarısı açıksa durur.
+  const home = handleStore('worknote-home', 'home', 'id');
+
+  WN.homeFolder = {
+    get: async () => (await home.get('home'))?.handle ?? null,
+    set: (handle) => home.put({ id: 'home', handle }),
+    clear: () => home.remove('home'),
+  };
 })(window.WN);

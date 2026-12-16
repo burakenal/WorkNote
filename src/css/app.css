@@ -862,7 +862,8 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 .notification.update { align-items: flex-start; max-width: min(520px, calc(100vw - 32px)); padding-right: 8px; }
 .notification.update > .icon { margin-top: 3px; }
 .notification.update > .btn { flex: none; }
-.notification.update p { font-size: 13.5px; color: var(--muted); }
+.notification.update :is(p, ul) { font-size: 13.5px; color: var(--muted); }
+.notification.update ul { display: grid; gap: 2px; margin: 2px 0 0; padding-left: 12px; list-style: '– '; }
 .notification.in-dialog { position: fixed; right: 16px; bottom: 16px; }
 
 /* ---------- Dar alan ---------- */

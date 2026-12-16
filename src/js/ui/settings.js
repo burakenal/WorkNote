@@ -113,7 +113,8 @@
         [t('Hakkında'), 'info',
           el('p.hint', { text: t('WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, date: WN.formatDate(WN.BUILT), path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) }),
           line(el('strong', { text: t('Güncelleme') }), t('GitHub\'daki son sürüme WorkNote.cmd bakar; düğme onu çalıştırır, bitince sayfa yenilenir. Bunun için WorkNote\'u önce bir kez WorkNote.cmd ile açın. Dosya size gönderildiyse yenisini gönderenden isteyin.'),
-            button(t('Yeni sürüme bak'), { icon: 'refresh', click: () => WN.update.start().catch(reportError) }))],
+            button(t('Yeni sürüme bak'), { icon: 'refresh', click: () => WN.update.start().catch(reportError) })),
+          WN.update.setting()],
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {
@@ -134,7 +135,7 @@
           await WN.shell.changeLanguage($language.val());
         }
       },
-      onClose: () => $(document).off('wn:index.settings'),
+      onClose: () => $(document).off('.settings'),
     });
 
     renderBackups(ws, $backups, dialog);

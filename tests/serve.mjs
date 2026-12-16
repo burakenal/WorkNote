@@ -2,6 +2,7 @@
 // Panelde klasör seçici yoktur; yalnızca o durumda, seçici tarayıcının özel dosya sistemindeki (OPFS) örnek klasöre yönlendirilir.
 // Kaynak klasörü seçilirken iki örnek deposu olan "Örnek Kaynak" klasörü verilir; commit'leri son birkaç güne dağılır.
 // portal-api'nin son iki commit'i push edilmemiştir.
+// Yeni sürüm uyarısı için WorkNote klasörü seçilirken, GitHub'da bekleyen dört değişikliği olan örnek bir "WorkNote" deposu verilir.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
@@ -33,6 +34,36 @@ if (!window.showDirectoryPicker) window.showDirectoryPicker = async ({ id } = {}
       await write(await git.getDirectoryHandle('logs', { create: true }), 'HEAD', titles.map((title, index) => hash(index - 1) + ' ' + hash(index) + ' Örnek Kişi <ornek@ornek.com> ' + seconds(index) + ' +0300\\tcommit: ' + title + '\\n').join(''));
     }
     return source;
+  }
+  if (id === 'worknote-home') {
+    const home = await storage.getDirectoryHandle('WorkNote', { create: true });
+    const put = async (path, data) => {
+      const parts = path.split('/');
+      const dir = await parts.slice(0, -1).reduce(async (parent, part) => (await parent).getDirectoryHandle(part, { create: true }), home);
+      const stream = await (await dir.getFileHandle(parts.at(-1), { create: true })).createWritable();
+      await stream.write(data);
+      await stream.close();
+    };
+    const object = async (hash, type, ...parts) => {
+      const body = new Blob(parts);
+      await put('.git/objects/' + hash.slice(0, 2) + '/' + hash.slice(2), await new Response(new Blob([type + ' ' + body.size + '\\0', body]).stream().pipeThrough(new CompressionStream('deflate'))).blob());
+    };
+    const bytes = (hash) => Uint8Array.from(hash.match(/../g), (pair) => parseInt(pair, 16));
+    const hash = (mark, index) => (mark + index).repeat(20);
+    const titles = ['Sürüm 1', 'Menüde arama hızlandı', 'Yeni sürüm gelince sayfada uyarı çıkar', 'Haftalık rapor yapıştırılınca biçimini korur', 'Koyu temada tablo çizgileri düzeltildi'];
+    for (const [index, title] of titles.entries()) {
+      await object(hash('d', index), 'tree', '100644 WorkNote.html\\0', bytes(hash('e', index)));
+      await object(hash('c', index), 'tree', '40000 dist\\0', bytes(hash('d', index)));
+      const at = Math.floor(Date.now() / 1000) - (titles.length - index) * 3600;
+      await object(hash('a', index), 'commit', 'tree ' + hash('c', index) + '\\n' + (index ? 'parent ' + hash('a', index - 1) + '\\n' : '') + 'author Ö <o@ornek.com> ' + at + ' +0300\\ncommitter Ö <o@ornek.com> ' + at + ' +0300\\n\\n' + title + '\\n');
+    }
+    await put('.git/HEAD', 'ref: refs/heads/main\\n');
+    await put('.git/config', '[remote "origin"]\\n\\turl = https://git.ornek.com/WorkNote.git\\n[branch "main"]\\n\\tremote = origin\\n\\tmerge = refs/heads/main\\n');
+    await put('.git/refs/heads/main', hash('a', 0) + '\\n');
+    await put('.git/refs/remotes/origin/main', hash('a', titles.length - 1) + '\\n');
+    await put('.git/FETCH_HEAD', hash('a', titles.length - 1) + '\\n');
+    await put('dist/WorkNote.html', document.querySelector('meta[name="worknote-build"]').outerHTML);
+    return home;
   }
   const root = await storage.getDirectoryHandle('Örnek Projeler', { create: true });
   const files = { 'Alfa Portal': ['okuma.txt', 'Sunucu: app01'], 'Işık Entegrasyon': ['plan.md', '# Plan'], Zeta: ['a.txt', 'a'] };

@@ -1,6 +1,6 @@
 /*
  * Git'in nesne deposundan commit okur: tek dosya halindeki nesneler (objects/ab/…) ve paketler (objects/pack).
- * git çalıştırılmaz, hiçbir şey yazılmaz. Dosya içerikleri okunmaz; yalnızca commit'in tarihi ve üst commit'leri gerekir.
+ * git çalıştırılmaz, hiçbir şey yazılmaz. Dosya içerikleri okunmaz; yalnızca commit'ler ve klasör listeleri (tree) okunur.
  */
 (function (WN) {
   'use strict';
@@ -126,7 +126,21 @@
     };
   }
 
-  /** Commit okuyucu: commit(özet) → { at, parents }; nesne bu kopyada yoksa (ör. sığ klon) null. */
+  /** Klasör listesindeki satırın özeti; yoksa null. Satırlar: "<izin> <ad>\0" ve ardından özetin baytları. */
+  function treeEntry(bytes, name, width) {
+    for (let at = 0; at < bytes.length;) {
+      const end = bytes.indexOf(0, at);
+      const row = new TextDecoder().decode(bytes.subarray(at, end));
+      at = end + 1 + width;
+      if (row.slice(row.indexOf(' ') + 1) === name) return toHash(bytes.subarray(end + 1, at));
+    }
+    return null;
+  }
+
+  /**
+   * commit(özet) → { at, parents, title, tree }; nesne bu kopyada yoksa (ör. sığ klon) null.
+   * fileHash(özet, yol) → dosyanın o commit'teki özeti; içerik aynıysa özet de aynıdır. Dosya yoksa null.
+   */
   function open(git) {
     const { optional } = WN.files;
     let packs = null;
@@ -156,16 +170,28 @@
       if (known.has(hash)) return known.get(hash);
       const bytes = await read(hash);
       if (!bytes) return null;
-      const [head] = new TextDecoder().decode(bytes).split('\n\n', 1);
+      const text = new TextDecoder().decode(bytes);
+      const [head] = text.split('\n\n', 1);
       const result = {
         at: Number(/^committer .*> (\d+)/m.exec(head)?.[1] ?? 0) * 1000,
         parents: [...head.matchAll(/^parent ([0-9a-f]+)$/gm)].map(([, parent]) => parent),
+        title: text.slice(head.length).trimStart().split('\n', 1)[0],
+        tree: /^tree ([0-9a-f]+)$/m.exec(head)?.[1],
       };
       known.set(hash, result);
       return result;
     }
 
-    return { commit };
+    async function fileHash(hash, path) {
+      let current = (await commit(hash))?.tree;
+      for (const name of path) {
+        const bytes = current && await read(current);
+        current = bytes ? treeEntry(bytes, name, hash.length / 2) : null;
+      }
+      return current ?? null;
+    }
+
+    return { commit, fileHash };
   }
 
   WN.gitObjects = { open };

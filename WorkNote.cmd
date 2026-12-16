@@ -6,6 +6,7 @@ rem "guncelle" ile çağrılırsa sayfayı açmaz: Ayarlar'daki "Yeni sürüme b
 cd /d "%~dp0"
 chcp 65001 >nul
 set "SELF=%~f0"
+set "ROOT=%~dp0."
 setlocal EnableDelayedExpansion
 set "GIT_TERMINAL_PROMPT=0"
 set "PAGE=dist/WorkNote.html"
@@ -21,6 +22,17 @@ if /i not "%~1"=="guncelle" (
   reg add "!LINK!" /ve /d "URL:WorkNote" /f >nul 2>nul
   reg add "!LINK!" /v "URL Protocol" /d "" /f >nul 2>nul
   reg add "!LINK!\shell\open\command" /ve /d "!RUN!" /f >nul 2>nul
+
+  rem Sayfanın "Yeni sürüm var" diyebilmesi için Windows yarım saatte bir git fetch çalıştırır. Hiçbir dosya değişmez, yeni
+  rem sürüm yalnızca öğrenilir. headless-git pencere açmaz; yeri git sürümüne göre değişir. Yoksa denetim kurulmaz.
+  set "GIT="
+  for /f "delims=" %%a in ('git --exec-path 2^>nul') do set "GIT=%%a"
+  if defined GIT (
+    set "GIT=!GIT:/=\!"
+    if exist "!GIT!\headless-git.exe" (set "GIT=!GIT!\headless-git.exe") else set "GIT=!GIT!\..\..\bin\headless-git.exe"
+    set "JOB=\"!GIT!\" -C \"!ROOT!\" -c credential.interactive=false fetch --quiet"
+    if exist "!GIT!" schtasks /create /tn "WorkNote-!USERNAME!" /sc minute /mo 30 /tr "!JOB!" /f >nul 2>nul
+  )
 )
 
 rem Güncelleme bu dosyayı da değiştirebilir. cmd dosyayı satır satır okur, parantez içini ise baştan belleğe alır;

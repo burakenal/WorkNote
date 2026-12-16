@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-ViMl19NEn+jDhXM+j6v84CX+mwXrK0mOr050j/01OI4=' 'wasm-unsafe-eval'; style-src 'sha256-NIm/PHe8VbSQaVkw4W+q2Tb8ufiHYVXTjY1M+AMQpFY='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-oK4DIKxj8E1ELIbrDv88m2kuchlJLlTuTRggOIsEl1c=' 'wasm-unsafe-eval'; style-src 'sha256-vMNHdoSn9X8oIExiYbMPb9dIZUf6E1FIVind9YgUOaY='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -885,7 +885,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .stats .hint { display: none; } /* beş sayı yan yana kalır, açıklama sığmaz */
   .secret:has(.secret-fields) .secret-head { padding-bottom: 2px; }
   .secret-fields, .secret > .form-error { grid-area: 2 / 1 / 3 / -1; display: block; margin: 0 6px 6px 30px; }
-  .secret-fields dt { position: static; clip-path: none; width: 88px; height: auto; font-size: 13.5px; font-weight: 400; color: var(--muted); }
+  .secret-fields dt { position: static; clip-path: none; width: 108px; height: auto; font-size: 13.5px; font-weight: 400; color: var(--muted); }
   .secret-value { flex: 1; }
 }
 @container main (min-width: 1360px) {
@@ -1083,6 +1083,12 @@ window.WN = window.WN || {};
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
   <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></symbol>
   <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /><rect width="20" height="8" x="2" y="14" rx="2" ry="2" /><line x1="6" x2="6.01" y1="6" y2="6" /><line x1="6" x2="6.01" y1="18" y2="18" /></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><path d="M12 12v-2" /><path d="M12 18v-2" /><path d="M16 12v-2" /><path d="M16 18v-2" /><path d="M2 11h1.5" /><path d="M20 18v-2" /><path d="M20.5 11H22" /><path d="M4 18v-2" /><path d="M8 12v-2" /><path d="M8 18v-2" /><rect x="2" y="6" width="20" height="10" rx="2" /></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="m10.586 5.414-5.172 5.172" /><path d="m18.586 13.414-5.172 5.172" /><path d="M6 12h12" /><circle cx="12" cy="20" r="2" /><circle cx="12" cy="4" r="2" /><circle cx="20" cy="12" r="2" /><circle cx="4" cy="12" r="2" /></symbol>
+  <symbol id="i-text-search" viewBox="0 0 24 24"><path d="M21 5H3" /><path d="M10 12H3" /><path d="M10 19H3" /><circle cx="17" cy="15" r="3" /><path d="m21 19-1.9-1.9" /></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><path d="M10 16h.01" /><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /><path d="M21.946 12.013H2.054" /><path d="M6 16h.01" /></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+  <symbol id="i-folder-sync" viewBox="0 0 24 24"><path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5" /><path d="M12 10v4h4" /><path d="m12 14 1.535-1.605a5 5 0 0 1 8 1.5" /><path d="M22 22v-4h-4" /><path d="m22 18-1.535 1.605a5 5 0 0 1-8-1.5" /></symbol>
   <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" /><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" /></symbol>
   <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2" /><path d="M11 13h4" /><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /></symbol>
   <symbol id="i-editor" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4" /><path d="m6 8-4 4 4 4" /><path d="m14.5 4-5 16" /></symbol>
@@ -2153,6 +2159,8 @@ window.WN.english = {
   'Web girişi': 'Web login',
   'Veritabanı': 'Database',
   'API anahtarı': 'API key',
+  'Dosya depolama (S3)': 'File storage (S3)',
+  'E-posta (SMTP)': 'Email (SMTP)',
   'Diğer': 'Other',
   'Kasayı kur': 'Set up vault',
   'Şifre kasasını kurun': 'Set up the password vault',
@@ -2188,12 +2196,34 @@ window.WN.english = {
   'Kaydedince Özet sekmesindeki Ortamlar kartına da eklenir.': 'When you save, it is also added to the Environments card in the Overview tab.',
   'Yeni ortam ekle': 'Add new environment',
   'Test ortamı yönetim paneli': 'Test environment admin panel',
+  '{kind}, test ortamı': '{kind}, test environment',
   'Kaydı düzenle': 'Edit entry',
   'Adres veya sunucu': 'Address or server',
+  'Sunucu ve port': 'Server and port',
+  'Sunucu adı veya IP': 'Server name or IP',
+  'Veritabanı adı': 'Database name',
+  'Veritabanı numarası': 'Database number',
+  'Gönderen adresi': 'Sender address',
+  'Etki alanı': 'Domain',
+  'Yönetim paneli': 'Admin panel',
+  'İstemci kimliği': 'Client ID',
+  'Erişim anahtarı': 'Access key',
+  'Gizli anahtar': 'Secret key',
   'Başlık ve adres aranabilsin diye şifrelenmez.': 'The title and address are not encrypted, so that they can be searched.',
   'Şifreli alanlar': 'Encrypted fields',
   'Ek bilgi': 'Extra details',
   'Bağlantı dizesi, API anahtarı, kurtarma kodu gibi.': 'Such as a connection string, API key or recovery code.',
+  'Kurtarma kodu, güvenlik sorusu gibi.': 'Such as a recovery code or security question.',
+  'Bağlantı dizesi, şema adı gibi.': 'Such as a connection string or schema name.',
+  'SSH anahtarı, uzak masaüstü ayarı gibi.': 'Such as an SSH key or remote desktop setting.',
+  'Token adresi, yetki kapsamı gibi.': 'Such as a token URL or scope.',
+  'Bağlantı dizesi, anahtar öneki gibi.': 'Such as a connection string or key prefix.',
+  'Exchange ve kuyruk adları gibi.': 'Such as exchange and queue names.',
+  'Index adları, API anahtarı gibi.': 'Such as index names or an API key.',
+  'Bölge (region), bağlantı ayarları gibi.': 'Such as the region or connection settings.',
+  'TLS ayarı, gönderim sınırı gibi.': 'Such as the TLS setting or sending limit.',
+  'SSH anahtarı, sunucu parmak izi gibi.': 'Such as an SSH key or server fingerprint.',
+  'Ön paylaşımlı anahtar, bağlantı grubu gibi.': 'Such as a pre-shared key or connection group.',
   'Başlık yazın.': 'Enter a title.',
   '"{title}" kaydı silinir. Yalnızca yedekten geri getirilebilir.': 'The entry "{title}" will be deleted. It can only be recovered from a backup.',
 
@@ -2969,6 +2999,8 @@ window.WN = window.WN || {};
     `
     ALTER TABLE projects ADD COLUMN position INTEGER;
     `,
+    // Tablolar değişmez. Bilgi kayıtlarının şifreli bölümüne türe özel alanlar (fields) eklendi; eski WorkNote.html kaydı düzenlerken bunları silerdi, sürüm numarası onu durdurur.
+    '',
   ];
 
   let engine = null;
@@ -7843,20 +7875,52 @@ window.WN = window.WN || {};
   WN.views.notes = { render, importText };
 })(window.WN);
 
-/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre ve ek bilgi kasa açılmadan okunamaz. */
+/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre, türe özel alanlar ve ek bilgi kasa açılmadan okunamaz. */
 (function (WN) {
   'use strict';
 
   const { t } = WN;
   const { el, icon, button, iconButton, field, checkbox, select, empty, modal, confirm, copy, reportError } = WN.ui;
 
+  // Türe özel alanlar, penceredeki sırasıyla. Kaydın şifreli bölümünde "fields" altında durur.
+  const FIELDS = {
+    database: t('Veritabanı adı'), index: t('Veritabanı numarası'), vhost: 'Virtual host', bucket: 'Bucket', folder: t('Klasör'),
+    sender: t('Gönderen adresi'), domain: t('Etki alanı'), panel: t('Yönetim paneli'),
+  };
+  // Kayıt penceresinde türe göre değişenler. address, username, password: alan adları; example: adres örneği;
+  // fields: görünecek türe özel alanlar ve örnekleri; extra: "Ek bilgi" açıklaması. Tür yalnızca farklı olanı yazar.
+  const FORM = {
+    address: t('Adres veya sunucu'), example: '', username: t('Kullanıcı adı'), password: t('Şifre'), fields: {},
+    extra: t('Bağlantı dizesi, API anahtarı, kurtarma kodu gibi.'),
+  };
+  const HOST = t('Sunucu ve port');
   const KINDS = [
-    ['web', t('Web girişi'), 'globe'], ['database', t('Veritabanı'), 'database'], ['server', t('Sunucu'), 'server'],
-    ['api', t('API anahtarı'), 'code'], ['vpn', 'VPN', 'shield'], ['other', t('Diğer'), 'key'],
+    ['web', t('Web girişi'), 'globe', { address: t('Adres'), example: 'https://panel.ornek.com', extra: t('Kurtarma kodu, güvenlik sorusu gibi.') }],
+    ['database', t('Veritabanı'), 'database', { address: HOST, example: 'sql01.ornek.local:1433', fields: { database: 'PortalDb' }, extra: t('Bağlantı dizesi, şema adı gibi.') }],
+    ['server', t('Sunucu'), 'server', { address: t('Sunucu adı veya IP'), example: 'app01.ornek.local', fields: { domain: 'ORNEK' }, extra: t('SSH anahtarı, uzak masaüstü ayarı gibi.') }],
+    ['api', t('API anahtarı'), 'code', {
+      address: t('Adres'), example: 'https://api.ornek.com', username: t('İstemci kimliği'), password: t('API anahtarı'), extra: t('Token adresi, yetki kapsamı gibi.'),
+    }],
+    ['redis', 'Redis', 'memory', { address: HOST, example: 'redis01.ornek.local:6379', fields: { index: '0' }, extra: t('Bağlantı dizesi, anahtar öneki gibi.') }],
+    ['rabbitmq', 'RabbitMQ', 'queue', {
+      address: HOST, example: 'rabbit01.ornek.local:5672', fields: { vhost: '/', panel: 'http://rabbit01:15672' }, extra: t('Exchange ve kuyruk adları gibi.'),
+    }],
+    ['elasticsearch', 'Elasticsearch', 'text-search', {
+      address: t('Adres'), example: 'https://elastic01.ornek.local:9200', fields: { panel: 'https://kibana01:5601' }, extra: t('Index adları, API anahtarı gibi.'),
+    }],
+    ['storage', t('Dosya depolama (S3)'), 'storage', {
+      address: t('Adres'), example: 'https://minio.ornek.local:9000', username: t('Erişim anahtarı'), password: t('Gizli anahtar'),
+      fields: { bucket: 'portal-dosyalar', panel: 'https://minio01:9001' }, extra: t('Bölge (region), bağlantı ayarları gibi.'),
+    }],
+    ['smtp', t('E-posta (SMTP)'), 'mail', { address: HOST, example: 'smtp.ornek.com:587', fields: { sender: 'bildirim@ornek.com' }, extra: t('TLS ayarı, gönderim sınırı gibi.') }],
+    ['ftp', 'FTP / SFTP', 'folder-sync', { address: HOST, example: 'sftp.ornek.com:22', fields: { folder: '/gelen' }, extra: t('SSH anahtarı, sunucu parmak izi gibi.') }],
+    ['vpn', 'VPN', 'shield', { example: 'vpn.ornek.com', fields: { domain: 'ORNEK' }, extra: t('Ön paylaşımlı anahtar, bağlantı grubu gibi.') }],
+    ['other', t('Diğer'), 'key', {}],
   ];
   const MASK = '••••••••';
   const isLinked = (environment, secret) => environment.secrets.some(({ id }) => id === secret?.id);
-  const kindOf = (key) => KINDS.find(([kind]) => kind === key) ?? [key, key, 'key'];
+  const kindOf = (key) => KINDS.find(([kind]) => kind === key) ?? [key, key, 'key', {}];
+  const formOf = (key) => ({ ...FORM, ...kindOf(key)[3] });
 
   const NO_FILTER = { text: '', environment: '', kind: '' };
   const NO_ENVIRONMENT = '-'; // ortam süzgecinde, hiçbir ortama bağlı olmayanlar
@@ -7932,13 +7996,13 @@ window.WN = window.WN || {};
     const environments = ws.repo.environments(project.id);
     const unlocked = ws.vault.unlocked;
 
-    // Listede yalnızca kullanıcı adı ve "ek bilgi var mı" tutulur; şifre, göster/kopyala anında çözülür.
+    // Listede yalnızca kullanıcı adı, türe özel alanlar ve "ek bilgi var mı" tutulur; şifre, göster/kopyala anında çözülür.
     const details = new Map();
     if (unlocked) {
       await Promise.all(rows.map(async (row) => {
         try {
           const data = await ws.vault.decrypt(row.id, row);
-          details.set(row.id, { username: data.username, hasPassword: !!data.password, hasExtra: !!data.extra });
+          details.set(row.id, { username: data.username, fields: data.fields ?? {}, hasPassword: !!data.password, hasExtra: !!data.extra });
         } catch (error) {
           details.set(row.id, { error: WN.errorText(error) });
         }
@@ -7949,7 +8013,7 @@ window.WN = window.WN || {};
     const entries = rows.map((row) => {
       const detail = details.get(row.id);
       const linked = environments.filter((environment) => isLinked(environment, row));
-      const words = [row.title, kindOf(row.kind)[1], row.url, detail?.username, ...linked.map(({ name }) => name)];
+      const words = [row.title, kindOf(row.kind)[1], row.url, detail?.username, ...Object.values(detail?.fields ?? {}), ...linked.map(({ name }) => name)];
       return { row, environments: linked, text: WN.fold(words.join(' ')), $node: item(context, row, detail, linked) };
     });
     const $count = el('h2', { text: rows.length ? t('{count} kayıt', { count: rows.length }) : t('Bilgiler'), 'aria-live': 'polite' });
@@ -8034,7 +8098,14 @@ window.WN = window.WN || {};
   function item(context, row, detail, environments) {
     const { ws } = context;
     const [, kind, kindIcon] = kindOf(row.kind);
+    const form = formOf(row.kind);
+    const link = (url, text, attrs) => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text, ...attrs });
     const url = WN.safeUrl(row.url);
+    const fields = Object.entries(FIELDS).filter(([key]) => detail?.fields?.[key]).map(([key, label]) => {
+      const value = detail.fields[key];
+      const panel = key === 'panel' && WN.safeUrl(value);
+      return panel ? link(panel, label, { title: value }) : el('span', { text: `${label}: ${value}` });
+    });
     const read = async () => ws.vault.decrypt(row.id, row);
     const guarded = (work) => () => work().catch(reportError);
 
@@ -8064,13 +8135,14 @@ window.WN = window.WN || {};
           el('strong', { text: row.title }),
           el('div.secret-meta', {}, el('span', { text: kind }),
             environments.length > 0 && el('span.secret-environments', { text: environments.map(({ name }) => name).join(', ') }),
-            row.url && (url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: row.url }) : el('span', { text: row.url })),
+            row.url && (url ? link(url, row.url) : el('span', { text: row.url })),
+            fields,
             detail?.hasExtra && $extraToggle))),
       detail?.error && el('p.form-error', { text: detail.error }),
       (detail?.username || detail?.hasPassword) && el('dl.secret-fields', {},
-        detail.username && el('div.username', {}, el('dt', { text: t('Kullanıcı') }), el('dd', {}, el('code.secret-value', { text: detail.username }),
+        detail.username && el('div.username', {}, el('dt', { text: form.username === FORM.username ? t('Kullanıcı') : form.username }), el('dd', {}, el('code.secret-value', { text: detail.username }),
           iconButton(t('Kullanıcı adını kopyala'), 'copy', () => copy(detail.username, t('Kullanıcı adı kopyalandı.'))))),
-        detail.hasPassword && el('div.password', {}, el('dt', { text: t('Şifre') }), el('dd', {}, $password, toggle,
+        detail.hasPassword && el('div.password', {}, el('dt', { text: form.password }), el('dd', {}, $password, toggle,
           iconButton(t('Şifreyi kopyala'), 'copy', guarded(async () => copy((await read()).password, t('Şifre kopyalandı.'))))))),
       detail && el('div.secret-actions', {},
         !detail.error && iconButton(t('Düzenle'), 'edit', guarded(async () => edit(context, { ...row, ...(await read()) }))),
@@ -8117,13 +8189,40 @@ window.WN = window.WN || {};
 
   function edit(context, secret) {
     const { ws, project, rerender } = context;
-    const $title = el('input', { type: 'text', val: secret?.title ?? '', maxlength: 200, placeholder: t('Test ortamı yönetim paneli') });
+    const $title = el('input', { type: 'text', val: secret?.title ?? '', maxlength: 200 });
     const $kind = select(KINDS, secret?.kind ?? 'web');
     const $url = el('input', { type: 'text', val: secret?.url ?? '', spellcheck: 'false' });
     const $username = el('input', { type: 'text', val: secret?.username ?? '', autocomplete: 'off', spellcheck: 'false' });
     const $password = el('input', { type: 'password', val: secret?.password ?? '', autocomplete: 'new-password', spellcheck: 'false' });
     const environments = environmentPicker(context, secret);
     const $extra = el('textarea', { rows: 4, val: secret?.extra ?? '', spellcheck: 'false' });
+    const special = Object.entries(FIELDS).map(([key, label]) => {
+      const $input = el('input', { type: 'text', val: secret?.fields?.[key] ?? '', maxlength: 500, autocomplete: 'off', spellcheck: 'false' });
+      return { key, $input, $node: field(label, $input) };
+    });
+    const $special = el('div.field-row', {}, special.map(({ $node }) => $node));
+    const $address = field(FORM.address, $url, t('Başlık ve adres aranabilsin diye şifrelenmez.'));
+    const $usernameField = field(FORM.username, $username);
+    const $passwordField = field(FORM.password, $password);
+    const $extraField = field(t('Ek bilgi'), $extra, FORM.extra);
+
+    /** Pencereyi seçili türe uydurur. Dolu alan, yeni türde olmasa da görünür kalır; yazılan bilgi kendiliğinden silinmez. */
+    function adapt() {
+      const kind = $kind.val();
+      const form = formOf(kind);
+      $title.attr('placeholder', kind === 'web' || kind === 'other' ? t('Test ortamı yönetim paneli') : t('{kind}, test ortamı', { kind: kindOf(kind)[1] }));
+      $url.attr('placeholder', form.example);
+      for (const [$field, label] of [[$address, form.address], [$usernameField, form.username], [$passwordField, form.password]]) $field.find('label').text(label);
+      $extraField.find('.form-text').text(form.extra);
+      for (const { key, $input, $node } of special) {
+        $input.attr('placeholder', form.fields[key] ?? '');
+        $node.prop('hidden', !Object.hasOwn(form.fields, key) && !$input.val().trim());
+      }
+      $special.prop('hidden', special.every(({ $node }) => $node.prop('hidden')));
+    }
+    $kind.on('change', adapt);
+    adapt();
+
     const toggle = iconButton(t('Şifreyi göster'), 'eye', () => {
       const hidden = $password.attr('type') === 'password';
       $password.attr('type', hidden ? 'text' : 'password');
@@ -8135,19 +8234,21 @@ window.WN = window.WN || {};
       body: [
         el('div.field-row', {}, field(t('Başlık'), $title), field(t('Tür'), $kind)),
         environments.$node,
-        field(t('Adres veya sunucu'), $url, t('Başlık ve adres aranabilsin diye şifrelenmez.')),
+        $address,
         el('fieldset', {},
           el('legend', { text: t('Şifreli alanlar') }),
-          field(t('Kullanıcı adı'), $username),
-          el('div.with-button', {}, field(t('Şifre'), $password), toggle),
-          field(t('Ek bilgi'), $extra, t('Bağlantı dizesi, API anahtarı, kurtarma kodu gibi.'))),
+          $special,
+          $usernameField,
+          el('div.with-button', {}, $passwordField, toggle),
+          $extraField),
       ],
       submit: t('Kaydet'),
       onSubmit: async () => {
         const title = $title.val().trim();
         if (!title) throw new WN.UserError(t('Başlık yazın.'));
         const id = secret?.id ?? ws.repo.newSecretId();
-        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val() });
+        const fields = Object.fromEntries(special.map(({ key, $input }) => [key, $input.val().trim()]).filter(([, value]) => value));
+        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val(), fields });
         ws.repo.saveSecret({
           id, projectId: project.id, title, kind: $kind.val(), url: $url.val().trim(), ...encrypted,
           environments: environments.save(),

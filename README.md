@@ -61,11 +61,31 @@ Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamla
 - **Yayın geçmişi** bütün ortamların yayınlarını listeler; düzeltmek ya da silmek için sürüme tıklayın. Ortam silinse de yayınları geçmişte ve Günlük'te kalır.
 - Ortamlar ve yayınlar Ctrl+K aramasında da çıkar.
 
+### Bilgi kaydı türleri
+
+**Bilgiler** sekmesinde kayıt eklerken seçtiğiniz **Tür**, penceredeki alanları, adlarını ve örnekleri değiştirir.
+
+| Tür | Türe özel alanlar |
+| --- | --- |
+| Veritabanı | Veritabanı adı |
+| Sunucu, VPN | Etki alanı |
+| Redis | Veritabanı numarası |
+| RabbitMQ | Virtual host, yönetim paneli |
+| Elasticsearch | Yönetim paneli |
+| Dosya depolama (S3) | Bucket, yönetim paneli; kullanıcı adı ve şifre yerine erişim anahtarı ve gizli anahtar |
+| E-posta (SMTP) | Gönderen adresi |
+| FTP / SFTP | Klasör |
+| API anahtarı | Kullanıcı adı ve şifre yerine istemci kimliği ve API anahtarı |
+| Web girişi, Diğer | Yok |
+
+- Türe özel alanlar da şifrelenir; kasa açıkken listede kaydın altında görünür.
+- Türü değiştirince dolu alanlar yerinde kalır. Yeni türde gerekmeyen bilgiyi siz silersiniz.
+
 ### Bilgiler listesini süzmek
 
 **Bilgiler** sekmesinin üstündeki kutu ve listeler kayıtları süzer; üçü birlikte de kullanılabilir.
 
-- Kutu ad, adres, tür ve ortamda arar; kasa açıkken kullanıcı adında da arar. Şifre ve ek bilgide aramaz.
+- Kutu ad, adres, tür ve ortamda arar; kasa açıkken kullanıcı adında ve türe özel alanlarda da arar. Şifre ve ek bilgide aramaz.
 - **Tüm ortamlar** ve **Tüm türler** listeleri, projede birden çok seçenek varsa görünür. Ortama bağlanmamış kayıtlar için **Ortamı olmayanlar**'ı seçin.
 - Filtre sekme değişince korunur, başka projeye geçince sıfırlanır. Yeni kaydettiğiniz kayıt filtreye uymuyorsa filtre kalkar ki kayıt görünsün.
 
@@ -158,7 +178,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 | Şifrelenir | Şifrelenmez |
 | --- | --- |
-| Kullanıcı adı, şifre, ek bilgi | İşler, günlük kayıtları, notlar, not şablonları, linkler, ortamlar, yayınlar, komutlar, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
+| Kullanıcı adı, şifre, türe özel alanlar, ek bilgi | İşler, günlük kayıtları, notlar, not şablonları, linkler, ortamlar, yayınlar, komutlar, proje bilgileri, kayıt başlığı ve adresi, dosya adları |
 
 - Şifreli alanlar AES-256-GCM ile korunur. Anahtar, ana paroladan PBKDF2-SHA256 (600.000 tur) ile türetilen bir anahtarla sarılır.
 - **Ana parola unutulursa şifreler geri getirilemez.** Kurtarma yolu yoktur; yalnızca kasa sıfırlanabilir.

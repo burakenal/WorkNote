@@ -1,17 +1,49 @@
-/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre ve ek bilgi kasa açılmadan okunamaz. */
+/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre, türe özel alanlar ve ek bilgi kasa açılmadan okunamaz. */
 (function (WN) {
   'use strict';
 
   const { t } = WN;
   const { el, icon, button, iconButton, field, checkbox, select, empty, modal, confirm, copy, reportError } = WN.ui;
 
+  // Türe özel alanlar, penceredeki sırasıyla. Kaydın şifreli bölümünde "fields" altında durur.
+  const FIELDS = {
+    database: t('Veritabanı adı'), index: t('Veritabanı numarası'), vhost: 'Virtual host', bucket: 'Bucket', folder: t('Klasör'),
+    sender: t('Gönderen adresi'), domain: t('Etki alanı'), panel: t('Yönetim paneli'),
+  };
+  // Kayıt penceresinde türe göre değişenler. address, username, password: alan adları; example: adres örneği;
+  // fields: görünecek türe özel alanlar ve örnekleri; extra: "Ek bilgi" açıklaması. Tür yalnızca farklı olanı yazar.
+  const FORM = {
+    address: t('Adres veya sunucu'), example: '', username: t('Kullanıcı adı'), password: t('Şifre'), fields: {},
+    extra: t('Bağlantı dizesi, API anahtarı, kurtarma kodu gibi.'),
+  };
+  const HOST = t('Sunucu ve port');
   const KINDS = [
-    ['web', t('Web girişi'), 'globe'], ['database', t('Veritabanı'), 'database'], ['server', t('Sunucu'), 'server'],
-    ['api', t('API anahtarı'), 'code'], ['vpn', 'VPN', 'shield'], ['other', t('Diğer'), 'key'],
+    ['web', t('Web girişi'), 'globe', { address: t('Adres'), example: 'https://panel.ornek.com', extra: t('Kurtarma kodu, güvenlik sorusu gibi.') }],
+    ['database', t('Veritabanı'), 'database', { address: HOST, example: 'sql01.ornek.local:1433', fields: { database: 'PortalDb' }, extra: t('Bağlantı dizesi, şema adı gibi.') }],
+    ['server', t('Sunucu'), 'server', { address: t('Sunucu adı veya IP'), example: 'app01.ornek.local', fields: { domain: 'ORNEK' }, extra: t('SSH anahtarı, uzak masaüstü ayarı gibi.') }],
+    ['api', t('API anahtarı'), 'code', {
+      address: t('Adres'), example: 'https://api.ornek.com', username: t('İstemci kimliği'), password: t('API anahtarı'), extra: t('Token adresi, yetki kapsamı gibi.'),
+    }],
+    ['redis', 'Redis', 'memory', { address: HOST, example: 'redis01.ornek.local:6379', fields: { index: '0' }, extra: t('Bağlantı dizesi, anahtar öneki gibi.') }],
+    ['rabbitmq', 'RabbitMQ', 'queue', {
+      address: HOST, example: 'rabbit01.ornek.local:5672', fields: { vhost: '/', panel: 'http://rabbit01:15672' }, extra: t('Exchange ve kuyruk adları gibi.'),
+    }],
+    ['elasticsearch', 'Elasticsearch', 'text-search', {
+      address: t('Adres'), example: 'https://elastic01.ornek.local:9200', fields: { panel: 'https://kibana01:5601' }, extra: t('Index adları, API anahtarı gibi.'),
+    }],
+    ['storage', t('Dosya depolama (S3)'), 'storage', {
+      address: t('Adres'), example: 'https://minio.ornek.local:9000', username: t('Erişim anahtarı'), password: t('Gizli anahtar'),
+      fields: { bucket: 'portal-dosyalar', panel: 'https://minio01:9001' }, extra: t('Bölge (region), bağlantı ayarları gibi.'),
+    }],
+    ['smtp', t('E-posta (SMTP)'), 'mail', { address: HOST, example: 'smtp.ornek.com:587', fields: { sender: 'bildirim@ornek.com' }, extra: t('TLS ayarı, gönderim sınırı gibi.') }],
+    ['ftp', 'FTP / SFTP', 'folder-sync', { address: HOST, example: 'sftp.ornek.com:22', fields: { folder: '/gelen' }, extra: t('SSH anahtarı, sunucu parmak izi gibi.') }],
+    ['vpn', 'VPN', 'shield', { example: 'vpn.ornek.com', fields: { domain: 'ORNEK' }, extra: t('Ön paylaşımlı anahtar, bağlantı grubu gibi.') }],
+    ['other', t('Diğer'), 'key', {}],
   ];
   const MASK = '••••••••';
   const isLinked = (environment, secret) => environment.secrets.some(({ id }) => id === secret?.id);
-  const kindOf = (key) => KINDS.find(([kind]) => kind === key) ?? [key, key, 'key'];
+  const kindOf = (key) => KINDS.find(([kind]) => kind === key) ?? [key, key, 'key', {}];
+  const formOf = (key) => ({ ...FORM, ...kindOf(key)[3] });
 
   const NO_FILTER = { text: '', environment: '', kind: '' };
   const NO_ENVIRONMENT = '-'; // ortam süzgecinde, hiçbir ortama bağlı olmayanlar
@@ -87,13 +119,13 @@
     const environments = ws.repo.environments(project.id);
     const unlocked = ws.vault.unlocked;
 
-    // Listede yalnızca kullanıcı adı ve "ek bilgi var mı" tutulur; şifre, göster/kopyala anında çözülür.
+    // Listede yalnızca kullanıcı adı, türe özel alanlar ve "ek bilgi var mı" tutulur; şifre, göster/kopyala anında çözülür.
     const details = new Map();
     if (unlocked) {
       await Promise.all(rows.map(async (row) => {
         try {
           const data = await ws.vault.decrypt(row.id, row);
-          details.set(row.id, { username: data.username, hasPassword: !!data.password, hasExtra: !!data.extra });
+          details.set(row.id, { username: data.username, fields: data.fields ?? {}, hasPassword: !!data.password, hasExtra: !!data.extra });
         } catch (error) {
           details.set(row.id, { error: WN.errorText(error) });
         }
@@ -104,7 +136,7 @@
     const entries = rows.map((row) => {
       const detail = details.get(row.id);
       const linked = environments.filter((environment) => isLinked(environment, row));
-      const words = [row.title, kindOf(row.kind)[1], row.url, detail?.username, ...linked.map(({ name }) => name)];
+      const words = [row.title, kindOf(row.kind)[1], row.url, detail?.username, ...Object.values(detail?.fields ?? {}), ...linked.map(({ name }) => name)];
       return { row, environments: linked, text: WN.fold(words.join(' ')), $node: item(context, row, detail, linked) };
     });
     const $count = el('h2', { text: rows.length ? t('{count} kayıt', { count: rows.length }) : t('Bilgiler'), 'aria-live': 'polite' });
@@ -189,7 +221,14 @@
   function item(context, row, detail, environments) {
     const { ws } = context;
     const [, kind, kindIcon] = kindOf(row.kind);
+    const form = formOf(row.kind);
+    const link = (url, text, attrs) => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text, ...attrs });
     const url = WN.safeUrl(row.url);
+    const fields = Object.entries(FIELDS).filter(([key]) => detail?.fields?.[key]).map(([key, label]) => {
+      const value = detail.fields[key];
+      const panel = key === 'panel' && WN.safeUrl(value);
+      return panel ? link(panel, label, { title: value }) : el('span', { text: `${label}: ${value}` });
+    });
     const read = async () => ws.vault.decrypt(row.id, row);
     const guarded = (work) => () => work().catch(reportError);
 
@@ -219,13 +258,14 @@
           el('strong', { text: row.title }),
           el('div.secret-meta', {}, el('span', { text: kind }),
             environments.length > 0 && el('span.secret-environments', { text: environments.map(({ name }) => name).join(', ') }),
-            row.url && (url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: row.url }) : el('span', { text: row.url })),
+            row.url && (url ? link(url, row.url) : el('span', { text: row.url })),
+            fields,
             detail?.hasExtra && $extraToggle))),
       detail?.error && el('p.form-error', { text: detail.error }),
       (detail?.username || detail?.hasPassword) && el('dl.secret-fields', {},
-        detail.username && el('div.username', {}, el('dt', { text: t('Kullanıcı') }), el('dd', {}, el('code.secret-value', { text: detail.username }),
+        detail.username && el('div.username', {}, el('dt', { text: form.username === FORM.username ? t('Kullanıcı') : form.username }), el('dd', {}, el('code.secret-value', { text: detail.username }),
           iconButton(t('Kullanıcı adını kopyala'), 'copy', () => copy(detail.username, t('Kullanıcı adı kopyalandı.'))))),
-        detail.hasPassword && el('div.password', {}, el('dt', { text: t('Şifre') }), el('dd', {}, $password, toggle,
+        detail.hasPassword && el('div.password', {}, el('dt', { text: form.password }), el('dd', {}, $password, toggle,
           iconButton(t('Şifreyi kopyala'), 'copy', guarded(async () => copy((await read()).password, t('Şifre kopyalandı.'))))))),
       detail && el('div.secret-actions', {},
         !detail.error && iconButton(t('Düzenle'), 'edit', guarded(async () => edit(context, { ...row, ...(await read()) }))),
@@ -272,13 +312,40 @@
 
   function edit(context, secret) {
     const { ws, project, rerender } = context;
-    const $title = el('input', { type: 'text', val: secret?.title ?? '', maxlength: 200, placeholder: t('Test ortamı yönetim paneli') });
+    const $title = el('input', { type: 'text', val: secret?.title ?? '', maxlength: 200 });
     const $kind = select(KINDS, secret?.kind ?? 'web');
     const $url = el('input', { type: 'text', val: secret?.url ?? '', spellcheck: 'false' });
     const $username = el('input', { type: 'text', val: secret?.username ?? '', autocomplete: 'off', spellcheck: 'false' });
     const $password = el('input', { type: 'password', val: secret?.password ?? '', autocomplete: 'new-password', spellcheck: 'false' });
     const environments = environmentPicker(context, secret);
     const $extra = el('textarea', { rows: 4, val: secret?.extra ?? '', spellcheck: 'false' });
+    const special = Object.entries(FIELDS).map(([key, label]) => {
+      const $input = el('input', { type: 'text', val: secret?.fields?.[key] ?? '', maxlength: 500, autocomplete: 'off', spellcheck: 'false' });
+      return { key, $input, $node: field(label, $input) };
+    });
+    const $special = el('div.field-row', {}, special.map(({ $node }) => $node));
+    const $address = field(FORM.address, $url, t('Başlık ve adres aranabilsin diye şifrelenmez.'));
+    const $usernameField = field(FORM.username, $username);
+    const $passwordField = field(FORM.password, $password);
+    const $extraField = field(t('Ek bilgi'), $extra, FORM.extra);
+
+    /** Pencereyi seçili türe uydurur. Dolu alan, yeni türde olmasa da görünür kalır; yazılan bilgi kendiliğinden silinmez. */
+    function adapt() {
+      const kind = $kind.val();
+      const form = formOf(kind);
+      $title.attr('placeholder', kind === 'web' || kind === 'other' ? t('Test ortamı yönetim paneli') : t('{kind}, test ortamı', { kind: kindOf(kind)[1] }));
+      $url.attr('placeholder', form.example);
+      for (const [$field, label] of [[$address, form.address], [$usernameField, form.username], [$passwordField, form.password]]) $field.find('label').text(label);
+      $extraField.find('.form-text').text(form.extra);
+      for (const { key, $input, $node } of special) {
+        $input.attr('placeholder', form.fields[key] ?? '');
+        $node.prop('hidden', !Object.hasOwn(form.fields, key) && !$input.val().trim());
+      }
+      $special.prop('hidden', special.every(({ $node }) => $node.prop('hidden')));
+    }
+    $kind.on('change', adapt);
+    adapt();
+
     const toggle = iconButton(t('Şifreyi göster'), 'eye', () => {
       const hidden = $password.attr('type') === 'password';
       $password.attr('type', hidden ? 'text' : 'password');
@@ -290,19 +357,21 @@
       body: [
         el('div.field-row', {}, field(t('Başlık'), $title), field(t('Tür'), $kind)),
         environments.$node,
-        field(t('Adres veya sunucu'), $url, t('Başlık ve adres aranabilsin diye şifrelenmez.')),
+        $address,
         el('fieldset', {},
           el('legend', { text: t('Şifreli alanlar') }),
-          field(t('Kullanıcı adı'), $username),
-          el('div.with-button', {}, field(t('Şifre'), $password), toggle),
-          field(t('Ek bilgi'), $extra, t('Bağlantı dizesi, API anahtarı, kurtarma kodu gibi.'))),
+          $special,
+          $usernameField,
+          el('div.with-button', {}, $passwordField, toggle),
+          $extraField),
       ],
       submit: t('Kaydet'),
       onSubmit: async () => {
         const title = $title.val().trim();
         if (!title) throw new WN.UserError(t('Başlık yazın.'));
         const id = secret?.id ?? ws.repo.newSecretId();
-        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val() });
+        const fields = Object.fromEntries(special.map(({ key, $input }) => [key, $input.val().trim()]).filter(([, value]) => value));
+        const encrypted = await ws.vault.encrypt(id, { username: $username.val(), password: $password.val(), extra: $extra.val(), fields });
         ws.repo.saveSecret({
           id, projectId: project.id, title, kind: $kind.val(), url: $url.val().trim(), ...encrypted,
           environments: environments.save(),

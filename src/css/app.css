@@ -850,7 +850,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .stats .hint { display: none; } /* beş sayı yan yana kalır, açıklama sığmaz */
   .secret:has(.secret-fields) .secret-head { padding-bottom: 2px; }
   .secret-fields, .secret > .form-error { grid-area: 2 / 1 / 3 / -1; display: block; margin: 0 6px 6px 30px; }
-  .secret-fields dt { position: static; clip-path: none; width: 88px; height: auto; font-size: 13.5px; font-weight: 400; color: var(--muted); }
+  .secret-fields dt { position: static; clip-path: none; width: 108px; height: auto; font-size: 13.5px; font-weight: 400; color: var(--muted); }
   .secret-value { flex: 1; }
 }
 @container main (min-width: 1360px) {

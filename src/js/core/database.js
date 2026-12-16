@@ -178,6 +178,8 @@
     `
     ALTER TABLE projects ADD COLUMN position INTEGER;
     `,
+    // Tablolar değişmez. Bilgi kayıtlarının şifreli bölümüne türe özel alanlar (fields) eklendi; eski WorkNote.html kaydı düzenlerken bunları silerdi, sürüm numarası onu durdurur.
+    '',
   ];
 
   let engine = null;

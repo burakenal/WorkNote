@@ -258,7 +258,7 @@ try {
     await js("T.click('Bilgiler')");
     await until("!!T.button('Yeni kayıt')");
     await js("T.click('Yeni kayıt')");
-    await js(`T.fill('Başlık', 'Portal yönetimi'); T.fill('Adres veya sunucu', 'https://portal.ornek.test/yonetim'); T.fill('Kullanıcı adı', ${str(SECRET.username)}); T.fill('Şifre', ${str(SECRET.password)}); T.fill('Ek bilgi', ${str(SECRET.extra)}); T.click('Kaydet')`);
+    await js(`T.fill('Başlık', 'Portal yönetimi'); T.fill('Adres', 'https://portal.ornek.test/yonetim'); T.fill('Kullanıcı adı', ${str(SECRET.username)}); T.fill('Şifre', ${str(SECRET.password)}); T.fill('Ek bilgi', ${str(SECRET.extra)}); T.click('Kaydet')`);
     await until("document.querySelectorAll('.secret').length === 1 && T.saved()");
     const { bytes, db } = await readDatabase();
     assert.equal(db.prepare('SELECT title FROM secrets').get().title, 'Portal yönetimi');
@@ -308,7 +308,7 @@ try {
   });
 
   await test('javascript: adresi bağlantıya dönüşmez', async () => {
-    await js("T.click('Yeni kayıt'); T.fill('Başlık', 'Kötü adres'); T.fill('Adres veya sunucu', 'javascript:alert(1)'); T.click('Kaydet')");
+    await js("T.click('Yeni kayıt'); T.fill('Başlık', 'Kötü adres'); T.fill('Adres', 'javascript:alert(1)'); T.click('Kaydet')");
     await until("document.querySelectorAll('.secret').length === 2 && T.saved()");
     assert.deepEqual(await js("[...document.querySelectorAll('.secret a')].map((a) => a.getAttribute('href'))"), ['https://portal.ornek.test/yonetim']);
   });
@@ -732,7 +732,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [9, 'Eski not', true, false, 0]);
+    })()`), [10, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -1217,6 +1217,39 @@ try {
       await dialogClosed();
       await until(`![...document.querySelectorAll('.secret strong')].some((n) => n.textContent === ${str(title)})`);
     }
+  });
+
+  await test('kayıt penceresi türe göre değişir; türe özel alanlar şifreli saklanır, dolu alan tür değişince kaybolmaz', async () => {
+    const pick = (kind) => js(`(() => { const node = T.field('Tür'); node.value = ${str(kind)}; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const labels = () => js("[...T.scope().querySelectorAll('fieldset label')].filter(T.visible).map((n) => n.textContent)");
+    const row = "[...document.querySelectorAll('.secret')].find((n) => n.querySelector('strong').textContent === 'Zeta kuyruğu')";
+    await openProject('Zeta', 'Bilgiler');
+    await js("T.click('Yeni kayıt')");
+    assert.deepEqual(await labels(), ['Kullanıcı adı', 'Şifre', 'Ek bilgi']);
+    await pick('storage');
+    assert.deepEqual(await labels(), ['Bucket', 'Yönetim paneli', 'Erişim anahtarı', 'Gizli anahtar', 'Ek bilgi']);
+    await pick('redis');
+    assert.deepEqual(await labels(), ['Veritabanı numarası', 'Kullanıcı adı', 'Şifre', 'Ek bilgi']);
+    await pick('rabbitmq');
+    assert.deepEqual(await labels(), ['Virtual host', 'Yönetim paneli', 'Kullanıcı adı', 'Şifre', 'Ek bilgi']);
+    await js("T.fill('Başlık', 'Zeta kuyruğu'); T.fill('Sunucu ve port', 'rabbit01:5672'); T.fill('Virtual host', 'zeta-gizli-vhost'); T.fill('Yönetim paneli', 'http://rabbit01:15672/'); T.click('Kaydet')");
+    await dialogClosed();
+    await until(`!!${row} && T.saved()`);
+    assert.deepEqual(await js(`[/RabbitMQ/.test(${row}.textContent), /Virtual host: zeta-gizli-vhost/.test(${row}.textContent), ${row}.querySelector('a').href]`), [true, true, 'http://rabbit01:15672/']);
+    const { bytes } = await readDatabase();
+    assert.equal(bytes.includes(Buffer.from('zeta-gizli-vhost')), false, 'türe özel alan düz metin yazılmamalı');
+
+    await js(`${row}.querySelector('[title=Düzenle]').click()`);
+    await until("!!document.querySelector('dialog[open]')");
+    await pick('other');
+    assert.deepEqual(await labels(), ['Virtual host', 'Yönetim paneli', 'Kullanıcı adı', 'Şifre', 'Ek bilgi'], 'dolu alan gizlenmemeli');
+    await js("T.fill('Yönetim paneli', ''); T.click('Kaydet')");
+    await dialogClosed();
+    await until(`/Diğer/.test(${row}.textContent)`);
+    assert.deepEqual(await js(`[/zeta-gizli-vhost/.test(${row}.textContent), !!${row}.querySelector('a')]`), [true, false]);
+    await js(`${row}.querySelector('[title=Sil]').click(); T.click('Kaydı sil')`);
+    await dialogClosed();
+    await until(`!${row}`);
   });
 
   await test('yayın eklenince ortamın sürümü değişir; ileri tarih reddedilir; geçmiş düzenlenir ve silinir', async () => {
@@ -1790,7 +1823,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '9|sig|ş|reddedildi');
+    })()`), '10|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

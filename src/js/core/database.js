@@ -180,6 +180,10 @@
     `,
     // Tablolar değişmez. Bilgi kayıtlarının şifreli bölümüne türe özel alanlar (fields) eklendi; eski WorkNote.html kaydı düzenlerken bunları silerdi, sürüm numarası onu durdurur.
     '',
+    // Elle yazılan talep numarası, başında # olmadan; '' = talep linkindeki numara kullanılır.
+    `
+    ALTER TABLE tasks ADD COLUMN ticket TEXT NOT NULL DEFAULT '';
+    `,
   ];
 
   let engine = null;

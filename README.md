@@ -32,10 +32,14 @@ Arayüz Türkçe ve İngilizcedir. Dili **Ayarlar > Genel > Dil** alanından ya 
 
 ### İşler ve Bugün
 
-Her projenin bir **İşler** sekmesi vardır. Yeni işi üstteki kutuya yazıp Enter'a basın; son tarih, öncelik, talep linki ve ayrıntı için işin adına tıklayın.
+Her projenin bir **İşler** sekmesi vardır. Yeni işi üstteki kutuya yazıp Enter'a basın; son tarih, öncelik, talep numarası ve ayrıntı için işin adına tıklayın.
 
 - Kutuyu işaretleyince iş biter, işareti kaldırınca **Yapılacak** durumuna döner. Durum sağdaki listeden de değişir.
 - **Bekliyor** seçilince kimden ne beklendiği sorulur.
+- İşin üzerine gelince **dal adını** ve **commit başlığını** kopyalayan iki düğme çıkar: `feature/1432-giris-ekrani-acilmiyor` ve `Giriş ekranı açılmıyor (#1432)`. İş penceresinde ikisi de yazdıkça görünür, kaydetmeden kopyalanır.
+- **Talep no** boşsa numara talep linkinden alınır (`…/browse/PORTAL-12`, `…/issues/1432`, `…?workitem=1432`). Numarası olmayan işte adlar yalnızca işin adından oluşur.
+- İş penceresinde, başlığında talep numarası geçen commit'ler de görünür. Bunun için projenin [kaynak klasörü](#kaynak-klasörü) seçilmiş olmalıdır; yalnızca bu bilgisayarda yapılan commit'ler listelenir. `#` olmadan yazılan bir ve iki haneli sayılar numara sayılmaz.
+- Biçimler **Ayarlar > İşler**'den değişir; `{no}` talep numarası, `{başlık}` işin adıdır. Commit başlığını `#` ile başlatmayın: git, mesajı düzenleyicide açınca bu satırı yorum sayıp siler.
 - **Ctrl+I** her ekrandan yeni iş açar. Açık notunuz kaydedilmemişse de olduğu gibi kalır.
 
 Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede toplar: geciken, bugün, devam eden, bekleyen, sonraki, tarihi olmayan ve bugün biten. Her iş uyduğu ilk grupta bir kez görünür. Menüdeki sayı, geciken ve bugün bitmesi gereken işlerdir. Üstteki sayaçlara basınca o gruba inilir; **Bugün biten**, geciken ve bugünkü işlerden kaçının bittiğini gösterir. Arşivdeki projelerin işleri bu sayfaya girmez.
@@ -199,7 +203,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 ## Geliştirme
 
 ```
-src/js/core/    veri katmanı: vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler ve push durumu), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
+src/js/core/    veri katmanı: naming (dal adı ve commit başlığı), vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler ve push durumu), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
 src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
 src/js/lang/    çeviriler: en (İngilizce). Türkçe metin kodun içindedir; dili core/i18n seçer
 src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar

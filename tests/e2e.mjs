@@ -732,7 +732,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [10, 'Eski not', true, false, 0]);
+    })()`), [11, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -818,6 +818,54 @@ try {
     const [task] = await storedTasks();
     assert.deepEqual([task.title, task.url, task.due, task.priority], ['Oturum hatası', 'https://talep.ornek.com/ALFA-1', await day(-2), 1]);
     assert.equal(await js("T.text('.task-day.late')"), '2 gün gecikti');
+  });
+
+  await test('dal adı ve commit başlığı yazılan işten üretilir; numara yoksa yalnızca ad kalır', async () => {
+    assert.deepEqual(await js(`(() => {
+      const { formats, branch, commit, numberIn } = WN.naming;
+      const task = (title, ticket = '', url = '') => ({ title, ticket, url });
+      const both = (...values) => [branch(formats.branch, task(...values)), commit(formats.commit, task(...values))];
+      return [
+        both('IŞIK girişi: açılmıyor!', '1432'), both('#1432 - Giriş', '1432'), both('Giriş'), both('Giriş', '', 'https://j.ornek.com/browse/PORTAL-12'), both('!!!', '5'),
+        [branch('../{no} ~{başlık}.lock', task('Ad', '5')), commit('feat({no}): {title}', task('Ad'))],
+        ['https://x.com/a/issues/12?page=3', 'https://x.com/boards/4?selectedIssue=ABC-7', 'https://x.com/_boards?workitem=88', 'https://x.com/giris-2'].map(numberIn),
+      ];
+    })()`), [
+      ['feature/1432-isik-girisi-acilmiyor', 'IŞIK girişi: açılmıyor! (#1432)'], ['feature/1432-giris', 'Giriş (#1432)'], ['feature/giris', 'Giriş'],
+      ['feature/PORTAL-12-giris', 'Giriş (PORTAL-12)'], ['feature/5', '!!! (#5)'],
+      ['5-ad', 'feat: Ad'],
+      ['12', 'ABC-7', '88', ''],
+    ]);
+  });
+
+  await test('dal adı ve commit başlığı işten kopyalanır, biçimi Ayarlar\'dan değişir', async () => {
+    const names = () => js("[...document.querySelectorAll('.copy-line > span')].map((n) => n.textContent)");
+    const copyFromRow = (label) => js(`(() => { window.copied = null; [...document.querySelectorAll('.task')].find((n) => n.textContent.includes('Oturum hatası')).querySelector('[aria-label="${label}"]').click(); return window.copied; })()`);
+    await js(`${inTask('Oturum hatası', 'title')}.click()`);
+    assert.deepEqual(await names(), ['feature/ALFA-1-oturum-hatasi', 'Oturum hatası (ALFA-1)'], 'numara linkten gelir');
+    assert.equal(await js("T.field('Talep no').placeholder"), 'ALFA-1');
+    await js("T.fill('Talep no', '#1432')");
+    assert.deepEqual(await names(), ['feature/1432-oturum-hatasi', 'Oturum hatası (#1432)']);
+    await js("T.click('Dal adını kopyala')");
+    assert.equal(await js('window.copied'), 'feature/1432-oturum-hatasi', 'kaydetmeden kopyalanır');
+    await js("T.click('Kaydet')");
+    await dialogClosed();
+    assert.deepEqual((await storedTasks()).map((row) => row.ticket), ['1432', '']);
+    assert.equal(await js("T.text('.task-meta a')"), '#1432');
+    assert.equal(await copyFromRow('Commit başlığını kopyala'), 'Oturum hatası (#1432)');
+    assert.match(await search('1432'), /İşler.*Oturum hatası/);
+    await js("T.set(document.getElementById('global-search'), '')");
+
+    await js("T.click('Ayarlar'); T.fill('Dal adı', 'ozellik/yeni'); T.click('Kaydet')");
+    await until("/geçmeli/.test(T.scope().querySelector('.form-error')?.textContent)");
+    await js("T.fill('Dal adı', 'ozellik/{başlık}_{no}')");
+    assert.match(await js("T.text('.settings')"), /Örnek: ozellik\/giris-ekrani-acilmiyor_1432/);
+    await js("T.click('Kaydet')");
+    await dialogClosed();
+    assert.equal(await copyFromRow('Dal adını kopyala'), 'ozellik/oturum-hatasi_1432');
+    await js("T.click('Ayarlar'); T.fill('Dal adı', ''); T.click('Kaydet')");
+    await dialogClosed();
+    assert.equal(await copyFromRow('Dal adını kopyala'), 'feature/1432-oturum-hatasi', 'boş biçim ilk hâline döner');
   });
 
   await test('Ctrl+I her ekranda iş ekler; açık, kaydedilmemiş nota dokunmaz', async () => {
@@ -1080,6 +1128,23 @@ try {
     await putRef('remotes/origin/ozellik/rapor', 'd');
     await js("window.dispatchEvent(new Event('focus'))");
     await until("document.querySelector('.repositories') && !document.querySelector('.unpushed')");
+  });
+
+  await test('iş penceresi numarası geçen commit\'leri gösterir, numara değişince liste de değişir', async () => {
+    const commits = "[...document.querySelectorAll('.task-commits li > span')].map((n) => n.textContent)";
+    await putRepository('Kaynak', 'is/', 'main', [
+      ['7', 'commit (initial): Giriş düzeltildi (#1432)', 2], ['8', 'commit: #14320 başka iş', 1], ['9', 'commit: 1432: ekran denendi'],
+    ]);
+    await openProject('Alfa Portal', 'İşler');
+    await js(`${inTask('Oturum hatası', 'title')}.click()`);
+    await until(`JSON.stringify(${commits}) === ${str(str(['1432: ekran denendi', 'Giriş düzeltildi (#1432)']))}`);
+    await js("T.fill('Talep no', '14320')");
+    await until(`JSON.stringify(${commits}) === ${str(str(['#14320 başka iş']))}`);
+    await js("T.fill('Talep no', '999')");
+    await until("document.querySelector('.task-commits') === null || !T.visible(document.querySelector('.task-commits'))");
+    await js("T.click('Vazgeç')");
+    await dialogClosed();
+    await js("T.root('Kaynak').then((dir) => dir.removeEntry('is', { recursive: true }))");
   });
 
   await test('kaynak klasörü yeni projede seçilir, Düzenle\'den kaldırılınca commit\'ler gider', async () => {
@@ -1823,7 +1888,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '10|sig|ş|reddedildi');
+    })()`), '11|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

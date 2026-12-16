@@ -14,6 +14,7 @@
     autoLockMinutes: '0', // 0: kullanıcı kilitleyene kadar açık kalır
     branchFormat: WN.naming.formats.branch,
     commitFormat: WN.naming.formats.commit,
+    meals: '{}', // portaldan yapıştırılan yemek listesi, güne göre (core/meals.js)
     ignored: 'node_modules, bin, obj, packages, dist, System Volume Information',
   };
 
@@ -56,6 +57,10 @@
     ignoredFolders() {
       return new Set(this.setting('ignored').split(',').map((name) => name.trim().toLowerCase()).filter(Boolean));
     }
+
+    meals() { return JSON.parse(this.setting('meals')); }
+
+    saveMeals(days) { this.setSetting('meals', JSON.stringify(days)); }
 
     // ---- Projeler
     /** Genel, sabitlenenler, diğerleri. Grup içinde kullanıcının sırası geçerlidir; sıralanmamış olanlar sona, ada göre gelir. */

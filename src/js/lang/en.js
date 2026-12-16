@@ -362,6 +362,27 @@ window.WN.english = {
   '{count} commit push edilmedi: {branches}': ['{count} commit not pushed: {branches}', '{count} commits not pushed: {branches}'],
   'Dallar: {branches}. Uzak deponun son bilinen hâline göre hesaplanır.': 'Branches: {branches}. Based on the last known state of the remote repository.',
 
+  // ---- Yemek listesi
+  'Yemek': 'Cafeteria',
+  'Listeyi al': 'Get menu',
+  'Listeyi güncelle': 'Update menu',
+  'Yemek listesini güncelle': 'Update cafeteria menu',
+  'Yemek listesi güncellendi.': 'Cafeteria menu updated.',
+  'Önceki menü': 'Previous menu',
+  'Sonraki menü': 'Next menu',
+  'Menünün günü': 'Menu date',
+  'Toplam {count} kcal': 'Total {count} kcal',
+  'Bu gün için menü yok.': 'No menu for this day.',
+  'Alınan liste {date} tarihinde bitiyor.': 'The saved menu ends on {date}.',
+  'Portaldaki yemek listesini bir kez yapıştırın; günün menüsü burada görünür.': 'Paste the menu from the portal once; the menu of the day appears here.',
+  'Portaldaki yemek listesini açın.': 'Open the menu on the portal.',
+  'Orada Ctrl+A, sonra Ctrl+C ile sayfayı kopyalayın.': 'Copy the page there with Ctrl+A, then Ctrl+C.',
+  'Buraya dönüp Ctrl+V ile yapıştırın.': 'Come back here and paste with Ctrl+V.',
+  'Kopyalanan sayfa': 'Copied page',
+  'Portal, listeyi bugünden başlatır. Geçmiş günler için oradaki tarihi değiştirin.': 'The portal starts the list from today. For past days, change the date there.',
+  'Metinde yemek listesi bulunamadı. Portal sayfasında Ctrl+A ve Ctrl+C ile sayfanın tamamını kopyalayın.': 'No menu found in the text. Copy the whole portal page with Ctrl+A and Ctrl+C.',
+  '{count} gün okundu: {range}': ['{count} day read: {range}', '{count} days read: {range}'],
+
   // ---- Günlük ve raporlar
   '{version} yayınlandı ({environment})': '{version} released ({environment})',
   'eklendi': 'added',

@@ -380,6 +380,22 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .stat .hint { font-size: 13px; line-height: 1.4; }
 .focus { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
 .focus[hidden] { display: none; }
+/* Yemek kartı tek satırdır: ad, gün, yemekler, toplam. Dar yerde yemekler alta iner. */
+.meals { flex-flow: row wrap; align-items: center; gap: 6px 16px; margin-bottom: 14px; padding: 8px 10px 8px 16px; }
+.meals > h2 { font-size: 15.5px; }
+.meal-nav { display: flex; align-items: center; gap: 4px; }
+.meal-nav[hidden] { display: none; }
+.meal-nav > input { width: 142px; min-height: 0; padding: 4px 8px; font-size: 14px; }
+.meal-nav > small { min-width: 26px; font-size: 13.5px; color: var(--muted); }
+.meal-nav .icon-btn:disabled { opacity: .4; }
+.meal-nav .icon-btn:disabled:hover { color: var(--icon-button); background: none; }
+.meal-nav .btn:disabled { display: none; }
+.meal-menu { flex: 1 1 360px; font-size: 14.5px; }
+.meal-menu > ul { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 0; list-style: none; }
+.meal-menu small { margin-left: 5px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meal-total { color: var(--muted); font-variant-numeric: tabular-nums; }
+.meal-steps { margin: 0 0 14px; padding-left: 20px; }
+.meal-steps > li + li { margin-top: 4px; }
 .push-notice { display: grid; gap: 8px; }
 .push-notice:not(:empty) { margin-bottom: 14px; }
 .push-notice .link { padding: 0; }
@@ -925,6 +941,9 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .focus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .focus > li:last-child { grid-column: 1 / -1; }
   .week-days { gap: 0; padding-inline: 6px; }
+  .meals > .meal-update { order: 1; margin-left: auto; } /* ad ve düğme üstte, gün ve yemekler altında */
+  .meals > .meal-nav { order: 2; flex-basis: 100%; margin-left: -8px; }
+  .meals > .meal-menu { order: 3; }
   .week-nav .btn:disabled { display: none; } /* oklar başlığın satırında kalsın */
 
   .journal-day:not(.empty-day) .card-head > small:last-of-type:not(:first-of-type) { display: none; } /* kayıtlar hemen altında */

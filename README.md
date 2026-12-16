@@ -59,6 +59,8 @@ Her projenin bir **İşler** sekmesi vardır. Yeni işi üstteki kutuya yazıp E
 
 Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede toplar: geciken, bugün, devam eden, bekleyen, sonraki, tarihi olmayan ve bugün biten. Her iş uyduğu ilk grupta bir kez görünür. Menüdeki sayı, geciken ve bugün bitmesi gereken işlerdir. Üstteki sayaçlara basınca o gruba inilir; **Bugün biten**, geciken ve bugünkü işlerden kaçının bittiğini gösterir. Arşivdeki projelerin işleri bu sayfaya girmez.
 
+**Yemek** kartı günün menüsünü gösterir. Oklar menüsü olan günler arasında gezer, takvimden başka gün de seçilir. Sayfa ağa bağlanmadığı için listeyi siz alırsınız: karttaki düğmeyle açılan pencereden portaldaki [Yemek Listesi](https://turkkizilayi.sharepoint.com/sites/bizkizilay/Sayfalar/Yemekler.aspx) sayfasına gidin, Ctrl+A ve Ctrl+C ile kopyalayıp pencereye yapıştırın. Portal kaç gün yayımladıysa hepsi alınır; yeni liste aynı günlerin eskisinin yerine geçer. Kopyalanan sayfanın geri kalanı saklanmaz.
+
 Hatırlatma bildirimi yoktur; geciken işler uygulama açıkken Bugün ve Özet sayfalarında görünür.
 
 ### Günlük
@@ -223,8 +225,8 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 WorkNote.cmd    yeni sürümü denetler, indirir ve sayfayı açar; satır sonları CRLF kalmalıdır (.gitattributes)
-src/js/core/    veri katmanı: naming (dal adı ve commit başlığı), vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler, push durumu ve bekleyen sürüm), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri, WorkNote'un klasörü)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings, update (güncelleme, yeni ve eski sürüm uyarısı); logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
+src/js/core/    veri katmanı: naming (dal adı ve commit başlığı), vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler, push durumu ve bekleyen sürüm), journal (günlük ve raporlar), meals (yemek listesi), handles (son çalışma alanları, kaynak klasörleri, WorkNote'un klasörü)
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), meals (Yemek kartı), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings, update (güncelleme, yeni ve eski sürüm uyarısı); logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
 src/js/lang/    çeviriler: en (İngilizce). Türkçe metin kodun içindedir; dili core/i18n seçer
 src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır

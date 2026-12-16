@@ -1,7 +1,7 @@
 // Arayüz metinlerini denetler: koddaki her t('…') metninin İngilizcesi olmalı, sözlükte kullanılmayan metin kalmamalı.
 // Çevirisi unutulan metin ekranda Türkçe kalır ve fark edilmez; derleme bu yüzden durur.
 const CALL = /(?<!\\)\bt\(\s*(?:('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|)/g;
-const TEMPLATE_FIELDS = { tarih: 'date', proje: 'project' }; // not şablonlarının alanları da çevrilir
+const TEMPLATE_FIELDS = { tarih: 'date', proje: 'project', başlık: 'title' }; // kullanıcının yazdığı kalıpların alanları da çevrilir
 
 /** Metindeki {…} alanları. */
 const fields = (text) => [...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name).sort();
@@ -24,7 +24,7 @@ export function checkTexts(sources, dictionary) {
   }
   for (const [text, translation] of Object.entries(english)) {
     if (!used.has(text)) problems.push(`lang/en: kullanılmıyor: ${text}`);
-    const expected = fields(text.replace(/\{(tarih|proje)\}/g, (_, field) => `{${TEMPLATE_FIELDS[field]}}`)).join();
+    const expected = fields(text.replace(/\{(tarih|proje|başlık)\}/g, (_, field) => `{${TEMPLATE_FIELDS[field]}}`)).join();
     for (const form of [translation].flat()) {
       if (fields(form).join() !== expected) problems.push(`lang/en: {…} alanları farklı: ${text}`);
     }

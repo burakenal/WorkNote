@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-oK4DIKxj8E1ELIbrDv88m2kuchlJLlTuTRggOIsEl1c=' 'wasm-unsafe-eval'; style-src 'sha256-vMNHdoSn9X8oIExiYbMPb9dIZUf6E1FIVind9YgUOaY='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-arar8Wqwt0Cozze2p4oUNEqrc7CK7ZzhD6/HjLbp9SI=' 'wasm-unsafe-eval'; style-src 'sha256-CMWTwEi2VlBj4UcsS0TZJUtmIV6gnGnNSy14foQCVzw='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -242,7 +242,7 @@ a:is(.btn, .icon-btn) { text-decoration: none; }
 :is(.form-control, .form-select):focus { color: var(--text); background-color: var(--surface); border-color: var(--line-strong); box-shadow: var(--ring); outline: 0; }
 .form-label { margin: 0; font-size: 14px; font-weight: var(--weight-label); }
 .form-text { margin: 0; font-size: 13px; color: var(--muted); }
-.form-check { display: flex; align-items: center; gap: 10px; min-height: 0; margin: 0; padding: 0; }
+.form-check { display: flex; align-items: center; gap: 10px; min-height: auto; margin: 0; padding: 0; }
 .check-row { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-block: 4px; }
 .check-row > .link { padding: 0; font-size: 14px; }
 .check-row .form-check > span { min-width: 0; overflow-wrap: anywhere; }
@@ -564,6 +564,24 @@ button.stat:focus-visible { outline-offset: -3px; }
 .task-title .link:not(:hover) { text-decoration-color: transparent; }
 .task.done .task-title .link { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
 .task.done > .form-check-input:checked { background-color: light-dark(#918c91, #64676b); border-color: transparent; } /* uzun "Bitti" listesi kırmızıya boyanmasın */
+/* Satırın üstüne gelince ya da klavyeyle gelince görünür; dokunmatik ekranda iş penceresinden kopyalanır. */
+.task-copy { flex: none; display: flex; margin-block: -2px; }
+.task-copy .icon-btn { width: 26px; height: 24px; border-radius: 6px; }
+.task-copy .icon { width: 16px; height: 16px; }
+.task:not(:hover, :focus-within) .task-copy { opacity: 0; }
+@media (hover: none) { .task-copy { display: none; } }
+.copy-lines { padding: 4px 4px 4px 12px; background: var(--surface-2); border-radius: 10px; }
+.copy-line { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; min-height: 32px; }
+.copy-line[hidden] { display: none; }
+.copy-line > .btn { margin-right: 4px; }
+.task-commits { grid-column: 2 / -1; padding: 4px 8px 4px 0; }
+.copy-line:has(.task-commits) > small { align-self: start; margin-top: 7px; }
+.task-commits li { display: flex; align-items: baseline; gap: 12px; }
+.task-commits li > span { flex: 1; min-width: 0; }
+.task-commits li > small { flex: none; }
+.task-commits .link { padding: 0; font-size: 14px; }
+.copy-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copy-lines .icon-btn .icon { width: 17px; height: 17px; }
 .task-flag { flex: none; color: var(--accent); }
 .task-flag .icon { width: 15px; height: 15px; margin-top: 3px; }
 .task.done .task-flag { color: var(--icon); }
@@ -981,6 +999,8 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 /* Dar pencerede yan menü, üst çubuktaki düğmeyle soldan açılan panele döner (shell.js: fitMenu; sınır orada da yazılıdır).
    Satırlar parmakla basılacak boydadır. */
 @media (max-width: 620px) {
+  .copy-line { grid-template-columns: minmax(0, 1fr) auto; padding-block: 3px; }
+  :is(.copy-line > small, .task-commits) { grid-column: 1 / -1; }
   .shell { grid-template: 56px minmax(0, 1fr) / minmax(0, 1fr); }
   .side { position: fixed; inset: 0 auto 0 0; width: min(304px, calc(100vw - 56px)); height: auto; margin: 0; padding: 0; overflow: hidden; color: var(--text); border: 0; border-radius: 0 var(--radius-card) var(--radius-card) 0; box-shadow: var(--shadow), 0 0 0 1px light-dark(transparent, var(--line)); }
   .side:not(:popover-open) { display: none; }
@@ -1911,7 +1931,16 @@ window.WN.english = {
   'İşi düzenle': 'Edit task',
   'İş': 'Task',
   'Son tarih': 'Due date',
+  'Talep no': 'Ticket number',
   'Talep linki': 'Ticket link',
+  '{başlık}': '{title}',
+  'Dal adı': 'Branch name',
+  'Dal adını kopyala': 'Copy branch name',
+  'Commit başlığı': 'Commit title',
+  'Commit başlığını kopyala': 'Copy commit title',
+  'Kopyalandı: {text}': 'Copied: {text}',
+  'Kaynak klasörü okunamadı.': 'Source folder could not be read.',
+  'Tarayıcı yeniden izin istiyor.': 'The browser needs permission again.',
   'Ayrıntı': 'Details',
   'İşi sil': 'Delete task',
   'İş silinsin mi?': 'Delete this task?',
@@ -1922,7 +1951,7 @@ window.WN.english = {
   'Geçerli bir web adresi yazın. Örnek: https://talep.ornek.com/123': 'Enter a valid web address. Example: https://tickets.example.com/123',
   'Yeni iş yazın': 'Type a new task',
   'Bu projede henüz iş yok': 'No tasks in this project yet',
-  'Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep linkini işin adına tıklayıp ekleyebilirsiniz.': 'Type a task above and press Enter. Click its name to add a due date, priority or ticket link.',
+  'Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep numarasını işin adına tıklayıp ekleyebilirsiniz.': 'Type a task above and press Enter. Click its name to add a due date, priority or ticket number.',
 
   // ---- Bugün
   'Geciken': 'Overdue',
@@ -2263,6 +2292,10 @@ window.WN.english = {
   // ---- Ayarlar
   'Dil (Language)': 'Language',
   'Bu tarayıcıda geçerlidir. Yazdığınız kayıtlar çevrilmez.': 'Applies to this browser. The records you write are not translated.',
+  'İşten kopyalanan adların biçimi. {no} talep numarasıyla, {başlık} işin adıyla dolar; numarası olmayan işte yalnızca ad kalır.': 'Format of the names copied from a task. {no} is replaced with the ticket number and {title} with the task name; a task without a number keeps only its name.',
+  'Örnek: {example}': 'Example: {example}',
+  'Giriş ekranı açılmıyor': 'Sign-in page does not open',
+  'Dal adı ve commit başlığı biçiminde {no} ya da {başlık} geçmeli.': 'The branch name and commit title formats must contain {no} or {title}.',
   '{count} dakika': ['{count} minute', '{count} minutes'],
   'Hiçbir zaman': 'Never',
   'Ayar bölümleri': 'Settings sections',
@@ -2533,6 +2566,101 @@ window.WN = window.WN || {};
     UserError, ConflictError, WrongPasswordError,
     fold, terms, projectName, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatWeekday, formatDayRange, formatPastDay, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
   });
+})(window.WN);
+
+/* İşten üretilen adlar: talep numarası, dal adı ve commit başlığı. Biçimler Ayarlar > İşler'den gelir. */
+(function (WN) {
+  'use strict';
+
+  const { t } = WN;
+
+  const SLUG_LIMIT = 50; // dal adında işin adına düşen en çok harf; sözcük ortasından kesilmez
+  const KEY = /^[A-Z][A-Z\d_]*-\d+$|^[A-Z]{2,}\d{4,}$/; // PORTAL-123 (Jira), INC0012345 (ServiceNow)
+  const DIGITS = /^\d+$/;
+  const NUMBER_FIELDS = /^(id|no|number|issue|ticket|workitem)$/i;
+
+  const FIELDS = { number: String.raw`\{no\}`, title: String.raw`\{(?:başlık|baslik|title)\}` };
+
+  /** Başlıkta numara sonda durur: # ile başlayan satırı git, mesaj düzenleyicide açılınca yorum sayıp siler. */
+  const formats = { branch: `feature/{no}-${t('{başlık}')}`, commit: `${t('{başlık}')} (#{no})` };
+
+  /** Talep linkindeki numara: ?id=1432 ya da yolun sayı veya anahtar olan son parçası. Yoksa ''. */
+  function numberIn(link) {
+    const address = WN.safeUrl(link);
+    if (!address) return '';
+    const { pathname, searchParams } = new URL(address);
+    const field = [...searchParams].find(([name, value]) => KEY.test(value) || (NUMBER_FIELDS.test(name) && DIGITS.test(value)));
+    return field?.[1] ?? pathname.split('/').findLast((part) => KEY.test(part) || DIGITS.test(part)) ?? '';
+  }
+
+  /** İşin talep numarası: elle yazılan, yoksa linktekinden. */
+  const numberOf = ({ ticket, url }) => ticket || numberIn(url);
+
+  /** Ekranda görünen numara: "#1432", "PORTAL-123". */
+  const label = (number) => (DIGITS.test(number) ? `#${number}` : number);
+
+  /** Adın başına numara da yazıldıysa ("#1432 Giriş hatası") iki kez geçmesin. */
+  function titleOf({ title }, number) {
+    const text = title.replace(/\s+/g, ' ').trim();
+    const start = number && /^[#([]*/.exec(text)[0].length;
+    if (!number || !text.startsWith(number, start)) return text;
+    const rest = text.slice(start + number.length);
+    return /^[\p{L}\d]/u.test(rest) ? text : rest.replace(/^[\s)\].:–-]+/, '');
+  }
+
+  /** "Giriş ekranı açılmıyor!" → "giris-ekrani-acilmiyor" */
+  function slug(text) {
+    const words = WN.fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    let result = '';
+    for (const word of words) {
+      if (result && result.length + word.length >= SLUG_LIMIT) break;
+      result += (result && '-') + word;
+    }
+    return result.slice(0, SLUG_LIMIT);
+  }
+
+  /** Değeri olmayan alanı ayracı ve ayraç işaretleriyle kaldırır: "{başlık} (#{no})" → "{başlık}", "feature/{no}-{başlık}" → "feature/{başlık}". */
+  function drop(format, field) {
+    const pattern = new RegExp(String.raw`([-_.:,\s]*)[([]*(?:\w*#)?${field}[)\]]*([-_.:,\s]*)`, 'gi');
+    return format.replace(pattern, (whole, before, after, offset) => {
+      const atEdge = [format[offset - 1], format[offset + whole.length]].some((next) => next === undefined || next === '/');
+      return atEdge ? '' : after || before;
+    });
+  }
+
+  function fill(format, values) {
+    let text = values.number && !DIGITS.test(values.number) ? format.replace(/#(?=\{no\})/gi, '') : format; // "#PORTAL-123" yazılmaz
+    for (const [name, field] of Object.entries(FIELDS)) {
+      text = values[name] ? text.replace(new RegExp(field, 'gi'), () => values[name]) : drop(text, field);
+    }
+    return text;
+  }
+
+  /** Git'in kabul etmediği ya da komut satırında tırnak isteyen işaretler dal adına girmez. */
+  function branch(format, task) {
+    const number = numberOf(task);
+    return fill(format, { number, title: slug(titleOf(task, number)) })
+      .replace(/[^\p{L}\p{N}/._#-]+/gu, '-')
+      .split('/').map((part) => part.replace(/\.{2,}/g, '.').replace(/^[-.#]+|(?:\.lock|[-.])+$/g, '')).filter(Boolean)
+      .join('/');
+  }
+
+  function commit(format, task) {
+    const number = numberOf(task);
+    return fill(format, { number, title: titleOf(task, number) }).trim();
+  }
+
+  /** Commit başlığında numara geçiyor mu: "#1432", "AB#1432", "portal-12: …". # olmadan yazılan kısa sayı numara sayılmaz: "5 hata düzeltildi". */
+  function mentions(text, number) {
+    const short = DIGITS.test(number) && number.length < 3;
+    const start = short ? '#' : String.raw`(?:#|(?<![\p{L}\d]|\d[.,]))`;
+    const escaped = number.replace(/[\\^$.*+?()[\]{}|/]/g, String.raw`\$&`);
+    return new RegExp(String.raw`${start}${escaped}(?![\p{L}\d]|[.,]\d)`, 'iu').test(text);
+  }
+
+  const isFormat = (text) => Object.values(FIELDS).some((field) => new RegExp(field, 'i').test(text));
+
+  WN.naming = { formats, numberIn, numberOf, label, branch, commit, mentions, isFormat };
 })(window.WN);
 
 /*
@@ -3001,6 +3129,10 @@ window.WN = window.WN || {};
     `,
     // Tablolar değişmez. Bilgi kayıtlarının şifreli bölümüne türe özel alanlar (fields) eklendi; eski WorkNote.html kaydı düzenlerken bunları silerdi, sürüm numarası onu durdurur.
     '',
+    // Elle yazılan talep numarası, başında # olmadan; '' = talep linkindeki numara kullanılır.
+    `
+    ALTER TABLE tasks ADD COLUMN ticket TEXT NOT NULL DEFAULT '';
+    `,
   ];
 
   let engine = null;
@@ -3115,6 +3247,8 @@ window.WN = window.WN || {};
     logo: '', // küçültülmüş PNG, data: adresi olarak
     rootPath: '',
     autoLockMinutes: '0', // 0: kullanıcı kilitleyene kadar açık kalır
+    branchFormat: WN.naming.formats.branch,
+    commitFormat: WN.naming.formats.commit,
     ignored: 'node_modules, bin, obj, packages, dist, System Volume Information',
   };
 
@@ -3389,19 +3523,19 @@ window.WN = window.WN || {};
 
     tasksDoneSince(since) { return this.#tasks("t.status = 'done' AND p.archived = 0 AND t.done_at >= ?", [since], 't.done_at DESC'); }
 
-    saveTask({ id, project_id: projectId, title, detail, status, priority, due, waiting_for: waitingFor, url }) {
-      const values = [projectId, title, detail, status, priority ? 1 : 0, due || null, waitingFor, url];
+    saveTask({ id, project_id: projectId, title, detail, status, priority, due, waiting_for: waitingFor, ticket, url }) {
+      const values = [projectId, title, detail, status, priority ? 1 : 0, due || null, waitingFor, url, ticket];
       if (id) {
         this.db.run(
-          `UPDATE tasks SET project_id = ?1, title = ?2, detail = ?3, status = ?4, priority = ?5, due = ?6, waiting_for = ?7, url = ?8,
-             done_at = CASE WHEN ?4 = 'done' THEN COALESCE(done_at, ?9) END, updated_at = ?9 WHERE id = ?10`,
+          `UPDATE tasks SET project_id = ?1, title = ?2, detail = ?3, status = ?4, priority = ?5, due = ?6, waiting_for = ?7, url = ?8, ticket = ?9,
+             done_at = CASE WHEN ?4 = 'done' THEN COALESCE(done_at, ?10) END, updated_at = ?10 WHERE id = ?11`,
           [...values, now(), id]);
         return id;
       }
       const created = newId();
       this.db.run(
-        `INSERT INTO tasks (project_id, title, detail, status, priority, due, waiting_for, url, done_at, created_at, updated_at, id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?4 = 'done' THEN ?9 END, ?9, ?9, ?10)`,
+        `INSERT INTO tasks (project_id, title, detail, status, priority, due, waiting_for, url, ticket, done_at, created_at, updated_at, id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, CASE WHEN ?4 = 'done' THEN ?10 END, ?10, ?10, ?11)`,
         [...values, now(), created]);
       return created;
     }
@@ -3536,7 +3670,7 @@ window.WN = window.WN || {};
         tasks: select(
           `SELECT t.id, t.project_id, t.title, t.detail, t.status, t.waiting_for, ${PROJECT} AS project
            FROM tasks t JOIN projects p ON p.id = t.project_id`,
-          "t.title || ' ' || t.detail || ' ' || t.waiting_for || ' ' || t.url", `t.status = 'done', t.done_at DESC, ${TASK_ORDER}`),
+          "t.title || ' ' || t.detail || ' ' || t.waiting_for || ' ' || t.ticket || ' ' || t.url", `t.status = 'done', t.done_at DESC, ${TASK_ORDER}`),
         links: select(
           `SELECT l.id, l.title, l.url, ${PROJECT} AS project FROM links l JOIN projects p ON p.id = l.project_id`,
           "l.title || ' ' || l.url", 'p.name, l.position'),
@@ -6145,12 +6279,13 @@ window.WN = window.WN || {};
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, field, checkbox, select, empty, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, empty, modal, confirm, copy, reportError } = WN.ui;
 
   // Anahtar, ad ve listelerdeki nokta (proje durumlarıyla aynı işaretler)
   const STATUSES = [['todo', t('Yapılacak'), 'planned'], ['doing', t('Yapılıyor'), 'active'], ['waiting', t('Bekliyor'), 'waiting'], ['done', t('Bitti'), 'done']];
   const TAB_GROUPS = ['doing', 'waiting', 'todo', 'done'];
   const DONE_ROWS = 10;
+  const COMMIT_ROWS = 4;
 
   const statusOf = (key) => STATUSES.find(([status]) => status === key);
   const isLate = (task, today = WN.dayKey()) => task.status !== 'done' && !!task.due && task.due < today;
@@ -6164,8 +6299,15 @@ window.WN = window.WN || {};
   }
 
   const blank = (projectId) => ({
-    id: null, project_id: projectId, title: '', detail: '', status: 'todo', priority: 0, due: null, waiting_for: '', url: '',
+    id: null, project_id: projectId, title: '', detail: '', status: 'todo', priority: 0, due: null, waiting_for: '', ticket: '', url: '',
   });
+
+  /** İşten üretilip kopyalanan adlar: [ad, simge, ad üretici]. */
+  const NAMES = [
+    [t('Dal adı'), t('Dal adını kopyala'), 'branch', (ws, task) => WN.naming.branch(ws.repo.setting('branchFormat'), task)],
+    [t('Commit başlığı'), t('Commit başlığını kopyala'), 'commit', (ws, task) => WN.naming.commit(ws.repo.setting('commitFormat'), task)],
+  ];
+  const copyButton = (label, iconName, text) => iconButton(label, iconName, () => copy(text(), t('Kopyalandı: {text}', { text: text() })));
 
   /**
    * Gruplanmış iş listesi; değişikliği kendisi kaydeder ve kendini yeniler.
@@ -6234,7 +6376,8 @@ window.WN = window.WN || {};
           type: 'button', text: task.project, title: t('Projenin işlerini aç'), on: { click: () => WN.shell.open(task.project_id, 'tasks', { taskId: task.id }) },
         }),
         task.status === 'waiting' && task.waiting_for && el('span', { text: t('Beklenen: {what}', { what: task.waiting_for }) }),
-        url && el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url }),
+        url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: task.ticket ? WN.naming.label(task.ticket) : WN.shortUrl(url), title: url })
+          : task.ticket && el('span', { text: WN.naming.label(task.ticket) }),
         detail && el('span.task-detail', { text: detail }),
       ].filter(Boolean);
 
@@ -6246,7 +6389,8 @@ window.WN = window.WN || {};
         el('div.task-text', {},
           el('div.task-title', {},
             !!task.priority && el('span.task-flag', { title: t('Öncelikli') }, icon('flag'), el('span.visually-hidden', { text: t('Öncelikli') })),
-            el('button.link', { type: 'button', text: task.title, title: t('Düzenle'), 'data-control': 'title', on: { click: () => open(task) } })),
+            el('button.link', { type: 'button', text: task.title, title: t('Düzenle'), 'data-control': 'title', on: { click: () => open(task) } }),
+            !done && el('span.task-copy', {}, NAMES.map(([, label, iconName, make]) => copyButton(label, iconName, () => make(ws, task))))),
           meta.length > 0 && el('div.task-meta', {}, meta)),
         el(`small.task-day${urgency}`, {
           text: day || '', title: done ? t('Bitti: {date}', { date: WN.formatDate(task.done_at) }) : task.due ? t('Son tarih: {date}', { date: WN.formatLongDay(WN.fromDayKey(task.due)) }) : null,
@@ -6259,6 +6403,57 @@ window.WN = window.WN || {};
     return { $card, apply };
   }
 
+  /**
+   * İşin numarası geçen commit'ler, yenisi üstte. show(projectId, number) alanlar değiştikçe çağrılır; proje başına bir kez okunur.
+   * Kaynak klasörü seçilmemişse ya da numara hiçbir commit'te geçmiyorsa görünmez.
+   */
+  function commitList(ws) {
+    const $node = el('div.copy-line', { prop: { hidden: true } });
+    const sources = new Map();
+    let wanted = null;
+    let expanded = false;
+
+    async function read(projectId) {
+      try {
+        const source = await ws.repositories(projectId);
+        return { ...source, commits: (await WN.git.allCommits(source?.found ?? [])).sort((a, b) => b.at - a.at) };
+      } catch (error) {
+        console.warn('Kaynak klasörü okunamadı', error);
+        return { failed: true, commits: [] };
+      }
+    }
+
+    async function show(projectId, number) {
+      const asked = { projectId, number };
+      wanted = asked;
+      if (number && !sources.has(projectId)) sources.set(projectId, read(projectId));
+      const { handle, allowed, failed, commits } = (number && await sources.get(projectId)) || { commits: [] };
+      if (wanted !== asked) return; // okunurken alanlar değişti
+
+      const allow = async () => {
+        if (!(await WN.files.ensurePermission(handle, 'read'))) return;
+        sources.delete(projectId);
+        await show(wanted.projectId, wanted.number);
+      };
+      const rows = commits.filter(({ title }) => WN.naming.mentions(title, number));
+      const shown = expanded ? rows : rows.slice(0, COMMIT_ROWS);
+      const waiting = !!handle && !allowed;
+      $node.prop('hidden', !rows.length && !failed && !waiting).empty().append(
+        el('small', { text: t('Commit\'ler') }),
+        failed ? el('span.hint', { text: t('Kaynak klasörü okunamadı.') })
+          : waiting ? el('span.hint', { text: t('Tarayıcı yeniden izin istiyor.') })
+            : el('ul.task-commits', {},
+              shown.map(({ title, hash, repository, at }) => el('li', { title: `${title}\n${hash.slice(0, 7)} · ${WN.formatDate(at)}` },
+                el('span', { text: title }), el('small', { text: [repository, WN.formatRelative(at)].filter(Boolean).join(' · ') }))),
+              shown.length < rows.length && el('li', {}, el('button.link', {
+                type: 'button', text: t('Tümünü göster ({count})', { count: rows.length }), on: { click: () => { expanded = true; show(projectId, number); } },
+              }))),
+        waiting && button(t('İzin ver'), { small: true, click: () => allow().catch(reportError) }));
+    }
+
+    return { $node, show };
+  }
+
   /** İş penceresi. task.id yoksa yeni iş açar. onDone, kayıt ya da silmeden sonra pencere kapanınca bir kez çağrılır. */
   function edit(ws, task, { focus, onDone }) {
     const projects = ws.repo.projects().filter((project) => !project.archived || project.id === task.project_id);
@@ -6267,6 +6462,7 @@ window.WN = window.WN || {};
     const $status = select(STATUSES, task.status);
     const $waiting = el('input', { type: 'text', val: task.waiting_for, maxlength: 200, placeholder: t('Sistem ekibinden sunucu erişimi') });
     const $due = el('input', { type: 'date', val: task.due ?? '' });
+    const $ticket = el('input', { type: 'text', val: task.ticket, maxlength: 40, autocomplete: 'off', spellcheck: 'false' });
     const $url = el('input', { type: 'text', inputmode: 'url', val: task.url, autocomplete: 'off', spellcheck: 'false' });
     const $detail = el('textarea', { rows: 4, val: task.detail });
     const priority = checkbox(t('Öncelikli'), task.priority);
@@ -6274,6 +6470,26 @@ window.WN = window.WN || {};
     const showWaiting = () => $waitingField.prop('hidden', $status.val() !== 'waiting');
     $status.on('change', showWaiting);
     showWaiting();
+    // Yazılan işin adları; kaydetmeden de kopyalanır.
+    const $names = el('div');
+    const commits = commitList(ws);
+    const $git = el('div.copy-lines', {}, $names, commits.$node);
+    const typedTicket = () => $ticket.val().trim().replace(/^#\s*/, '');
+    const typedUrl = () => ($url.val().trim() ? WN.typedUrl($url.val()) : '');
+    function showNames() {
+      const url = typedUrl() ?? '';
+      const typed = { title: $title.val().trim(), ticket: typedTicket(), url };
+      $ticket.attr('placeholder', WN.naming.numberIn(url));
+      $git.prop('hidden', !typed.title);
+      $names.empty().append(NAMES.map(([name, label, , make]) => {
+        const text = make(ws, typed);
+        return el('div.copy-line', {}, el('small', { text: name }), el('span', { text, title: text }), copyButton(label, 'copy', () => text));
+      }));
+      commits.show($project.val(), WN.naming.numberOf(typed));
+    }
+    for (const $input of [$title, $ticket, $url]) $input.on('input', showNames);
+    $project.on('change', showNames);
+    showNames();
     let result = null;
 
     const dialog = modal({
@@ -6282,7 +6498,9 @@ window.WN = window.WN || {};
         field(t('İş'), $title),
         el('div.field-row', {}, field(t('Proje'), $project), field(t('Durum'), $status)),
         $waitingField,
-        el('div.field-row', {}, field(t('Son tarih'), $due), field(t('Talep linki'), $url)),
+        el('div.field-row', {}, field(t('Son tarih'), $due), field(t('Talep no'), $ticket)),
+        field(t('Talep linki'), $url),
+        $git,
         priority.$node,
         field(t('Ayrıntı'), $detail, t('Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.')),
       ],
@@ -6303,11 +6521,11 @@ window.WN = window.WN || {};
         const title = $title.val().trim();
         if (!title) throw new WN.UserError(t('İşin adını yazın.'));
         if ($due[0].validity.badInput) throw new WN.UserError(t('Son tarih eksik ya da geçersiz.'));
-        const url = $url.val().trim() ? WN.typedUrl($url.val()) : '';
+        const url = typedUrl();
         if (url === null) throw new WN.UserError(t('Geçerli bir web adresi yazın. Örnek: https://talep.ornek.com/123'));
         const saved = {
           id: task.id, project_id: $project.val(), title, detail: $detail.val().trim(), status: $status.val(),
-          priority: priority.$input.prop('checked'), due: $due.val(), waiting_for: $waiting.val().trim(), url,
+          priority: priority.$input.prop('checked'), due: $due.val(), waiting_for: $waiting.val().trim(), ticket: typedTicket(), url,
         };
         ws.repo.saveTask(saved);
         result = saved;
@@ -6328,7 +6546,7 @@ window.WN = window.WN || {};
         return TAB_GROUPS.map((key) => (
           { key, title: statusOf(key)[1], tasks: byStatus.get(key) ?? [], limit: key === 'done' ? DONE_ROWS : Infinity }));
       },
-      none: () => empty('tasks', t('Bu projede henüz iş yok'), t('Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep linkini işin adına tıklayıp ekleyebilirsiniz.')),
+      none: () => empty('tasks', t('Bu projede henüz iş yok'), t('Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep numarasını işin adına tıklayıp ekleyebilirsiniz.')),
       onChange: () => { recount(); WN.shell.renderSidebar(); },
     });
 
@@ -8604,6 +8822,8 @@ window.WN = window.WN || {};
     const $autoLock = select(LOCK_OPTIONS, repo.setting('autoLockMinutes')).attr('id', 'auto-lock');
     const $language = select(WN.languages, WN.language);
     const $ignored = el('textarea', { rows: 2, val: repo.setting('ignored'), spellcheck: 'false' });
+    const $branch = el('input', { type: 'text', val: repo.setting('branchFormat'), maxlength: 120, spellcheck: 'false' });
+    const $commit = el('input', { type: 'text', val: repo.setting('commitFormat'), maxlength: 120, spellcheck: 'false' });
     const $scan = el('div.setting-line');
     const $backups = el('div', {}, el('p.hint', { text: t('Yedekler okunuyor…') }));
 
@@ -8630,6 +8850,23 @@ window.WN = window.WN || {};
       }
     }
 
+    /** Biçim alanı; altında yazdıkça değişen örnek durur. Boş bırakılan alan ilk biçimine döner. */
+    function formatField(name, $input, kind) {
+      const $field = field(name, $input, ' ');
+      const draw = () => $field.find('.form-text').text(t('Örnek: {example}', {
+        example: WN.naming[kind]($input.val().trim() || WN.naming.formats[kind], { title: t('Giriş ekranı açılmıyor'), ticket: '1432' }),
+      }));
+      $input.attr('placeholder', WN.naming.formats[kind]).on('input', draw);
+      draw();
+      return $field;
+    }
+
+    function typedFormat($input, kind) {
+      const format = $input.val().trim() || WN.naming.formats[kind];
+      if (!WN.naming.isFormat(format)) throw new WN.UserError(t('Dal adı ve commit başlığı biçiminde {no} ya da {başlık} geçmeli.'));
+      return format;
+    }
+
     $(document).on('wn:index.settings', renderScan);
     renderScan();
 
@@ -8643,6 +8880,10 @@ window.WN = window.WN || {};
           logo.$node,
           field(t('Dil (Language)'), $language, t('Bu tarayıcıda geçerlidir. Yazdığınız kayıtlar çevrilmez.')),
           field(t('Klasörün tam yolu'), $path, t('"Yolu kopyala" düğmesi bunu kullanır. Dosya Gezgini\'nin adres çubuğundan kopyalayabilirsiniz.'))],
+        [t('İşler'), 'task',
+          el('p.hint', { text: t('İşten kopyalanan adların biçimi. {no} talep numarasıyla, {başlık} işin adıyla dolar; numarası olmayan işte yalnızca ad kalır.') }),
+          formatField(t('Dal adı'), $branch, 'branch'),
+          formatField(t('Commit başlığı'), $commit, 'commit')],
         [t('Şifre kasası'), 'lock',
           line(el('label', { for: 'auto-lock', text: t('İşlem yapılmazsa kilitle') }), t('Süre dolunca ana parola yeniden sorulur. Sayfayı yenilemek kasayı kilitlemez; yeni sekmede parola yine sorulur.'), $autoLock),
           hasVault ? [
@@ -8661,6 +8902,7 @@ window.WN = window.WN || {};
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {
+        const formats = { branchFormat: typedFormat($branch, 'branch'), commitFormat: typedFormat($commit, 'commit') };
         const ignoredChanged = $ignored.val() !== repo.setting('ignored');
         // Pencere açıkken yedek geri yüklenirse repo değişir; her zaman güncel olanı kullan.
         ws.repo.setSetting('name', $name.val().trim() || ws.root.name);
@@ -8668,6 +8910,7 @@ window.WN = window.WN || {};
         ws.repo.setSetting('rootPath', $path.val().trim().replace(/^"|"$/g, ''));
         ws.repo.setSetting('autoLockMinutes', $autoLock.val());
         ws.repo.setSetting('ignored', $ignored.val());
+        for (const [key, format] of Object.entries(formats)) ws.repo.setSetting(key, format);
         await ws.save();
         WN.shell.identityChanged();
         const rescanned = ignoredChanged ? rescan() : null;

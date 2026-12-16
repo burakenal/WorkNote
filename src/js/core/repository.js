@@ -12,6 +12,8 @@
     logo: '', // küçültülmüş PNG, data: adresi olarak
     rootPath: '',
     autoLockMinutes: '0', // 0: kullanıcı kilitleyene kadar açık kalır
+    branchFormat: WN.naming.formats.branch,
+    commitFormat: WN.naming.formats.commit,
     ignored: 'node_modules, bin, obj, packages, dist, System Volume Information',
   };
 
@@ -286,19 +288,19 @@
 
     tasksDoneSince(since) { return this.#tasks("t.status = 'done' AND p.archived = 0 AND t.done_at >= ?", [since], 't.done_at DESC'); }
 
-    saveTask({ id, project_id: projectId, title, detail, status, priority, due, waiting_for: waitingFor, url }) {
-      const values = [projectId, title, detail, status, priority ? 1 : 0, due || null, waitingFor, url];
+    saveTask({ id, project_id: projectId, title, detail, status, priority, due, waiting_for: waitingFor, ticket, url }) {
+      const values = [projectId, title, detail, status, priority ? 1 : 0, due || null, waitingFor, url, ticket];
       if (id) {
         this.db.run(
-          `UPDATE tasks SET project_id = ?1, title = ?2, detail = ?3, status = ?4, priority = ?5, due = ?6, waiting_for = ?7, url = ?8,
-             done_at = CASE WHEN ?4 = 'done' THEN COALESCE(done_at, ?9) END, updated_at = ?9 WHERE id = ?10`,
+          `UPDATE tasks SET project_id = ?1, title = ?2, detail = ?3, status = ?4, priority = ?5, due = ?6, waiting_for = ?7, url = ?8, ticket = ?9,
+             done_at = CASE WHEN ?4 = 'done' THEN COALESCE(done_at, ?10) END, updated_at = ?10 WHERE id = ?11`,
           [...values, now(), id]);
         return id;
       }
       const created = newId();
       this.db.run(
-        `INSERT INTO tasks (project_id, title, detail, status, priority, due, waiting_for, url, done_at, created_at, updated_at, id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?4 = 'done' THEN ?9 END, ?9, ?9, ?10)`,
+        `INSERT INTO tasks (project_id, title, detail, status, priority, due, waiting_for, url, ticket, done_at, created_at, updated_at, id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, CASE WHEN ?4 = 'done' THEN ?10 END, ?10, ?10, ?11)`,
         [...values, now(), created]);
       return created;
     }
@@ -433,7 +435,7 @@
         tasks: select(
           `SELECT t.id, t.project_id, t.title, t.detail, t.status, t.waiting_for, ${PROJECT} AS project
            FROM tasks t JOIN projects p ON p.id = t.project_id`,
-          "t.title || ' ' || t.detail || ' ' || t.waiting_for || ' ' || t.url", `t.status = 'done', t.done_at DESC, ${TASK_ORDER}`),
+          "t.title || ' ' || t.detail || ' ' || t.waiting_for || ' ' || t.ticket || ' ' || t.url", `t.status = 'done', t.done_at DESC, ${TASK_ORDER}`),
         links: select(
           `SELECT l.id, l.title, l.url, ${PROJECT} AS project FROM links l JOIN projects p ON p.id = l.project_id`,
           "l.title || ' ' || l.url", 'p.name, l.position'),

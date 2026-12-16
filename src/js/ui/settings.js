@@ -35,6 +35,8 @@
     const $autoLock = select(LOCK_OPTIONS, repo.setting('autoLockMinutes')).attr('id', 'auto-lock');
     const $language = select(WN.languages, WN.language);
     const $ignored = el('textarea', { rows: 2, val: repo.setting('ignored'), spellcheck: 'false' });
+    const $branch = el('input', { type: 'text', val: repo.setting('branchFormat'), maxlength: 120, spellcheck: 'false' });
+    const $commit = el('input', { type: 'text', val: repo.setting('commitFormat'), maxlength: 120, spellcheck: 'false' });
     const $scan = el('div.setting-line');
     const $backups = el('div', {}, el('p.hint', { text: t('Yedekler okunuyor…') }));
 
@@ -61,6 +63,23 @@
       }
     }
 
+    /** Biçim alanı; altında yazdıkça değişen örnek durur. Boş bırakılan alan ilk biçimine döner. */
+    function formatField(name, $input, kind) {
+      const $field = field(name, $input, ' ');
+      const draw = () => $field.find('.form-text').text(t('Örnek: {example}', {
+        example: WN.naming[kind]($input.val().trim() || WN.naming.formats[kind], { title: t('Giriş ekranı açılmıyor'), ticket: '1432' }),
+      }));
+      $input.attr('placeholder', WN.naming.formats[kind]).on('input', draw);
+      draw();
+      return $field;
+    }
+
+    function typedFormat($input, kind) {
+      const format = $input.val().trim() || WN.naming.formats[kind];
+      if (!WN.naming.isFormat(format)) throw new WN.UserError(t('Dal adı ve commit başlığı biçiminde {no} ya da {başlık} geçmeli.'));
+      return format;
+    }
+
     $(document).on('wn:index.settings', renderScan);
     renderScan();
 
@@ -74,6 +93,10 @@
           logo.$node,
           field(t('Dil (Language)'), $language, t('Bu tarayıcıda geçerlidir. Yazdığınız kayıtlar çevrilmez.')),
           field(t('Klasörün tam yolu'), $path, t('"Yolu kopyala" düğmesi bunu kullanır. Dosya Gezgini\'nin adres çubuğundan kopyalayabilirsiniz.'))],
+        [t('İşler'), 'task',
+          el('p.hint', { text: t('İşten kopyalanan adların biçimi. {no} talep numarasıyla, {başlık} işin adıyla dolar; numarası olmayan işte yalnızca ad kalır.') }),
+          formatField(t('Dal adı'), $branch, 'branch'),
+          formatField(t('Commit başlığı'), $commit, 'commit')],
         [t('Şifre kasası'), 'lock',
           line(el('label', { for: 'auto-lock', text: t('İşlem yapılmazsa kilitle') }), t('Süre dolunca ana parola yeniden sorulur. Sayfayı yenilemek kasayı kilitlemez; yeni sekmede parola yine sorulur.'), $autoLock),
           hasVault ? [
@@ -92,6 +115,7 @@
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {
+        const formats = { branchFormat: typedFormat($branch, 'branch'), commitFormat: typedFormat($commit, 'commit') };
         const ignoredChanged = $ignored.val() !== repo.setting('ignored');
         // Pencere açıkken yedek geri yüklenirse repo değişir; her zaman güncel olanı kullan.
         ws.repo.setSetting('name', $name.val().trim() || ws.root.name);
@@ -99,6 +123,7 @@
         ws.repo.setSetting('rootPath', $path.val().trim().replace(/^"|"$/g, ''));
         ws.repo.setSetting('autoLockMinutes', $autoLock.val());
         ws.repo.setSetting('ignored', $ignored.val());
+        for (const [key, format] of Object.entries(formats)) ws.repo.setSetting(key, format);
         await ws.save();
         WN.shell.identityChanged();
         const rescanned = ignoredChanged ? rescan() : null;

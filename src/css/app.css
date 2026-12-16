@@ -207,7 +207,7 @@ a:is(.btn, .icon-btn) { text-decoration: none; }
 :is(.form-control, .form-select):focus { color: var(--text); background-color: var(--surface); border-color: var(--line-strong); box-shadow: var(--ring); outline: 0; }
 .form-label { margin: 0; font-size: 14px; font-weight: var(--weight-label); }
 .form-text { margin: 0; font-size: 13px; color: var(--muted); }
-.form-check { display: flex; align-items: center; gap: 10px; min-height: 0; margin: 0; padding: 0; }
+.form-check { display: flex; align-items: center; gap: 10px; min-height: auto; margin: 0; padding: 0; }
 .check-row { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-block: 4px; }
 .check-row > .link { padding: 0; font-size: 14px; }
 .check-row .form-check > span { min-width: 0; overflow-wrap: anywhere; }
@@ -529,6 +529,24 @@ button.stat:focus-visible { outline-offset: -3px; }
 .task-title .link:not(:hover) { text-decoration-color: transparent; }
 .task.done .task-title .link { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
 .task.done > .form-check-input:checked { background-color: light-dark(#918c91, #64676b); border-color: transparent; } /* uzun "Bitti" listesi kırmızıya boyanmasın */
+/* Satırın üstüne gelince ya da klavyeyle gelince görünür; dokunmatik ekranda iş penceresinden kopyalanır. */
+.task-copy { flex: none; display: flex; margin-block: -2px; }
+.task-copy .icon-btn { width: 26px; height: 24px; border-radius: 6px; }
+.task-copy .icon { width: 16px; height: 16px; }
+.task:not(:hover, :focus-within) .task-copy { opacity: 0; }
+@media (hover: none) { .task-copy { display: none; } }
+.copy-lines { padding: 4px 4px 4px 12px; background: var(--surface-2); border-radius: 10px; }
+.copy-line { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; min-height: 32px; }
+.copy-line[hidden] { display: none; }
+.copy-line > .btn { margin-right: 4px; }
+.task-commits { grid-column: 2 / -1; padding: 4px 8px 4px 0; }
+.copy-line:has(.task-commits) > small { align-self: start; margin-top: 7px; }
+.task-commits li { display: flex; align-items: baseline; gap: 12px; }
+.task-commits li > span { flex: 1; min-width: 0; }
+.task-commits li > small { flex: none; }
+.task-commits .link { padding: 0; font-size: 14px; }
+.copy-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copy-lines .icon-btn .icon { width: 17px; height: 17px; }
 .task-flag { flex: none; color: var(--accent); }
 .task-flag .icon { width: 15px; height: 15px; margin-top: 3px; }
 .task.done .task-flag { color: var(--icon); }
@@ -946,6 +964,8 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 /* Dar pencerede yan menü, üst çubuktaki düğmeyle soldan açılan panele döner (shell.js: fitMenu; sınır orada da yazılıdır).
    Satırlar parmakla basılacak boydadır. */
 @media (max-width: 620px) {
+  .copy-line { grid-template-columns: minmax(0, 1fr) auto; padding-block: 3px; }
+  :is(.copy-line > small, .task-commits) { grid-column: 1 / -1; }
   .shell { grid-template: 56px minmax(0, 1fr) / minmax(0, 1fr); }
   .side { position: fixed; inset: 0 auto 0 0; width: min(304px, calc(100vw - 56px)); height: auto; margin: 0; padding: 0; overflow: hidden; color: var(--text); border: 0; border-radius: 0 var(--radius-card) var(--radius-card) 0; box-shadow: var(--shadow), 0 0 0 1px light-dark(transparent, var(--line)); }
   .side:not(:popover-open) { display: none; }

@@ -87,9 +87,12 @@
       });
     }
 
+    /** logo: WN.logo'nun küçülttüğü PNG ya da ''. */
+    setProjectLogo(id, logo) { this.db.run('UPDATE projects SET logo = ?, updated_at = ? WHERE id = ?', [logo, now(), id]); }
+
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
-    /** Projedeki not, şifre kaydı, link, iş, günlük kaydı, ortam, yayın ve komut sayısı. */
+    /** Projedeki not, bilgi kaydı, link, iş, günlük kaydı, ortam, yayın ve komut sayısı. */
     counts(projectId) {
       return this.db.get(
         `SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets,
@@ -149,7 +152,7 @@
     deleteLink(id) { this.db.run('DELETE FROM links WHERE id = ?', [id]); }
 
     // ---- Ortamlar ve yayınlar
-    /** Projenin ortamları sırasıyla; secrets: bağlı şifre kayıtlarının kimliği, başlığı ve türü. */
+    /** Projenin ortamları sırasıyla; secrets: bağlı bilgi kayıtlarının kimliği, başlığı ve türü. */
     environments(projectId) {
       const secrets = Map.groupBy(this.db.all(
         `SELECT l.environment_id, s.id, s.title, s.kind FROM environment_secrets l JOIN secrets s ON s.id = l.secret_id
@@ -158,7 +161,7 @@
         .map((row) => ({ ...row, secrets: secrets.get(row.id) ?? [] }));
     }
 
-    /** secrets: bağlanacak şifre kayıtlarının kimlikleri. position: 0'dan başlayan sıra; verilmezse sona eklenir. */
+    /** secrets: bağlanacak bilgi kayıtlarının kimlikleri. position: 0'dan başlayan sıra; verilmezse sona eklenir. */
     saveEnvironment({ id, project_id: projectId, name, url, server, secrets, position }) {
       const key = id ?? newId();
       this.db.transaction(() => {
@@ -350,7 +353,7 @@
     deleteSecret(id) { this.db.run('DELETE FROM secrets WHERE id = ?', [id]); }
 
     // ---- Özet sayfası (arşivdeki projeler sayılmaz)
-    /** createdSince: grafiğin başlangıcı; oldBefore: bundan beri güncellenmeyen şifre kayıtları listelenir. İkisi de ISO tarih. */
+    /** createdSince: grafiğin başlangıcı; oldBefore: bundan beri güncellenmeyen bilgi kayıtları listelenir. İkisi de ISO tarih. */
     overview({ createdSince, oldBefore, recentLimit = 6 }) {
       const totals = (table) => new Map(this.db.all(
         `SELECT project_id, COUNT(*) AS count, MAX(updated_at) AS last FROM ${table} GROUP BY project_id`)
@@ -398,7 +401,7 @@
       };
       return {
         projects: select(
-          `SELECT p.id, p.name, p.folder, p.status, p.archived FROM
+          `SELECT p.id, p.name, p.folder, p.status, p.archived, p.logo FROM
              (SELECT p.*, COALESCE((SELECT group_concat(tag, ' ') FROM project_tags t WHERE t.project_id = p.id), '') AS tags
               FROM projects p) p`,
           "p.name || ' ' || COALESCE(p.folder, '') || ' ' || p.description || ' ' || p.tags", 'p.name'),
@@ -425,7 +428,7 @@
           `SELECT r.*, p.name AS project FROM (${RELEASES}) r JOIN projects p ON p.id = r.project_id`,
           "r.version || ' ' || r.detail", 'r.day DESC, r.created_at DESC'),
         secrets: select(
-          'SELECT s.id, s.project_id, s.title, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
+          'SELECT s.id, s.project_id, s.title, s.kind, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
           "s.title || ' ' || s.url", 's.title'),
       };
     }

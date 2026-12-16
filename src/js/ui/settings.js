@@ -29,7 +29,7 @@
     const { repo } = ws;
     const hasVault = !!repo.vaultParams();
     const $name = el('input', { type: 'text', val: repo.setting('name'), maxlength: 80 });
-    const logo = WN.logo.field(repo.setting('logo'));
+    const logo = WN.logo.workspaceField(repo.setting('logo'));
     const $path = el('input', { type: 'text', val: repo.setting('rootPath'), placeholder: `C:\\...\\${ws.root.name}`, spellcheck: 'false' });
     const $autoLock = select(LOCK_OPTIONS, repo.setting('autoLockMinutes')).attr('id', 'auto-lock');
     const $ignored = el('textarea', { rows: 2, val: repo.setting('ignored'), spellcheck: 'false' });
@@ -76,9 +76,9 @@
           hasVault ? [
             line(el('strong', { text: 'Ana parola' }), 'Bütün projelerdeki şifreler bu parolayla açılır.',
               button('Ana parolayı değiştir', { click: () => changePassword(ws) })),
-            line(el('strong', { text: 'Parolayı unuttuysanız' }), 'Sıfırlamak bütün şifre kayıtlarını siler. Notlara ve dosyalara dokunmaz.',
+            line(el('strong', { text: 'Parolayı unuttuysanız' }), 'Sıfırlamak bütün projelerin Bilgiler sekmesindeki kayıtları siler. Notlara ve dosyalara dokunmaz.',
               button('Kasayı sıfırla', { variant: 'danger', click: () => resetVault(ws, dialog) })),
-          ] : el('p.hint', { text: 'Kasa henüz kurulmadı. Herhangi bir projenin Şifreler sekmesinden kurabilirsiniz.' })],
+          ] : el('p.hint', { text: 'Kasa henüz kurulmadı. Herhangi bir projenin Bilgiler sekmesinden kurabilirsiniz.' })],
         ['Dosya taraması', 'search',
           field('Yok sayılan klasörler', $ignored, 'Virgülle ayırın. Nokta veya $ ile başlayan klasörler her zaman atlanır.'),
           $scan],
@@ -124,7 +124,7 @@
   async function restore(ws, backup, dialog) {
     const accepted = await confirm({
       title: 'Yedek geri yüklensin mi?',
-      text: `Tüm işler, günlük kayıtları, notlar, şifreler, linkler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
+      text: `Tüm işler, günlük kayıtları, notlar, bilgi kayıtları, linkler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
       submit: 'Geri yükle',
     });
     if (!accepted) return;
@@ -165,7 +165,7 @@
     const count = ws.repo.secretCount();
     const accepted = await confirm({
       title: 'Kasa sıfırlansın mı?',
-      text: `Bütün projelerdeki ${count} şifre kaydı silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.`,
+      text: `Bütün projelerin Bilgiler sekmesindeki ${count} kayıt silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.`,
       submit: `${count} kaydı sil ve sıfırla`,
     });
     if (!accepted) return;

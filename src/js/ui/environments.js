@@ -31,7 +31,7 @@
             button('Ortam ekle', { small: true, click: () => edit(null, environments) }))),
         environments.length
           ? el('ul.environment-list', {}, environments.map((environment) => item(environment, environments, releases.find((release) => release.environment_id === environment.id))))
-          : el('p.card-empty', { text: 'Test ve canlı ortamı ekleyin: adresi, sunucusu, şifre kayıtları ve yayındaki sürümü burada durur.' }));
+          : el('p.card-empty', { text: 'Test ve canlı ortamı ekleyin: adresi, sunucusu, bilgi kayıtları ve yayındaki sürümü burada durur.' }));
     }
 
     /** last: ortamdaki son yayın; yayındaki sürüm odur. */
@@ -47,8 +47,8 @@
           iconButton(`${name} ortamını düzenle`, 'edit', () => edit(environment, environments))),
         url && line('Adres', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url })),
         server && line('Sunucu', el('span.environment-server', { text: server }), iconButton('Sunucuyu kopyala', 'copy', () => copy(server, 'Sunucu kopyalandı.'))),
-        secrets.length > 0 && line('Şifreler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
-          type: 'button', text: secret.title, title: 'Şifre kaydını aç', on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
+        secrets.length > 0 && line('Bilgiler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
+          type: 'button', text: secret.title, title: 'Bilgi kaydını aç', on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
         })))),
         el('footer', {},
           el('small', { text: last ? `Son yayın: ${WN.formatPastDay(WN.fromDayKey(last.day))}` : 'Yayın kaydı yok', title: last && WN.formatLongDay(WN.fromDayKey(last.day)) }),
@@ -75,17 +75,17 @@
           others.length ? el('div.field-row', {}, $nameField, field('Sıra', $place)) : $nameField,
           suggest($name, NAMES.filter((name) => !others.some((other) => WN.fold(other.name) === WN.fold(name)))),
           field('Adres', $url),
-          field('Sunucu', $server, 'Şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'),
-          el('div.field', { role: 'group', 'aria-label': 'Şifre kayıtları' },
-            el('span.form-label', { text: 'Şifre kayıtları' }),
+          field('Sunucu', $server, 'Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.'),
+          el('div.field', { role: 'group', 'aria-label': 'Bilgi kayıtları' },
+            el('span.form-label', { text: 'Bilgi kayıtları' }),
             secrets.length ? el('ul.pick-list', {}, secrets.map(({ $input, title, kind, url }) => el('li', {}, el('label.form-check', {}, $input,
               el('span', {}, el('strong', { text: title }), el('small', { text: [WN.views.secrets.kindOf(kind)[1], url].filter(Boolean).join(' · ') })))))) : null,
-            el('p.form-text', { text: secrets.length ? 'Seçtikleriniz ortamın kartında görünür; şifre yine kasada kalır.' : 'Bu projede şifre kaydı yok. Şifreler sekmesinde ekledikten sonra burada seçebilirsiniz.' })),
+            el('p.form-text', { text: secrets.length ? 'Seçtikleriniz ortamın kartında görünür; şifre yine kasada kalır.' : 'Bu projede bilgi kaydı yok. Bilgiler sekmesinde ekledikten sonra burada seçebilirsiniz.' })),
         ],
         extra: environment && button('Ortamı sil', {
           variant: 'danger', icon: 'trash', click: async () => {
             const accepted = await confirm({
-              title: 'Ortam silinsin mi?', text: `"${environment.name}" ortamı silinir. Yayın geçmişi ve şifre kayıtları kalır.`, submit: 'Ortamı sil',
+              title: 'Ortam silinsin mi?', text: `"${environment.name}" ortamı silinir. Yayın geçmişi ve bilgi kayıtları kalır.`, submit: 'Ortamı sil',
             });
             if (!accepted) return;
             dialog.close();

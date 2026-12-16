@@ -1,4 +1,4 @@
-/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar, komutlar ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar, komutlar ve kaynak kod, altında projenin açık işleri, notları, bilgi kayıtları ve dosyaları. */
 (function (WN) {
   'use strict';
 
@@ -44,13 +44,13 @@
           empty: 'Bu projede henüz not yok.',
         })), el('div.overview-column', {},
         card({
-          title: 'Şifreler',
+          title: 'Bilgiler',
           rows: secrets.map((row) => ({
             title: row.title, detail: [WN.views.secrets.kindOf(row.kind)[1], row.url].filter(Boolean).join(' · '), click: () => go('secrets', { secretId: row.id }),
           })),
           more: secrets.length > ROWS && `Tümünü göster (${secrets.length})`,
           showMore: () => go('secrets'),
-          empty: 'Bu projede kayıtlı şifre yok.',
+          empty: 'Bu projede kayıtlı bilgi yok.',
         }),
         fileCard(context, go))));
     $host.find('.highlight')[0]?.scrollIntoView({ block: 'nearest' });
@@ -84,11 +84,11 @@
   }
 
   // ---- Linkler
-  /** Projenin şifre kayıtlarında ve notlarında geçen, henüz link olarak eklenmemiş adresler. */
+  /** Projenin bilgi kayıtlarında ve notlarında geçen, henüz link olarak eklenmemiş adresler. */
   function foundAddresses(ws, project, links) {
     const seen = new Set(links.map((link) => link.url));
     const all = [
-      ...ws.repo.secrets(project.id).map((row) => ({ title: row.title, url: WN.safeUrl(row.url), source: 'Şifreler' })),
+      ...ws.repo.secrets(project.id).map((row) => ({ title: row.title, url: WN.safeUrl(row.url), source: 'Bilgiler' })),
       ...ws.repo.notes(project.id).flatMap((note) => WN.findUrls(note.body).map((found) => ({ ...found, source: `Not: ${note.title}` }))),
     ];
     return all.filter(({ url }) => url && !seen.has(url) && seen.add(url)).map((row) => ({ ...row, title: row.title || WN.shortUrl(row.url) }));
@@ -112,7 +112,7 @@
           links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
           el('span.spacer'),
           found.length > 0 && button(`Kayıtlardan seç (${found.length})`, {
-            small: true, title: 'Şifre kayıtlarında ve notlarda geçen adresler', click: () => pick(found),
+            small: true, title: 'Bilgi kayıtlarında ve notlarda geçen adresler', click: () => pick(found),
           }),
           button('Link ekle', { small: true, variant: links.length ? '' : 'primary', click: () => edit(null) })),
         links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
@@ -174,7 +174,7 @@
       modal({
         title: 'Kayıtlardaki adresler',
         body: [
-          el('p.hint', { text: 'Şifre kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.' }),
+          el('p.hint', { text: 'Bilgi kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.' }),
           rows.length > 1 && el('label.form-check', {}, $all, el('strong', { text: 'Tümünü seç' })),
           el('ul.pick-list', { on: { change: sync } }, rows.map(({ $node }) => $node)),
         ],

@@ -12,15 +12,15 @@ Sonraki açılışlarda ana klasör **Son çalışma alanları** listesinde çı
 
 Uygulama **Özet** sayfasıyla açılır; sayfayı yenilerseniz kaldığınız yere döner. Özet'te şunlar bulunur:
 
-- Proje, açık iş, not, şifre kaydı ve dosya sayıları
-- Projelerin duruma göre dağılımı (halka grafik) ve son 12 haftada eklenen not ve şifreler
-- Dikkat isteyenler: klasörü bulunamayan projeler, kurulmamış kasa, son tarihi geçen işler, bir yıldır güncellenmeyen şifre kayıtları, geliştirmede ya da testte olup 90 gündür kayıt girilmeyen projeler
+- Proje, açık iş, not, bilgi kaydı ve dosya sayıları
+- Projelerin duruma göre dağılımı (halka grafik) ve son 12 haftada eklenen not ve bilgi kayıtları
+- Dikkat isteyenler: klasörü bulunamayan projeler, kurulmamış kasa, son tarihi geçen işler, bir yıldır güncellenmeyen bilgi kayıtları, geliştirmede ya da testte olup 90 gündür kayıt girilmeyen projeler
 - Projeler: kart olarak, sağ üstteki düğmeyle sıralanabilir tablo olarak. Seçiminiz tarayıcıda kalır. Karttaki sayıya basınca projenin o sekmesi açılır.
 - Son düzenlenen notlar
 
 Arşivdeki projeler Özet'e katılmaz.
 
-Renkler her ekranda aynı anlama gelir: iş ve not koyu gri, şifre kırmızı, dosya açık gridir; geciken, bekleyen ve dikkat isteyen de kırmızıdır. Projenin rengi durumundan gelir: süren koyu gri, canlıdaki ve bekleyen kırmızı, biten açık gri. Kapağın deseni kendiliğinden verilir, değişmez.
+Renkler her ekranda aynı anlama gelir: iş ve not koyu gri, bilgi kaydı kırmızı, dosya açık gridir; geciken, bekleyen ve dikkat isteyen de kırmızıdır. Projenin rengi durumundan gelir: süren koyu gri, canlıdaki ve bekleyen kırmızı, biten açık gri. Kapağın deseni kendiliğinden verilir, değişmez.
 
 ### İşler ve Bugün
 
@@ -44,9 +44,9 @@ Menüdeki **Günlük** sayfası haftayı gün gün gösterir. Yayınlar, biten i
 
 ### Ortamlar ve yayınlar
 
-Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamlar durur: adresi, sunucusu, ilgili şifre kayıtları ve yayındaki sürüm.
+Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamlar durur: adresi, sunucusu, ilgili bilgi kayıtları ve yayındaki sürüm.
 
-- **Ortam ekle** ile yeni ortam açın. Şifre kayıtları **Şifreler** sekmesindekilerden seçilir; karttaki ada basınca o kayıt açılır. Kullanıcı adı ve şifre yalnızca kasada durur.
+- **Ortam ekle** ile yeni ortam açın. Bilgi kayıtları **Bilgiler** sekmesindekilerden seçilir; karttaki ada basınca o kayıt açılır. Kullanıcı adı ve şifre yalnızca kasada durur.
 - Yeni sürümü yayınlayınca ortamın kartında **Yayın ekle**'ye basın: sürüm, gün ve isterseniz neler değiştiği. Yayın, Günlük'e ve raporlara kendiliğinden girer. Yayını WorkNote yapmaz, yalnızca kaydını tutar.
 - **Yayın geçmişi** bütün ortamların yayınlarını listeler; düzeltmek ya da silmek için sürüme tıklayın. Ortam silinse de yayınları geçmişte ve Günlük'te kalır.
 - Ortamlar ve yayınlar Ctrl+K aramasında da çıkar.
@@ -57,7 +57,7 @@ Projenin **Özet** sekmesindeki **Komutlar** kartı, sık kullandığınız komu
 
 - Sağdaki simge metni kopyalar; adına basınca tam metni açılır ve düzenlenir. WorkNote komutu çalıştırmaz.
 - Ctrl+K araması komutların adında ve metninde de arar.
-- Komutlar şifrelenmez. Parola geçen bağlantı cümlelerini **Şifreler** sekmesine kaydedin.
+- Komutlar şifrelenmez. Parola geçen bağlantı cümlelerini **Bilgiler** sekmesine kaydedin.
 
 ### Onay kutuları ve not şablonları
 
@@ -84,11 +84,11 @@ Kaynak kod, çalışma alanından başka bir yerde durabilir. Her projenin klas�
 
 Dar pencerede yan menü gizlenir; sol üstteki **Menü** düğmesiyle açılır. Notlar ve Dosyalar sekmelerinde önce liste görünür; seçtiğiniz not ya da dosya listenin yerini alır, geri okuyla listeye dönülür.
 
-Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, ortamlar, komutlar ve kaynak kod, altında açık işler, notlar, şifre kayıtları ve klasördeki son değişen dosyalar durur.
+Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, ortamlar, komutlar ve kaynak kod, altında açık işler, notlar, bilgi kayıtları ve klasördeki son değişen dosyalar durur.
 
 - **Link ekle** ile adres ve isterseniz başlık girin. Link yeni sekmede açılır; Ctrl+K aramasında da çıkar.
 - Sırayı değiştirmek için linki sürükleyin (Esc geri alır). Klavyede linkin sağındaki tutamaca gelip ok tuşlarını kullanın.
-- **Kayıtlardan seç**, projenin şifre kayıtlarında ve notlarında geçen adresleri listeler; seçtikleriniz linklere kopyalanır.
+- **Kayıtlardan seç**, projenin bilgi kayıtlarında ve notlarında geçen adresleri listeler; seçtikleriniz linklere kopyalanır.
 - Düzenlemek veya silmek için linkin üzerine gelip kalem simgesine basın.
 
 Notta geçen web adresleri, metnin altında tıklanabilir link olarak da görünür.
@@ -96,6 +96,8 @@ Notta geçen web adresleri, metnin altında tıklanabilir link olarak da görün
 Her projenin bir durumu vardır: **Planlandı**, **Geliştirmede**, **Testte**, **Canlıda**, **Beklemede** veya **Tamamlandı**. Projede **Düzenle > Durum** alanından değiştirilir; durum, proje adının yanında ve Özet sayfasında görünür. Yeni projeler **Geliştirmede** olarak açılır.
 
 Çalışma alanınıza logo eklemek için **Ayarlar > Genel > Logo** alanından bir görsel seçin (PNG, JPG, WebP veya SVG). Logo küçültülüp `worknote.db` içine kaydedilir; `WorkNote.html` dosyasına girmez.
+
+Her projenin de kendi logosu olabilir: projede **Düzenle > Logo** alanından ya da **Yeni proje** penceresinden seçin. Logo proje adının yanında, menüde, Özet'te ve aramada klasör simgesinin yerine görünür. Menüde küçük durduğu için kare logo daha iyi okunur.
 
 | Kısayol | İşlev |
 | --- | --- |
@@ -117,7 +119,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
   Proje A/
   Proje B/
   .worknote/
-    worknote.db      projeler, linkler, ortamlar, yayınlar, komutlar, işler, günlük kayıtları, notlar, not şablonları, şifreli kayıtlar
+    worknote.db      projeler ve logoları, linkler, ortamlar, yayınlar, komutlar, işler, günlük kayıtları, notlar, not şablonları, şifreli kayıtlar
     index.json       dosya adı indeksi (silinirse yeniden oluşur)
     backups/         kayıttan önce alınan yedekler
 ```
@@ -140,7 +142,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 - Kasa açıkken şifreleri çözen anahtar (ana parola değil) sekmenin oturum deposunda durur. Tarayıcı bunu kendi profil klasöründe tutabilir; ortak kullanılan bilgisayarda işiniz bitince kasayı kilitleyin.
 - Sayfa hiçbir adrese bağlanamaz. Bunu tarayıcı, dosyanın içindeki güvenlik kuralıyla (CSP) uygular.
 - Kopyalanan şifre panoda kalır. Windows pano geçmişi (Win+V) açıksa orada da görünür.
-- Klasörlerdeki metin dosyalarında duran eski şifreler korunmaz. Bunları Şifreler sekmesine taşıyıp dosyadan silin.
+- Klasörlerdeki metin dosyalarında duran eski şifreler korunmaz. Bunları Bilgiler sekmesine taşıyıp dosyadan silin.
 - Ana parolayı değiştirmek eski yedekleri etkilemez; onlar eski parolayla açılır.
 
 ## Sınırlar
@@ -153,7 +155,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı logosu, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
 src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim

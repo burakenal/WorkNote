@@ -176,7 +176,7 @@ try {
   await test('ilk açılışta özet gelir; boş çalışma alanında da anlamlıdır', async () => {
     assert.equal(await js("T.text('.home h1')"), 'Özet');
     assert.equal(await js("document.querySelector('.nav-item[aria-current]').textContent"), 'Özet');
-    assert.deepEqual(await js("[...document.querySelectorAll('.stat')].slice(0, 4).map((n) => [n.querySelector('h2').textContent, n.querySelector('.stat-value').textContent])"), [['Proje', '3'], ['Açık iş', '0'], ['Not', '0'], ['Şifre kaydı', '0']]);
+    assert.deepEqual(await js("[...document.querySelectorAll('.stat')].slice(0, 4).map((n) => [n.querySelector('h2').textContent, n.querySelector('.stat-value').textContent])"), [['Proje', '3'], ['Açık iş', '0'], ['Not', '0'], ['Bilgi kaydı', '0']]);
     assert.equal(await js("document.querySelectorAll('.home .scene').length || document.querySelectorAll('symbol[id^=art-]').length"), 3, 'boş sekmelerin çizimleri dosyanın içinde olmalı, dolu sayfada çizim olmamalı');
     assert.match(await js("T.text('.chart .card-empty')"), /Son 12 haftada/);
     assert.equal(await js("document.querySelectorAll('.alerts li').length"), 0);
@@ -251,10 +251,10 @@ try {
     await openTab('Notlar');
   });
 
-  console.log('Şifreler');
+  console.log('Bilgiler');
   await test('şifre kaydeder; dosyada düz metin yoktur', async () => {
     await openProject('Alfa Portal');
-    await js("T.click('Şifreler')");
+    await js("T.click('Bilgiler')");
     await until("!!T.button('Yeni kayıt')");
     await js("T.click('Yeni kayıt')");
     await js(`T.fill('Başlık', 'Portal yönetimi'); T.fill('Adres veya sunucu', 'https://portal.ornek.test/yonetim'); T.fill('Kullanıcı adı', ${str(SECRET.username)}); T.fill('Şifre', ${str(SECRET.password)}); T.fill('Ek bilgi', ${str(SECRET.extra)}); T.click('Kaydet')`);
@@ -272,7 +272,7 @@ try {
     await until(`window.copied === ${str(SECRET.password)}`);
     await js("T.click('Ek bilgiyi göster')");
     await until(`T.text('.secret-extra') === ${str(SECRET.extra)}`);
-    await shot('03-sifreler');
+    await shot('03-bilgiler');
   });
 
   await test('kilitlenince çözülmüş değer ekrandan kalkar', async () => {
@@ -372,7 +372,7 @@ try {
 
   console.log('Süreklilik');
   await test('sayfa yenilenince kaldığı yerden, kasa açık açılır', async () => {
-    await js("T.click('Şifreler')");
+    await js("T.click('Bilgiler')");
     await page.goto(url);
     await until(`T.text('.project-head h1') === 'Alfa Portal' && document.body.innerText.includes(${str(SECRET.username)})`);
     assert.equal(await js("!!document.querySelector('.unlock-bar')"), false);
@@ -483,7 +483,7 @@ try {
     assert.deepEqual((await js("[...document.querySelectorAll('.project-card .link')].map((n) => n.textContent)")).toSorted(), ['Alfa Portal', 'Beta', 'Genel', 'Işık Entegrasyon', 'Zeta'].toSorted());
     const card = (name) => `[...document.querySelectorAll('.project-card')].find((n) => n.querySelector('.link').textContent === ${str(name)})`;
     assert.deepEqual(await js(`[${card('Alfa Portal')}.querySelector('.status').textContent, ${card('Genel')}.querySelector('.status'), ${card('Beta')}.querySelector('.project-progress').textContent]`), ['Geliştirmede', null, 'Henüz iş yok']);
-    await js(`${card('Alfa Portal')}.querySelector('.count[aria-label$="şifre"]').click()`);
+    await js(`${card('Alfa Portal')}.querySelector('.count[aria-label$="bilgi"]').click()`);
     await until("T.text('.project-head h1') === 'Alfa Portal' && !!document.querySelector('.secret-list')");
     await js("T.click('Özet')");
     await until("!!document.querySelector('.project-card')");
@@ -514,7 +514,7 @@ try {
 
   await test('grafik klavyeyle okunur', async () => {
     await js("(() => { const plot = document.querySelector('.plot'); plot.focus(); plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); })()");
-    assert.match(await js("T.text('.tip')"), /\d+ not\d+ şifre/);
+    assert.match(await js("T.text('.tip')"), /\d+ not\d+ bilgi/);
   });
 
   await test('tablo sıralanır, sayılar ilgili sekmeyi açar', async () => {
@@ -523,7 +523,7 @@ try {
     assert.deepEqual(await names(), ['Alfa Portal', 'Beta', 'Genel', 'Işık Entegrasyon', 'Zeta']);
     await js("document.querySelector('.sort[data-key=secrets]').click()");
     assert.equal((await names())[0], 'Alfa Portal');
-    await js("document.querySelector('.projects tbody tr .count[aria-label$=\"şifre\"]').click()");
+    await js("document.querySelector('.projects tbody tr .count[aria-label$=\"bilgi\"]').click()");
     await until("T.text('.project-head h1') === 'Alfa Portal' && !!document.querySelector('.secret-list')");
   });
 
@@ -561,7 +561,7 @@ try {
     await until("document.querySelector('.note-title-input')?.value === 'Hızlı <b>not</b>'");
   });
 
-  await test('kayıp klasör ve eski şifre uyarısı çıkar, uyarı kayda götürür', async () => {
+  await test('kayıp klasör ve eski bilgi kaydı uyarısı çıkar, uyarı kayda götürür', async () => {
     await js(`(async () => {
       const ws = await WN.Workspace.open(await T.root('Projeler'));
       ws.db.run("UPDATE secrets SET updated_at = '2020-01-01T00:00:00.000Z' WHERE title = 'Portal yönetimi'");
@@ -572,7 +572,7 @@ try {
     await until("!!document.querySelector('.project-head')");
     await js("T.click('Özet')");
     await until("document.querySelectorAll('.alerts li').length === 2");
-    assert.match(await js("T.text('.alerts')"), /1 projenin klasörü bulunamadı.*Zeta.*1 şifre kaydı bir yıldır güncellenmedi.*Portal yönetimi/);
+    assert.match(await js("T.text('.alerts')"), /1 projenin klasörü bulunamadı.*Zeta.*1 bilgi kaydı bir yıldır güncellenmedi.*Portal yönetimi/);
     await js("T.click('Portal yönetimi' + 'Alfa Portal')");
     await until("T.text('.secret.highlight strong') === 'Portal yönetimi'");
   });
@@ -666,7 +666,7 @@ try {
     await openProject('Alfa Portal', 'Özet');
     await js("T.click('Kayıtlardan seç (2)')");
     assert.deepEqual(await js("[...document.querySelectorAll('.pick-list label')].map((n) => [...n.querySelectorAll('strong, small')].map((m) => m.textContent))"), [
-      ['Portal yönetimi', 'portal.ornek.test/yonetim · Şifreler'], ['UAT ortamı', 'uat.ornek.com/panel · Not: Ortamlar']]);
+      ['Portal yönetimi', 'portal.ornek.test/yonetim · Bilgiler'], ['UAT ortamı', 'uat.ornek.com/panel · Not: Ortamlar']]);
     await js("T.click('Seçilenleri ekle')");
     await until("/En az bir adres/.test(T.scope().querySelector('.form-error')?.textContent)");
     await js("document.querySelectorAll('.pick-list input')[1].click(); T.click('Seçilenleri ekle')");
@@ -698,6 +698,7 @@ try {
       old.run('DROP TABLE tasks');
       old.run('DROP TABLE journal');
       for (const table of ['snippets', 'templates', 'environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
+      old.run('ALTER TABLE projects DROP COLUMN logo');
       old.run('PRAGMA user_version = 1');
       const db = await WN.Database.open(old.export());
       const repo = new WN.Repository(db);
@@ -707,7 +708,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [7, 'Eski not', true, false, 0]);
+    })()`), [8, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -719,6 +720,7 @@ try {
       old.run('DROP TABLE tasks');
       old.run('DROP TABLE journal');
       for (const table of ['snippets', 'templates', 'environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
+      old.run('ALTER TABLE projects DROP COLUMN logo');
       old.run('PRAGMA user_version = 2');
       for (const status of ['active', 'waiting', 'done']) {
         const id = repo.addProject(status, status);
@@ -1058,7 +1060,7 @@ try {
     await dialogClosed();
   };
 
-  await test('ortam eklenir: adres, sunucu ve şifre kaydı kartta durur; ad tekrarı ve geçersiz adres reddedilir', async () => {
+  await test('ortam eklenir: adres, sunucu ve bilgi kaydı kartta durur; ad tekrarı ve geçersiz adres reddedilir', async () => {
     await openProject('Alfa Portal', 'Özet');
     await js("T.click('Ortam ekle'); T.fill('Ad', 'Canlı'); T.fill('Adres', 'olmaz adres'); T.click('Kaydet')");
     await until("/Geçerli bir web adresi/.test(T.scope().querySelector('.form-error')?.textContent)");
@@ -1073,7 +1075,7 @@ try {
     await js("T.click('Sunucuyu kopyala')");
     await until("window.copied === 'APP01 <b>x</b>'");
     await js("[...document.querySelectorAll('.environment-secrets button')].find((n) => n.textContent === 'Portal yönetimi').click()");
-    await until("T.text('[role=tab][aria-selected=true]') === 'Şifreler' && /Portal yönetimi/.test(T.text('.secret.highlight'))");
+    await until("T.text('[role=tab][aria-selected=true]') === 'Bilgiler' && /Portal yönetimi/.test(T.text('.secret.highlight'))");
   });
 
   await test('yayın eklenince ortamın sürümü değişir; ileri tarih reddedilir; geçmiş düzenlenir ve silinir', async () => {
@@ -1115,7 +1117,7 @@ try {
     await js("T.set(document.getElementById('global-search'), '')");
   });
 
-  await test('ortam silinince yayın geçmişi ve şifre kaydı kalır', async () => {
+  await test('ortam silinince yayın geçmişi ve bilgi kaydı kalır', async () => {
     await openProject('Alfa Portal', 'Özet');
     await js(`${environmentButton('Canlı', 'Düzenle')}.click(); T.click('Ortamı sil')`);
     await until("document.querySelectorAll('dialog').length === 2");
@@ -1133,7 +1135,7 @@ try {
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM secrets WHERE title = 'Portal yönetimi'").get().n, 1);
   });
 
-  await test('yalnızca ortamı olan proje boş sayılmaz; şifre kaydı silinince ortamdaki bağı da kalkar', async () => {
+  await test('yalnızca ortamı olan proje boş sayılmaz; bilgi kaydı silinince ortamdaki bağı da kalkar', async () => {
     assert.deepEqual(await js(`(async () => {
       const db = await WN.Database.open(null);
       const repo = new WN.Repository(db);
@@ -1300,10 +1302,10 @@ try {
   });
 
   console.log('Logo');
-  const chooseLogo = (file) => js(`(async () => {
+  const chooseLogo = (file, input = 'workspace-logo') => js(`(async () => {
     const data = new DataTransfer();
     data.items.add(${file});
-    const input = document.getElementById('workspace-logo');
+    const input = document.getElementById(${str(input)});
     input.files = data.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
@@ -1338,6 +1340,30 @@ try {
     assert.equal(await js('window.svg'), undefined);
   });
 
+  await test('projeye logo eklenir; başlık, menü, Özet ve aramada görünür, kaldırılınca simgeye dönülür', async () => {
+    const square = "await (async () => { const c = document.createElement('canvas'); c.width = 600; c.height = 600; c.getContext('2d').fillRect(0, 0, 600, 600); return new File([await new Promise((r) => c.toBlob(r))], 'proje.png', { type: 'image/png' }); })()";
+    const logos = (selector) => js(`document.querySelectorAll(${str(selector)}).length`);
+    await openProject('Alfa Portal', 'Özet');
+    await js("T.click('Düzenle')");
+    await chooseLogo(square, 'project-logo');
+    await until("!!document.querySelector('dialog[open] .logo-preview img')");
+    assert.equal(await logos('.project-head .logo-tile'), 0, 'Kaydet denmeden uygulanmamalı');
+    await js("T.click('Kaydet')");
+    await until("!document.querySelector('dialog[open]') && T.saved() && !!document.querySelector('.project-head .logo-tile img')");
+    assert.deepEqual(await js("(() => { const image = document.querySelector('.project-head .logo-tile img'); return [image.naturalWidth, image.naturalHeight]; })()"), [144, 144]);
+    assert.deepEqual([await logos('.project .logo-tile'), await logos('.project[aria-current] .logo-tile')], [1, 1], 'yalnızca o projenin simgesi değişir');
+    const { db } = await readDatabase();
+    assert.deepEqual(db.prepare("SELECT name FROM projects WHERE logo LIKE 'data:image/png;base64,%'").all().map((row) => row.name), ['Alfa Portal']);
+    await search('alfa portal');
+    assert.equal(await logos('.search-panel .logo-tile'), 1);
+    await js("T.set(document.getElementById('global-search'), '')");
+    await page.goto(url);
+    await until("!!document.querySelector('.project-head .logo-tile img')");
+    await js("T.click('Düzenle'); T.click('Logoyu kaldır'); T.click('Kaydet')");
+    await until("!document.querySelector('dialog[open]') && T.saved() && !document.querySelector('.project-head .logo-tile')");
+    assert.equal(await js("document.querySelector('.project[aria-current] use').getAttribute('href')"), '#i-folder');
+  });
+
   console.log('Paylaşım ve güvenlik');
   await test('aynı HTML başka klasörde sıfırdan, bağımsız çalışır', async () => {
     await js("(async () => { await T.put('Baska Kisi', 'Proje X/a.txt', 'a'); window.pickName = 'Baska Kisi'; T.click('Çalışma alanını değiştir'); })()");
@@ -1354,7 +1380,7 @@ try {
     assert.equal(await js("document.querySelectorAll('.side .brand img').length"), 0, 'logo başka çalışma alanına taşınmamalı');
     assert.match(await js("T.text('.alerts')"), /Şifre kasası kurulmadı/);
     await openProject('Proje X');
-    await js("T.click('Şifreler')");
+    await js("T.click('Bilgiler')");
     await until("!!T.button('Kasayı kur')");
   });
 
@@ -1372,7 +1398,7 @@ try {
     await js("T.project('Alfa Portal')");
     for (const width of [1024, 768, 480, 360]) {
       await page.call('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
-      for (const [key, tab] of [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Şifreler'], ['files', 'Dosyalar']]) {
+      for (const [key, tab] of [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Bilgiler'], ['files', 'Dosyalar']]) {
         await js(`document.getElementById('tab-${key}').click()`);
         await until(`document.querySelector('[role=tab][aria-selected=true]').textContent === ${str(tab)}`);
         assert.deepEqual(await js("(() => { const tabs = document.querySelector('.tabs'); return [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight, tabs.scrollWidth - tabs.clientWidth].map((n) => Math.max(n, 0)); })()"), [0, 0, 0], `${tab}, ${width} px`);
@@ -1439,7 +1465,7 @@ try {
   });
 
   await test('kasa oturumu yeni sekmeye geçmez, çalışma alanından çıkınca biter', async () => {
-    await js("T.click('Şifreler')");
+    await js("T.click('Bilgiler')");
     await until("!!document.querySelector('.unlock-bar')");
     await unlock(NEXT_MASTER);
     await until("!!T.button('Kasa açık')");
@@ -1489,7 +1515,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '7|sig|ş|reddedildi');
+    })()`), '8|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

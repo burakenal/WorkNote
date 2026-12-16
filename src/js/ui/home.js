@@ -12,7 +12,7 @@
   const QUIET_DAYS = 90;
   const OLD_SECRET_DAYS = 365;
   const ONGOING = ['active', 'testing']; // uzun süre kayıt girilmemesi yalnızca bu durumlarda dikkat ister
-  const SERIES = [['notes', 'Not'], ['secrets', 'Şifre']];
+  const SERIES = [['notes', 'Not'], ['secrets', 'Bilgi']];
 
   // Sayfa her açıldığında sıfırlanmasın diye burada tutulan görünüm tercihleri
   let sort = { key: 'last', desc: true };
@@ -97,7 +97,7 @@
       stat('Proje', folders.length, ongoing ? `${number(ongoing)} proje geliştirme ya da testte` : 'Süren proje yok'),
       stat('Açık iş', sum(projects, 'tasks'), done ? `${number(done)} iş bitti` : 'Biten iş yok'),
       stat('Not', sum(projects, 'notes'), spread('notes')),
-      stat('Şifre kaydı', sum(projects, 'secrets'), spread('secrets')),
+      stat('Bilgi kaydı', sum(projects, 'secrets'), spread('secrets')),
       stat('Dosya', sum(projects, 'files'), ws.scanning ? 'Taranıyor…' : 'Adları aranabilir'));
   }
 
@@ -138,7 +138,7 @@
           el('span.spacer'),
           total > 0 && !chartAsTable && el('ul.legend', {}, SERIES.map(([key, label]) => el('li', {}, el(`span.swatch.series-${key}`), label))),
           total > 0 && toggle),
-        total === 0 ? el('p.card-empty', { text: `Son ${WEEKS} haftada eklenen not veya şifre yok. Ekledikçe haftalık dağılımı burada görünür.` })
+        total === 0 ? el('p.card-empty', { text: `Son ${WEEKS} haftada eklenen not veya bilgi yok. Ekledikçe haftalık dağılımı burada görünür.` })
           : chartAsTable ? weekTable(weeks) : plot(weeks));
     }
     draw();
@@ -167,7 +167,7 @@
 
     return el('div.plot-wrap', {},
       el('div.plot', {
-        tabindex: '0', role: 'group', 'aria-label': 'Haftalara göre eklenen not ve şifre kayıtları. Haftalar arasında sol ve sağ ok tuşlarıyla gezinin.',
+        tabindex: '0', role: 'group', 'aria-label': 'Haftalara göre eklenen not ve bilgi kayıtları. Haftalar arasında sol ve sağ ok tuşlarıyla gezinin.',
         on: {
           pointerleave: () => activate(-1),
           blur: () => activate(-1),
@@ -194,7 +194,7 @@
 
   // ---- Projeler
   // Alan (açılacak sekme de odur) ve birim
-  const COUNTS = [['tasks', 'açık iş'], ['notes', 'not'], ['secrets', 'şifre'], ['files', 'dosya']];
+  const COUNTS = [['tasks', 'açık iş'], ['notes', 'not'], ['secrets', 'bilgi'], ['files', 'dosya']];
 
   /** Kartlar ya da sıralanabilir tablo; ikisi de aynı sırayı ve aynı satır sınırını kullanır. */
   function projectList({ ws, statuses }, projects) {
@@ -205,7 +205,7 @@
       ['status', 'Durum', (a, b) => order(a) - order(b)],
       ['tasks', 'Açık iş', (a, b) => a.tasks - b.tasks],
       ['notes', 'Not', (a, b) => a.notes - b.notes],
-      ['secrets', 'Şifre', (a, b) => a.secrets - b.secrets],
+      ['secrets', 'Bilgi', (a, b) => a.secrets - b.secrets],
       ['files', 'Dosya', (a, b) => (a.files ?? -1) - (b.files ?? -1)],
       ['last', 'Son kayıt', (a, b) => (a.last ?? '').localeCompare(b.last ?? '')],
     ];
@@ -248,7 +248,7 @@
       const missing = ws.missing.has(project.id);
       return el('tr', { on: open(project) },
         el('td.name', {},
-          el('p', {}, link(project), !!project.pinned && icon('pin')),
+          el('p', {}, WN.logo.tile(project.logo, { small: true }), link(project), !!project.pinned && icon('pin')),
           project.tags.length > 0 && el('small', { text: project.tags.join(', ') })),
         el('td', {}, badge(project, missing)),
         COUNTS.map((column) => el('td.num', { 'data-key': column[0], 'data-label': column[1] }, count(project, column))),
@@ -259,7 +259,7 @@
     function projectCard(project) {
       const total = project.tasks + project.doneTasks;
       return el('li.project-card', { on: open(project) },
-        el('header', {}, link(project), !!project.pinned && icon('pin'), el('span.spacer'), badge(project, ws.missing.has(project.id))),
+        el('header', {}, WN.logo.tile(project.logo, { small: true }), link(project), !!project.pinned && icon('pin'), el('span.spacer'), badge(project, ws.missing.has(project.id))),
         el('small.project-about', { text: project.tags.join(', ') || project.description || (project.folder === '' ? 'Projeye bağlı olmayan kayıtlar' : 'Etiket yok') }),
         el('div.project-progress', {}, total > 0 && meter(project.doneTasks, total),
           el('small', { text: total ? `${number(project.doneTasks)}/${number(total)} iş bitti` : 'Henüz iş yok' })),
@@ -308,14 +308,14 @@
       },
       !ws.repo.vaultParams() && {
         title: 'Şifre kasası kurulmadı',
-        text: 'Şifre kaydetmek için önce ana parola belirleyin.', links: [['Ana parola belirle', [general.id, 'secrets']]],
+        text: 'Bilgi kaydetmek için önce ana parola belirleyin.', links: [['Ana parola belirle', [general.id, 'secrets']]],
       },
       late.length && {
         title: `${late.length} işin son tarihi geçti`,
         links: late.map((task) => [task.title, [task.project_id, 'tasks', { taskId: task.id }], task.project]),
       },
       oldSecrets.length && {
-        title: `${oldSecrets.length} şifre kaydı bir yıldır güncellenmedi`,
+        title: `${oldSecrets.length} bilgi kaydı bir yıldır güncellenmedi`,
         links: oldSecrets.map((row) => [row.title, [row.project_id, 'secrets', { secretId: row.id }], row.project]),
       },
       quiet.length && {

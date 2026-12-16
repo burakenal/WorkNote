@@ -169,7 +169,7 @@
           iconButton('Şablon olarak kaydet', 'template-add', saveAsTemplate)),
         $body,
         $links,
-        el('p.hint.note-foot', { text: 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.' }));
+        el('p.hint.note-foot', { text: 'Notlar şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.' }));
       renderActions();
       renderList();
       update();

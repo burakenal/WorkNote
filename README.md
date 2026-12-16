@@ -100,7 +100,7 @@ Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamla
 Projenin **Özet** sekmesindeki **Komutlar** kartı, sık kullandığınız komutları ve SQL sorgularını saklar. Her projede kullandıklarınızı **Genel** altına ekleyin.
 
 - Sağdaki simge metni kopyalar; adına basınca tam metni açılır ve düzenlenir. WorkNote komutu çalıştırmaz.
-- Ctrl+K araması komutların adında ve metninde de arar.
+- Ctrl+K araması komutların adında ve metninde de arar. Bulunan komuta basınca metni projeye gitmeden kopyalanır; sağındaki ok komutu projesinde açar.
 - Komutlar şifrelenmez. Parola geçen bağlantı cümlelerini **Bilgiler** sekmesine kaydedin.
 
 ### Onay kutuları ve not şablonları
@@ -151,7 +151,7 @@ Her projenin de kendi logosu olabilir: projede **Düzenle > Logo** alanından ya
 
 | Kısayol | İşlev |
 | --- | --- |
-| Ctrl+K | Tüm projelerde ara |
+| Ctrl+K | Tüm projelerde ara; Enter ilk sonucu açar, sonuç komutsa kopyalar |
 | Ctrl+I | Yeni iş |
 | Ctrl+S | Açık notu kaydet |
 | Ctrl+Enter | Notta bulunulan satırın onay kutusunu işaretle |

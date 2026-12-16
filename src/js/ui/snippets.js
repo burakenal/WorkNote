@@ -79,5 +79,5 @@
     return $card;
   }
 
-  WN.snippets = { card, iconOf };
+  WN.snippets = { card, iconOf, PREVIEW };
 })(window.WN);

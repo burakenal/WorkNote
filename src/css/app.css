@@ -801,6 +801,9 @@ textarea.code { font-family: var(--mono); font-size: 14px; line-height: 1.55; ta
 .result { width: 100%; display: flex; align-items: center; gap: 12px; padding: 5px 10px; text-align: left; background: none; border: 0; border-radius: 10px; }
 .result:hover, .result:focus-visible { background: var(--selected); }
 a.result { text-decoration: none; }
+.search-panel li:has(> .icon-btn) { display: flex; align-items: center; gap: 2px; }
+.search-panel li > .result:not(:only-child) { flex: 1; width: auto; min-width: 0; }
+.search-panel li > .icon-btn { width: 32px; height: 32px; margin: 0; } /* üst çubuğun düğme ölçüsü burada geçmesin */
 .result > .icon { color: var(--icon); }
 .result > .icon:last-child { width: 16px; height: 16px; margin-left: auto; }
 .result-text { display: grid; min-width: 0; line-height: 1.4; }
@@ -994,6 +997,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .save-state[data-kind="error"] > span { position: absolute; clip-path: inset(50%); } /* yer dar: simge ve "Tekrar dene" kalır */
   .search > kbd { display: none; }
   .search > input { padding-right: 12px; }
+  .search-panel { position: fixed; inset: 54px 12px auto; } /* kutu dar; sonuçlar pencere genişliğini kullanır */
   .project-head { padding-top: 10px; }
   .project-description { display: none; }
   .project-identity { min-height: 0; }

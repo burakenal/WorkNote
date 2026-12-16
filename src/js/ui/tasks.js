@@ -2,12 +2,11 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, field, checkbox, select, tile, empty, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, field, checkbox, select, empty, modal, confirm, reportError } = WN.ui;
 
   // Anahtar, ad ve listelerdeki nokta (proje durumlarıyla aynı işaretler)
   const STATUSES = [['todo', 'Yapılacak', 'planned'], ['doing', 'Yapılıyor', 'active'], ['waiting', 'Bekliyor', 'waiting'], ['done', 'Bitti', 'done']];
-  const TAB_GROUPS = [['doing', 'doing', 'slate'], ['waiting', 'waiting', 'red'], ['todo', 'task', 'slate'], ['done', 'check', 'gray']]; // durum, simge, renk
-  const FIELD_HUES = { doing: 'slate', waiting: 'red' }; // satırdaki durum alanı; diğerleri gri
+  const TAB_GROUPS = ['doing', 'waiting', 'todo', 'done'];
   const DONE_ROWS = 10;
 
   const statusOf = (key) => STATUSES.find(([status]) => status === key);
@@ -26,7 +25,7 @@
 
   /**
    * Gruplanmış iş listesi; değişikliği kendisi kaydeder ve kendini yeniler.
-   * groups(): [{ key, title, icon, hue, tasks, limit }], boş gruplar çizilmez. none(): hiç iş yokken gösterilecek öğe.
+   * groups(): [{ key, title, tasks, limit }], boş gruplar çizilmez. none(): hiç iş yokken gösterilecek öğe.
    * showProject: satırda proje adı görünür. highlight: işaretlenip görünür yere kaydırılacak işin kimliği.
    */
   function board(ws, { groups, none, showProject = false, highlight, onChange }) {
@@ -68,11 +67,11 @@
       }
     }
 
-    function section({ key, title, icon: iconName, hue, tasks, limit = Infinity }) {
+    function section({ key, title, tasks, limit = Infinity }) {
       if (highlight && tasks.findIndex((task) => task.id === highlight) >= limit) expanded.add(key);
       const shown = expanded.has(key) ? tasks : tasks.slice(0, limit);
       return el('section.task-group', { 'data-group': key },
-        el('h2', {}, tile(iconName, hue), title, el(`small.hue-${hue}`, { text: tasks.length.toLocaleString('tr-TR') })),
+        el('h2', {}, title, el('small', { text: tasks.length.toLocaleString('tr-TR') })),
         el('ul', {}, shown.map(row)),
         tasks.length > limit && el('button.link', {
           type: 'button', text: expanded.has(key) ? 'Daha az göster' : `Tümünü göster (${tasks.length.toLocaleString('tr-TR')})`,
@@ -82,7 +81,7 @@
 
     function row(task) {
       const done = task.status === 'done';
-      const urgency = isLate(task) ? '.late.hue-red' : !done && task.due === WN.dayKey() ? '.today.hue-slate' : '';
+      const urgency = isLate(task) ? '.late' : !done && task.due === WN.dayKey() ? '.today' : '';
       const url = WN.safeUrl(task.url);
       const day = done ? WN.formatRelative(task.done_at) : task.due && WN.formatDue(task.due);
       const detail = task.detail.slice(0, 140).replace(/\s+/g, ' ').trim();
@@ -108,7 +107,7 @@
         el(`small.task-day${urgency}`, {
           text: day || '', title: done ? `Bitti: ${WN.formatDate(task.done_at)}` : task.due ? `Son tarih: ${WN.formatLongDay(WN.fromDayKey(task.due))}` : null,
         }),
-        select(STATUSES, task.status).addClass(`hue-${FIELD_HUES[task.status] ?? 'gray'}`).attr({ 'aria-label': `${task.title}: durum`, 'data-control': 'status', 'data-status': task.status })
+        select(STATUSES, task.status).attr({ 'aria-label': `${task.title}: durum`, 'data-control': 'status', 'data-status': task.status })
           .on('change', (event) => setStatus(task, event.target.value)));
     }
 
@@ -182,10 +181,10 @@
       highlight: options.taskId,
       groups: () => {
         const byStatus = Map.groupBy(ws.repo.tasks(project.id), (task) => task.status);
-        return TAB_GROUPS.map(([key, iconName, hue]) => (
-          { key, title: statusOf(key)[1], icon: iconName, hue, tasks: byStatus.get(key) ?? [], limit: key === 'done' ? DONE_ROWS : Infinity }));
+        return TAB_GROUPS.map((key) => (
+          { key, title: statusOf(key)[1], tasks: byStatus.get(key) ?? [], limit: key === 'done' ? DONE_ROWS : Infinity }));
       },
-      none: () => empty('task', 'Bu projede henüz iş yok', 'Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep linkini işin adına tıklayıp ekleyebilirsiniz.'),
+      none: () => empty('tasks', 'Bu projede henüz iş yok', 'Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep linkini işin adına tıklayıp ekleyebilirsiniz.'),
       onChange: () => { recount(); WN.shell.renderSidebar(); },
     });
 

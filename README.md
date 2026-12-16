@@ -30,7 +30,7 @@ Her projenin bir **İşler** sekmesi vardır. Yeni işi üstteki kutuya yazıp E
 - **Bekliyor** seçilince kimden ne beklendiği sorulur.
 - **Ctrl+I** her ekrandan yeni iş açar. Açık notunuz kaydedilmemişse de olduğu gibi kalır.
 
-Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede toplar: geciken, bugün, devam eden, bekleyen, sonraki, tarihi olmayan ve bugün biten. Her iş uyduğu ilk grupta bir kez görünür. Menüdeki sayı, geciken ve bugün bitmesi gereken işlerdir. Üstteki sayaçlara basınca o gruba inilir; halka, geciken ve bugünkü işlerden kaçının bittiğini gösterir. Arşivdeki projelerin işleri bu sayfaya girmez.
+Menüdeki **Bugün** sayfası bütün projelerin açık işlerini tek listede toplar: geciken, bugün, devam eden, bekleyen, sonraki, tarihi olmayan ve bugün biten. Her iş uyduğu ilk grupta bir kez görünür. Menüdeki sayı, geciken ve bugün bitmesi gereken işlerdir. Üstteki sayaçlara basınca o gruba inilir; **Bugün biten**, geciken ve bugünkü işlerden kaçının bittiğini gösterir. Arşivdeki projelerin işleri bu sayfaya girmez.
 
 Hatırlatma bildirimi yoktur; geciken işler uygulama açıkken Bugün ve Özet sayfalarında görünür.
 
@@ -93,7 +93,7 @@ Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte
 
 Notta geçen web adresleri, metnin altında tıklanabilir link olarak da görünür.
 
-Her projenin bir durumu vardır: **Planlandı**, **Geliştirmede**, **Testte**, **Canlıda**, **Beklemede** veya **Tamamlandı**. Projede **Düzenle > Durum** alanından değiştirilir; menüdeki klasör simgesi durumu gösterir. Yeni projeler **Geliştirmede** olarak açılır.
+Her projenin bir durumu vardır: **Planlandı**, **Geliştirmede**, **Testte**, **Canlıda**, **Beklemede** veya **Tamamlandı**. Projede **Düzenle > Durum** alanından değiştirilir; durum, proje adının yanında ve Özet sayfasında görünür. Yeni projeler **Geliştirmede** olarak açılır.
 
 Çalışma alanınıza logo eklemek için **Ayarlar > Genel > Logo** alanından bir görsel seçin (PNG, JPG, WebP veya SVG). Logo küçültülüp `worknote.db` içine kaydedilir; `WorkNote.html` dosyasına girmez.
 
@@ -153,8 +153,8 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı logosu, visual: proje kapakları, sayfa başlıkları ve halka grafikler
-src/art/        ekranlardaki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı logosu, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
+src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır
 src/css/        stiller: Bootstrap'in üzerine renkler, yazı tipi ve yerleşim
 build/          tek dosyada birleştirme, simge listesi (icons.mjs) ve CSP özetleri

@@ -177,7 +177,7 @@ try {
     assert.equal(await js("T.text('.home h1')"), 'Özet');
     assert.equal(await js("document.querySelector('.nav-item[aria-current]').textContent"), 'Özet');
     assert.deepEqual(await js("[...document.querySelectorAll('.stat')].slice(0, 4).map((n) => [n.querySelector('h2').textContent, n.querySelector('.stat-value').textContent])"), [['Proje', '3'], ['Açık iş', '0'], ['Not', '0'], ['Şifre kaydı', '0']]);
-    assert.equal(await js("!!document.querySelector('.hero .scene use') && document.querySelectorAll('symbol[id^=art-]').length"), 7, 'çizimler dosyanın içinde olmalı');
+    assert.equal(await js("document.querySelectorAll('.home .scene').length || document.querySelectorAll('symbol[id^=art-]').length"), 3, 'boş sekmelerin çizimleri dosyanın içinde olmalı, dolu sayfada çizim olmamalı');
     assert.match(await js("T.text('.chart .card-empty')"), /Son 12 haftada/);
     assert.equal(await js("document.querySelectorAll('.alerts li').length"), 0);
   });
@@ -487,7 +487,7 @@ try {
     await until("T.text('.project-head h1') === 'Alfa Portal' && !!document.querySelector('.secret-list')");
     await js("T.click('Özet')");
     await until("!!document.querySelector('.project-card')");
-    await js(`${card('Beta')}.querySelector('.project-cover').click()`);
+    await js(`${card('Beta')}.querySelector('.project-progress').click()`);
     await until("T.text('.project-head h1') === 'Beta'");
     await js("T.click('Özet')");
     await until("!!document.querySelector('.project-card')");
@@ -534,7 +534,7 @@ try {
     assert.equal(await js("T.field('Durum').selectedOptions[0].textContent"), 'Geliştirmede');
     await js("T.field('Durum').value = 'testing'; T.click('Kaydet')");
     await until("!document.querySelector('dialog[open]') && T.saved() && T.text('.project-head .status') === 'Testte'");
-    assert.deepEqual([await icons('.project[aria-current] use'), await icons('.project-head .tile use')], ['#i-folder-testing', '#i-folder-testing']);
+    assert.deepEqual([await icons('.project[aria-current] use'), await js("document.querySelector('.project-head .status .dot').className")], ['#i-folder', 'dot testing'], 'menüde simge aynı kalır, durumu başlıktaki nokta gösterir');
     assert.equal(await js("document.querySelector('.project[aria-current]').title"), 'Testte');
     assert.equal((await readDatabase()).db.prepare("SELECT status FROM projects WHERE name = 'Alfa Portal'").get().status, 'testing');
     await js("T.click('Özet')");
@@ -814,13 +814,13 @@ try {
     await js("T.fill('İş', 'Durum toplantısı'); T.click('İşi ekle')");
     await dialogClosed();
     assert.deepEqual(await taskGroups(), { late: ['Oturum hatası'], today: ['Durum toplantısı'], waiting: ['Yayın notları'], undated: ['Nottan eklenen'] });
-    assert.deepEqual(await js("[...document.querySelectorAll('.focus .stat')].map((n) => [n.querySelector('.stat-value').textContent, n.disabled])"), [['1', false], ['1', false], ['0', true], ['1', false]], 'geciken, bugün, devam eden, bekleyen');
-    assert.equal(await js("T.text('.ring .donut-center')"), '0/2');
+    assert.deepEqual(await js("[...document.querySelectorAll('.focus button.stat')].map((n) => [n.querySelector('.stat-value').textContent, n.disabled])"), [['1', false], ['1', false], ['0', true], ['1', false]], 'geciken, bugün, devam eden, bekleyen');
+    assert.equal(await js("T.text('.focus .stat.done .stat-value')"), '0/2');
     assert.deepEqual(await js("[document.querySelector('.nav-count').title, document.querySelector('.nav-item[aria-current]').firstElementChild.nextSibling.textContent]"), ['1 geciken, 1 bugün', 'Bugün']);
     await js(`${inTask('Durum toplantısı', 'check')}.click()`);
     await until('T.saved()');
     assert.deepEqual((await taskGroups()).done, ['Durum toplantısı']);
-    assert.equal(await js("T.text('.ring .donut-center')"), '1/2', 'biten iş halkada görünmeli');
+    assert.equal(await js("T.text('.focus .stat.done .stat-value')"), '1/2', 'biten iş sayaçta görünmeli');
     await shot('13-bugun');
     await page.goto(url);
     await until("T.text('.home h1') === 'Bugün'", 'yenilemede Bugün sayfasında kalmalı');

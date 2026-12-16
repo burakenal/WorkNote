@@ -15,7 +15,7 @@
     let draft = null;
     const $list = el('div.note-list');
     const $editor = el('div.note-editor');
-    $host.addClass('notes hue-slate').append($list, $editor);
+    $host.addClass('notes').append($list, $editor);
 
     const blank = (content) => ({ id: null, project_id: project.id, title: '', body: '', pinned: 0, ...content });
     const fromTemplate = () => leaveThen(() => WN.templates.pick(ws, project, (content) => edit(blank(content))));
@@ -165,11 +165,11 @@
       $editor.empty().append(
         el('div.note-head', {}, iconButton('Not listesine dön', 'previous', backToList).addClass('pane-back'), $title, $actions, $save),
         el('div.note-bar', {}, $meta, $progress, el('span.spacer'),
-          button('Onay kutusu', { icon: 'checkbox', small: true, title: 'Satıra onay kutusu koyar ya da kaldırır. Kutuya tıklamak ya da Ctrl+Enter işaretler.', click: () => WN.checklist.toggleLines($body[0]) }),
+          button('Onay kutusu', { small: true, title: 'Satıra onay kutusu koyar ya da kaldırır. Kutuya tıklamak ya da Ctrl+Enter işaretler.', click: () => WN.checklist.toggleLines($body[0]) }),
           iconButton('Şablon olarak kaydet', 'template-add', saveAsTemplate)),
         $body,
         $links,
-        el('p.hint.note-foot', {}, icon('info'), 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'));
+        el('p.hint.note-foot', { text: 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.' }));
       renderActions();
       renderList();
       update();
@@ -183,9 +183,9 @@
       guard(null);
       renderList();
       $host.addClass('detail');
-      $editor.empty().append(empty('note', 'Bu projede henüz not yok', 'Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.',
+      $editor.empty().append(empty('notes', 'Bu projede henüz not yok', 'Toplantı kararları, sunucu adları, yapılacaklar: projeyle ilgili ne varsa buraya yazın.',
         button('İlk notu yaz', { variant: 'primary', click: () => edit(blank()) }),
-        button('Şablondan başla', { icon: 'template', click: fromTemplate })));
+        button('Şablondan başla', { click: fromTemplate })));
     }
 
     const requested = notes.find((note) => note.id === options.noteId);

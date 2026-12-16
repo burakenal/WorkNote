@@ -54,6 +54,13 @@ const HELPERS = `
     },
     set(node, value) { node.value = value; node.dispatchEvent(new Event('input', { bubbles: true })); },
     fill(label, value) { T.set(T.field(label), value); },
+    /** Kayıt penceresindeki ek alanı doldurur; satır yoksa ekler. */
+    extra(index, name, value) {
+      const rows = () => T.scope().querySelectorAll('.extra-row');
+      while (rows().length <= index) T.click('Alan ekle');
+      T.set(rows()[index].querySelector('input'), name); T.set(rows()[index].querySelector('textarea'), value);
+    },
+    extras: () => [...T.scope().querySelectorAll('.extra-row')].map((row) => [row.querySelector('input').value, row.querySelector('textarea').value]),
     text: (selector) => document.querySelector(selector)?.textContent ?? '',
     saved: () => document.querySelector('.save-state')?.dataset.kind === 'saved',
   };
@@ -272,7 +279,9 @@ try {
     await js("T.click('Şifreyi kopyala')");
     await until(`window.copied === ${str(SECRET.password)}`);
     await js("T.click('Ek bilgiyi göster')");
-    await until(`T.text('.secret-extra') === ${str(SECRET.extra)}`);
+    await until(`T.text('.secret-extra dt') === 'Ek bilgi' && T.text('.secret-extra code') === ${str(SECRET.extra)}`);
+    await js("T.click('Kopyala: Ek bilgi')");
+    await until(`window.copied === ${str(SECRET.extra)}`);
     await shot('03-bilgiler');
   });
 
@@ -732,7 +741,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [11, 'Eski not', true, false, 0]);
+    })()`), [12, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -1317,6 +1326,45 @@ try {
     await until(`!${row}`);
   });
 
+  await test('ek alanlar eklenir, kaldırılır, sırası korunur, şifreli saklanır; ek bilgi metni ayrı durur', async () => {
+    const row = "[...document.querySelectorAll('.secret')].find((n) => n.querySelector('strong').textContent === 'Zeta satırları')";
+    const edit = async () => {
+      await js(`${row}.querySelector('[title=Düzenle]').click()`);
+      await until("!!document.querySelector('dialog[open]')");
+    };
+    const save = async () => {
+      await js("T.click('Kaydet')");
+      await dialogClosed();
+      await until(`!!${row} && T.saved()`);
+    };
+    const key = '-----BEGIN-----\nzeta-gizli-anahtar\n-----END-----';
+    await openProject('Zeta', 'Bilgiler');
+    await js("T.click('Yeni kayıt'); T.fill('Başlık', 'Zeta satırları')");
+    assert.deepEqual(await js('T.extras()'), []);
+    await js(`T.extra(0, 'Port', '1433'); T.extra(1, 'Silinecek', 'x'); T.extra(2, 'Zeta gizli ad', ${str(key)}); T.extra(3, '', 'adsız değer'); T.extra(4, ' ', ' '); T.fill('Ek bilgi', 'serbest metin')`);
+    await js("T.scope().querySelectorAll('.extra-row')[1].querySelector('button').click()");
+    assert.equal(await js('document.activeElement.value'), 'Zeta gizli ad', 'odak sonraki satıra geçmeli');
+    await save();
+    const { bytes } = await readDatabase();
+    for (const value of ['zeta-gizli-anahtar', 'Zeta gizli ad']) assert.equal(bytes.includes(Buffer.from(value)), false, `düz metin bulundu: ${value}`);
+
+    await js(`[...${row}.querySelectorAll('.link')].find((n) => n.textContent === 'Ek bilgiyi göster').click()`);
+    await until(`${row}.querySelectorAll('.secret-extra > div').length === 4`);
+    assert.deepEqual(await js(`[...${row}.querySelectorAll('.secret-extra > div')].map((n) => [n.querySelector('dt').textContent, n.querySelector('code').textContent])`),
+      [['Port', '1433'], ['Zeta gizli ad', key], ['Değer', 'adsız değer'], ['Ek bilgi', 'serbest metin']]);
+    await edit();
+    assert.deepEqual(await js('T.extras()'), [['Port', '1433'], ['Zeta gizli ad', key], ['', 'adsız değer']]);
+    await js("for (const node of T.scope().querySelectorAll('.extra-row button')) node.click()");
+    assert.equal(await js('document.activeElement.textContent'), 'Alan ekle');
+    assert.equal(await js("T.field('Ek bilgi').value"), 'serbest metin');
+    await js("T.fill('Ek bilgi', '')");
+    await save();
+    assert.equal(await js(`/Ek bilgiyi göster/.test(${row}.textContent)`), false);
+    await js(`${row}.querySelector('[title=Sil]').click(); T.click('Kaydı sil')`);
+    await dialogClosed();
+    await until(`!${row}`);
+  });
+
   await test('yayın eklenince ortamın sürümü değişir; ileri tarih reddedilir; geçmiş düzenlenir ve silinir', async () => {
     await openProject('Alfa Portal', 'Özet');
     await js(`${environmentButton('Canlı', 'Yayın ekle')}.click(); T.fill('Sürüm', '9.9'); T.field('Gün').value = ${str(await day(1))}; T.click('Kaydet')`);
@@ -1888,7 +1936,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '11|sig|ş|reddedildi');
+    })()`), '12|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

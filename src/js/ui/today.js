@@ -1,4 +1,4 @@
-/* Bugün sayfası: arşivdekiler dışında bütün projelerin açık işleri ve bugün bitenler. Her iş, uyduğu ilk grupta bir kez görünür. */
+/* Bugün sayfası: günün yemeği, arşivdekiler dışında bütün projelerin açık işleri ve bugün bitenler. Her iş, uyduğu ilk grupta bir kez görünür. */
 (function (WN, $) {
   'use strict';
 
@@ -64,6 +64,7 @@
         failed.length > 0 && el('p.notice.quiet', {}, icon('info'), el('span', { text: t('Push durumu okunamadı: {names}', { names: names(failed) }) })));
     }
 
+    const meals = WN.meals.card(ws);
     const { $card } = WN.tasks.board(ws, {
       showProject: true,
       groups: () => {
@@ -82,12 +83,13 @@
         title: t('Bugün'), hint: el('p.hint', { text: WN.formatLongDay(new Date()) }), line: $line,
         actions: button(t('Yeni iş'), { icon: 'plus', variant: 'primary', title: t('Son tarihi bugün olan iş ekle'), click: add }),
       }),
-      $focus, $push, $card);
+      $focus, meals.$card, $push, $card);
 
     readPush().catch(reportError);
     $(document).off('wn:focus.today').on('wn:focus.today', () => {
-      if (isCurrent()) readPush().catch(reportError);
-      else $(document).off('wn:focus.today');
+      if (!isCurrent()) { $(document).off('wn:focus.today'); return; }
+      meals.draw();
+      readPush().catch(reportError);
     });
   }
 

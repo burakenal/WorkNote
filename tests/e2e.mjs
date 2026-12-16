@@ -910,6 +910,31 @@ try {
     await until("T.text('.home h1') === 'Bugün'", 'yenilemede Bugün sayfasında kalmalı');
   });
 
+  await test('portaldan yapıştırılan yemek listesi güne göre ayrılır, oklar menüsü olan günlerde gezer', async () => {
+    const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const days = [await day(0), await day(3), await day(4)];
+    const heading = (key) => { const [year, month, date] = key.split('-'); return `${date} ${months[month - 1]} ${year}\nCuma\t\n`; };
+    const copied = `Ana Sayfa / Yemek Listesi\nMisafir Wifi Şifresi:\n12345\nTarih\tMenü\tSalata Bar\n${heading(days[0])}TARHANA ÇORBA 180 KCAL\nPİRİNÇ PİLAVI 280 KCAL\nSALATA BAR\n\t\nTOPLAM 460 KCAL\n\n`
+      + `${heading(days[1])}29 EKİM CUMHURİYET BAYRAMI\n\n${heading(days[2])}MERCİMEK ÇORBA\nAYRAN 80 KCAL\n\t\nSALATA BAR\nTOPLAM 80 KCAL\n\n© Türk Kızılay. Tüm hakları saklıdır.\n`;
+    const menu = () => js("[[...document.querySelectorAll('.meal-menu li:not(.meal-total)')].map((n) => n.textContent), T.text('.meal-total'), document.querySelector('.meal-nav input').value]");
+    await js("T.click('Listeyi al'); T.fill('Kopyalanan sayfa', 'liste değil'); T.click('Kaydet')");
+    await until("/bulunamadı/.test(T.text('dialog .form-error'))");
+    await js(`T.fill('Kopyalanan sayfa', ${str(copied)})`);
+    assert.match(await js("T.text('dialog [role=status]')"), /^3 gün okundu: /);
+    await js("T.click('Kaydet')");
+    await dialogClosed();
+    assert.deepEqual(await menu(), [['Tarhana çorba180', 'Pirinç pilavı280', 'Salata bar'], 'Toplam 460 kcal', days[0]]);
+    await js("document.querySelector('[aria-label=\"Sonraki menü\"]').click()");
+    assert.deepEqual(await menu(), [['29 EKİM CUMHURİYET BAYRAMI'], '', days[1]], 'menüsüz günler atlanır, tatil açıklaması olduğu gibi kalır');
+    await js("document.querySelector('[aria-label=\"Sonraki menü\"]').click()");
+    assert.deepEqual(await menu(), [['Mercimek çorba', 'Ayran80', 'Salata bar'], 'Toplam 80 kcal', days[2]]);
+    assert.equal(await js("document.querySelector('[aria-label=\"Sonraki menü\"]').disabled"), true);
+    await until('T.saved()');
+    assert.doesNotMatch((await readDatabase()).db.prepare("SELECT value FROM settings WHERE key = 'meals'").get().value, /12345/, 'kopyalanan sayfanın geri kalanı saklanmaz');
+    await js("[...document.querySelectorAll('.meal-nav button')].find((n) => n.textContent === 'Bugün').click()");
+    assert.equal((await menu())[2], days[0]);
+  });
+
   await test('yeni açılan sayfa baştan başlar, yenilenen sayfa kaldığı yerde durur', async () => {
     const top = "Math.round(document.querySelector('.home').scrollTop)";
     const openPage = async (index, title) => {

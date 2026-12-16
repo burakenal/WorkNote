@@ -1930,6 +1930,42 @@ try {
     assert.deepEqual(other.problems, []);
   });
 
+  await test('GitHub\'da bekleyen sürüm sayfada görünür; kapatılınca daha yenisine kadar dönmez', async () => {
+    const hash = (mark, index) => `${mark}${index}`.repeat(20);
+    const object = (id, type, body) => js(`T.put('WorkNote', ${str(`.git/objects/${id.slice(0, 2)}/${id.slice(2)}`)}, ${JSON.stringify([...deflateSync(Buffer.concat([Buffer.from(`${type} ${body.length}\0`), body]))])})`);
+    const entry = (name, id) => Buffer.concat([Buffer.from(`${name}\0`), Buffer.from(id, 'hex')]);
+    const page = `<meta name="worknote-build" content="${await js('WN.BUILT')}">`;
+    // 1: yerel, 2: yeni sürüm, 3: yalnızca başka dosyası değişen commit, 4: daha yeni sürüm
+    for (const [index, file] of [[1, 1], [2, 2], [3, 2], [4, 4]]) {
+      await object(hash('d', index), 'tree', entry('100644 WorkNote.html', hash('e', file)));
+      await object(hash('c', index), 'tree', entry('40000 dist', hash('d', index)));
+      const who = `Ö <o@ornek.com> ${1780000000 + index * 60} +0300`;
+      await object(hash('a', index), 'commit', Buffer.from(`tree ${hash('c', index)}\n${index > 1 ? `parent ${hash('a', index - 1)}\n` : ''}author ${who}\ncommitter ${who}\n\nDeğişiklik ${index}\n`));
+    }
+    const put = (path, data) => js(`T.put('WorkNote', ${str(path)}, ${str(data)})`);
+    const point = async (local, remote) => {
+      await put('.git/refs/heads/main', `${hash('a', local)}\n`);
+      await put('.git/refs/remotes/origin/main', `${hash('a', remote)}\n`);
+      await js('WN.update.look()');
+      return js("T.text('.notification.update strong')");
+    };
+    await put('.git/HEAD', 'ref: refs/heads/main\n');
+    await put('.git/config', '[remote "origin"]\n\turl = https://git.ornek.com/w.git\n[branch "main"]\n\tremote = origin\n\tmerge = refs/heads/main\n');
+    await put('dist/WorkNote.html', page);
+    await js("T.root('WorkNote').then((handle) => WN.homeFolder.set(handle))");
+    assert.equal(await point(1, 1), '', 'güncel');
+    assert.equal(await point(2, 3), '', 'sayfa değişmedi');
+    assert.equal(await point(2, 1), '', 'yerel önde');
+    assert.equal(await point(1, 3), 'Yeni sürüm var');
+    assert.deepEqual(await js("[...document.querySelectorAll('.notification.update li')].map((node) => node.textContent)"), ['Değişiklik 3', 'Değişiklik 2']);
+    await js("document.querySelector('.notification.update [aria-label=Kapat]').click()");
+    assert.equal(await point(1, 3), '', 'kapatıldı');
+    assert.equal(await point(1, 4), 'Yeni sürüm var', 'daha yenisi');
+    await js('WN.homeFolder.clear()');
+    assert.equal(await point(1, 4), '', 'uyarı kapalı');
+    await js("localStorage.removeItem('worknote.incoming.ignored')");
+  });
+
   // Düğmeye basılmaz: worknote: bağlantısı bu bilgisayardaki gerçek WorkNote.cmd'yi çalıştırabilir.
   await test('güncellemeden sonra yenilenen sayfa sonucu bir kez söyler', async () => {
     const other = await browser.newPage(url, HELPERS);

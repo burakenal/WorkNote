@@ -26,12 +26,15 @@ Renkler her ekranda aynı anlama gelir: iş ve not koyu gri, bilgi kaydı kırm�
 
 WorkNote'u GitHub'dan aldıysanız `WorkNote.cmd` ile açın; masaüstüne kısayolunu koyabilirsiniz. Her açılışta GitHub'a bakar, yeni sürüm varsa değişiklikleri listeler, indirir ve sayfayı açar. Bilgisayarda git kurulu olmalıdır.
 
-- WorkNote açıkken **Ayarlar > Hakkında > Yeni sürüme bak** düğmesi de aynı işi yapar. Tarayıcı WorkNote'un açılmasına izin ister; güncelleme penceresi kapanınca sayfa kendiliğinden yenilenir, kasa açıksa açık kalır.
+- WorkNote açıkken **Ayarlar > Hakkında > Yeni sürüme bak** düğmesi de aynı işi yapar. Tarayıcı WorkNote'un açılmasına izin ister; güncelleme bitince sayfa kendiliğinden yenilenir, kasa açıksa açık kalır.
 - Düğme, `WorkNote.cmd` bir kez çift tıklanarak çalıştırıldıktan sonra çalışır. Klasörü taşırsanız bir kez daha çift tıklayın.
 - Bağlantı yoksa ya da güncelleme yapılamazsa nedenini yazar ve eldeki sürümle devam eder.
 - `dist/WorkNote.html` bu bilgisayarda değişmişse `git pull` durur ve eski sayfa kalır. `WorkNote.cmd` bu dosyadaki değişikliği atıp yenisini alır; başka dosyalardaki değişikliklere dokunmaz.
 - Klasörde GitHub'a gönderilmemiş commit varsa ve GitHub'da da yenisi varsa güncellemez; önce `git pull` ile birleştirin.
-- Güncellemeden önce açık kalan sekme, yeni sürüm açılınca uyarır. Sekmeyi yenileyin.
+- **Yeni sürüm uyarısı:** **Ayarlar > Hakkında > Yeni sürüm uyarısı** satırından `WorkNote.cmd` dosyasının bulunduğu klasörü bir kez seçin. GitHub'a yeni sürüm gelince sayfanın sağ altında değişiklikler ve **Güncelle** düğmesi görünür. Kapatırsanız daha yeni bir sürüme kadar çıkmaz.
+- Uyarı için GitHub'a Windows bakar: `WorkNote.cmd` ilk çift tıklamada `WorkNote-<kullanıcı>` adlı bir zamanlanmış görev kurar. Görev yarım saatte bir yalnızca `git fetch` çalıştırır, dosyalarınızı değiştirmez. İnternet yokken ve dizüstü pildeyken bakmaz. Son bakışın zamanı aynı satırda yazar.
+- Tarayıcı klasör için yeniden izin isterse sayfa bunu söyler; **İzin ver** deyin.
+- Güncellemeden önce açık kalan sekme, yeni sürüm inince ya da başka sekmede açılınca uyarır. Sekmeyi yenileyin.
 - Elinizdeki sürümün tarihi **Ayarlar > Hakkında** bölümündedir.
 
 ### Dil
@@ -205,6 +208,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 - Kasa açıkken şifreleri çözen anahtar (ana parola değil) sekmenin oturum deposunda durur. Tarayıcı bunu kendi profil klasöründe tutabilir; ortak kullanılan bilgisayarda işiniz bitince kasayı kilitleyin.
 - Sayfa hiçbir adrese bağlanamaz. Bunu tarayıcı, dosyanın içindeki güvenlik kuralıyla (CSP) uygular. Yeni sürüme bu yüzden sayfa değil, `WorkNote.cmd` bakar; o da GitHub'a git ile bağlanır.
 - `WorkNote.cmd`, sayfadaki düğme onu çalıştırabilsin diye Windows'ta yalnızca sizin kullanıcınıza `worknote:` bağlantısını kaydeder (`HKCU\Software\Classes\worknote`). Bağlantıyı başka bir site de çağırabilir, ama adresten komuta hiçbir şey geçmez; yapılabilen tek şey güncellemedir. Kaldırmak için bu anahtarı silin; `WorkNote.cmd` çift tıklanınca yeniden oluşur.
+- Zamanlanmış görevi Windows'un **Görev Zamanlayıcı**'sından silebilir ya da devre dışı bırakabilirsiniz; `WorkNote.cmd` çift tıklanınca yeniden kurulur.
 - Kopyalanan şifre panoda kalır. Windows pano geçmişi (Win+V) açıksa orada da görünür.
 - Klasörlerdeki metin dosyalarında duran eski şifreler korunmaz. Bunları Bilgiler sekmesine taşıyıp dosyadan silin.
 - Ana parolayı değiştirmek eski yedekleri etkilemez; onlar eski parolayla açılır.
@@ -219,8 +223,8 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 
 ```
 WorkNote.cmd    yeni sürümü denetler, indirir ve sayfayı açar; satır sonları CRLF kalmalıdır (.gitattributes)
-src/js/core/    veri katmanı: naming (dal adı ve commit başlığı), vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler ve push durumu), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings, update (güncelleme düğmesi ve eski sürüm uyarısı); logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
+src/js/core/    veri katmanı: naming (dal adı ve commit başlığı), vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler, push durumu ve bekleyen sürüm), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri, WorkNote'un klasörü)
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings, update (güncelleme, yeni ve eski sürüm uyarısı); logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
 src/js/lang/    çeviriler: en (İngilizce). Türkçe metin kodun içindedir; dili core/i18n seçer
 src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır

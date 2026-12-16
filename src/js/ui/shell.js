@@ -56,6 +56,7 @@
       el('div.topbar-actions', {}, $saveState, $lockButton, iconButton(t('Yeni iş'), 'task-add', () => newTask(), { title: t('Yeni iş (Ctrl+I)') }), iconButton(t('Tema'), 'theme', WN.theme.next)));
     $('#app').empty().append(el('div.shell', {}, $side, $topbar, $main));
     bindMenu();
+    WN.update.look();
 
     ws.onState = renderSaveState;
     ws.onIndex = () => { renderCounts(); $(document).trigger('wn:index'); };

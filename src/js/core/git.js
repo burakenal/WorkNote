@@ -1,5 +1,6 @@
 /*
- * Projelerin git geçmişi ve push edilmemiş commit'leri. git çalıştırılmaz, hiçbir şey yazılmaz; yalnızca .git klasörü okunur.
+ * Projelerin git geçmişi ve push edilmemiş commit'leri; WorkNote'un kendi deposundaki yeni sürüm.
+ * git çalıştırılmaz, hiçbir şey yazılmaz; yalnızca .git klasörü okunur.
  * Geçmiş HEAD günlüğünden (logs/HEAD) gelir. Bu günlük, klasörün bu bilgisayardaki kopyasında yapılanları tutar: pull ile gelen,
  * başkasına ait commit'ler içinde yoktur. git eski satırları zamanla siler (varsayılan 90 gün).
  */
@@ -140,36 +141,68 @@
     }
     if (!candidates.length) return { count: 0, branches: [] };
 
-    // Yeniden eskiye doğru gezilir. Uzak dallardan ulaşılan commit push edilmiştir; geride yalnızca onlar kalınca durulur.
+    const open = await difference(objects, candidates.map(({ hash }) => hash), pushed);
+    const branches = candidates.filter(({ hash }) => open.has(hash)).map(({ name }) => name);
+    return { count: open.size, branches: branches.sort((a, b) => (b === active) - (a === active) || a.localeCompare(b, WN.locale)) };
+  }
+
+  /**
+   * from'dan ulaşılan, known'dan ulaşılamayan commit'ler: özet → commit. git'teki karşılığı: git log from --not known
+   * Yeniden eskiye doğru gezilir; geride yalnızca bilinenler kalınca durulur.
+   */
+  async function difference(objects, from, known) {
     const nodes = new Map();
     const queue = new Set();
-    async function reach(hash, isPushed) {
+    async function reach(hash, isKnown) {
       let node = nodes.get(hash);
       if (!node) {
-        if (nodes.size >= WALK_LIMIT) throw new Error('Geçmiş çok uzun; push durumu hesaplanmadı');
+        if (nodes.size >= WALK_LIMIT) throw new Error('Geçmiş çok uzun; commit\'ler karşılaştırılmadı');
         const commit = await objects.commit(hash);
-        node = { at: commit?.at ?? 0, parents: commit?.parents ?? [], pushed: isPushed || !commit }; // bu kopyada olmayan commit sunucudadır
+        node = { at: 0, parents: [], title: '', ...commit, known: isKnown || !commit }; // bu kopyada olmayan commit sunucudadır
         nodes.set(hash, node);
         queue.add(node);
-      } else if (isPushed && !node.pushed) {
-        node.pushed = true;
+      } else if (isKnown && !node.known) {
+        node.known = true;
         queue.add(node);
       }
     }
-    const open = () => [...nodes.values()].filter((node) => !node.pushed);
+    const open = () => [...nodes].filter(([, node]) => !node.known);
     const newest = () => [...queue].reduce((a, b) => (b.at > a.at ? b : a));
-    for (const hash of pushed) await reach(hash, true);
-    for (const { hash } of candidates) await reach(hash, false);
+    for (const hash of known) await reach(hash, true);
+    for (const hash of from) await reach(hash, false);
     while (queue.size) {
       const node = newest();
       // Bilgisayarların saati biraz kayabilir; bir günlük pay bırakılır.
-      if (node.at < Math.min(...open().map(({ at }) => at)) - DAY) break;
+      if (node.at < Math.min(...open().map(([, { at }]) => at)) - DAY) break;
       queue.delete(node);
-      for (const parent of node.parents) await reach(parent, node.pushed);
+      for (const parent of node.parents) await reach(parent, node.known);
     }
-    const branches = candidates.filter(({ hash }) => !nodes.get(hash).pushed).map(({ name }) => name);
-    return { count: open().length, branches: branches.sort((a, b) => (b === active) - (a === active) || a.localeCompare(b, WN.locale)) };
+    return new Map(open());
   }
 
-  WN.git = { parseLog, repositories, commits, allCommits, branch, unpushed };
+  /**
+   * Etkin dalın sunucudaki hâlinde dosyanın bu kopyada olmayan bir sürümü varsa { hash, titles }, yoksa null.
+   * titles: gelecek commit'lerin başlıkları, yeniden eskiye, birleştirmeler hariç. Sunucuya bağlanılmaz; son fetch esas alınır.
+   */
+  async function incoming(git, path) {
+    const name = await branch(git);
+    const found = await references(git);
+    const here = found.get(`refs/heads/${name}`);
+    const there = found.get(parseConfig(await read(git, ['config'])).upstreams.get(name));
+    if (!here || !there || here === there) return null;
+    const objects = WN.gitObjects.open(git);
+    if (await objects.fileHash(here, path) === await objects.fileHash(there, path)) return null;
+    const commits = [...(await difference(objects, [there], [here])).values()];
+    if (!commits.length) return null; // dosya burada değişmiş, henüz push edilmemiş
+    return { hash: there, titles: commits.filter(({ parents }) => parents.length < 2).sort((a, b) => b.at - a.at).map(({ title }) => title) };
+  }
+
+  /** Son fetch: { at, reached }; hiç yapılmadıysa null. Sunucuya ulaşılamayınca git dosyayı boş bırakır. */
+  async function fetched(git) {
+    const handle = await WN.files.optional(WN.files.fileAt(git, ['FETCH_HEAD']));
+    const file = await handle?.getFile();
+    return file ? { at: file.lastModified, reached: file.size > 0 } : null;
+  }
+
+  WN.git = { parseLog, gitDirectory, repositories, commits, allCommits, branch, unpushed, incoming, fetched };
 })(window.WN);

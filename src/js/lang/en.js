@@ -732,7 +732,21 @@ window.WN.english = {
   'Bütün projelerin Bilgiler sekmesindeki {count} kayıt silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.': ['The {count} entry in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.', 'All {count} entries in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.'],
   '{count} kaydı sil ve sıfırla': ['Delete {count} entry and reset', 'Delete {count} entries and reset'],
 
-  // ---- Güncelleme ve eski sürüm uyarısı
+  // ---- Güncelleme, yeni ve eski sürüm uyarısı
+  'Yeni sürüm uyarısı': 'New version alert',
+  'Yeni sürüm gelince sayfada haber verir. Bunun için WorkNote.cmd dosyasının bulunduğu klasörü seçin; klasör yalnızca okunur.': 'Tells you on the page when a new version arrives. Choose the folder that contains WorkNote.cmd; the folder is only read.',
+  'WorkNote\'un klasörü okunamadı. Taşındıysa yeniden seçin.': 'The WorkNote folder could not be read. If it was moved, choose it again.',
+  'Açık, ama GitHub\'a henüz bakılmadı. WorkNote.cmd dosyasını bir kez çift tıklayın.': 'On, but GitHub has not been checked yet. Double-click WorkNote.cmd once.',
+  'Açık. GitHub\'a son bakış: {date}. Bilgisayar açıkken ve prizdeyken yarım saatte bir bakılır.': 'On. GitHub last checked: {date}. It is checked every half hour while the computer is on and plugged in.',
+  'Açık, ama son denemede GitHub\'a ulaşılamadı: {date}.': 'On, but GitHub could not be reached on the last try: {date}.',
+  'Uyarıyı kapat': 'Turn off alert',
+  'Bu klasörde WorkNote\'un GitHub kopyası yok. WorkNote.cmd dosyasının bulunduğu klasörü seçin.': 'This folder does not contain a GitHub copy of WorkNote. Choose the folder that contains WorkNote.cmd.',
+  'Yeni sürüm var': 'New version available',
+  '{count} değişiklik daha': ['{count} more change', '{count} more changes'],
+  'Güncelle': 'Update now',
+  'Yeni sürüm uyarısı durdu': 'New version alert is paused',
+  'Tarayıcı, WorkNote\'un klasörünü okumak için yeniden izin istiyor.': 'The browser needs permission again to read the WorkNote folder.',
+  'Yeni sürüm henüz inmedi. İnince sayfa kendiliğinden yenilenir.': 'The new version has not arrived yet. The page reloads by itself when it does.',
   'Tarayıcı sorarsa WorkNote\'un açılmasına izin verin. Güncelleme bitince sayfa yenilenir.': 'If the browser asks, allow it to open WorkNote. The page reloads when the update is done.',
   'Güncelleme penceresi açılmadıysa WorkNote.cmd dosyasını bir kez çift tıklayarak çalıştırın. Düğme ondan sonra çalışır.': 'If the update window did not open, double-click WorkNote.cmd once. The button works after that.',
   'Sürüm değişmedi. Güncelleme penceresi hâlâ açıksa bitince sayfayı yenileyin.': 'The version did not change. If the update window is still open, reload the page when it is done.',

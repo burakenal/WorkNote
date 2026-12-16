@@ -2,11 +2,11 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-hO8tiZt3wyPs26R40s/0eTcr6TduEHeyy5wQK2wG8e4=' 'wasm-unsafe-eval'; style-src 'sha256-E9EvS5tmQ8Bo9Q+GmZHx93Ms7NPC7lU+9YMNAZg/fHA='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-m9mQ6o1YPH11K4wHqAJETk6tqWqMl2qVSa07XZSpNas=' 'wasm-unsafe-eval'; style-src 'sha256-SUkHNj17VbBkNAlXXiZ1SNmzQOyHD6htKWmb0ibJdkU='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="worknote-build" content="2026-12-16T08:25:46.916Z">
+<meta name="worknote-build" content="2026-12-16T08:46:18.670Z">
 <title>WorkNote</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23cb3636'/%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>/* figtree-latin-ext-wght-normal */
@@ -898,7 +898,8 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 .notification.update { align-items: flex-start; max-width: min(520px, calc(100vw - 32px)); padding-right: 8px; }
 .notification.update > .icon { margin-top: 3px; }
 .notification.update > .btn { flex: none; }
-.notification.update p { font-size: 13.5px; color: var(--muted); }
+.notification.update :is(p, ul) { font-size: 13.5px; color: var(--muted); }
+.notification.update ul { display: grid; gap: 2px; margin: 2px 0 0; padding-left: 12px; list-style: '– '; }
 .notification.in-dialog { position: fixed; right: 16px; bottom: 16px; }
 
 /* ---------- Dar alan ---------- */
@@ -2367,7 +2368,21 @@ window.WN.english = {
   'Bütün projelerin Bilgiler sekmesindeki {count} kayıt silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.': ['The {count} entry in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.', 'All {count} entries in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.'],
   '{count} kaydı sil ve sıfırla': ['Delete {count} entry and reset', 'Delete {count} entries and reset'],
 
-  // ---- Güncelleme ve eski sürüm uyarısı
+  // ---- Güncelleme, yeni ve eski sürüm uyarısı
+  'Yeni sürüm uyarısı': 'New version alert',
+  'Yeni sürüm gelince sayfada haber verir. Bunun için WorkNote.cmd dosyasının bulunduğu klasörü seçin; klasör yalnızca okunur.': 'Tells you on the page when a new version arrives. Choose the folder that contains WorkNote.cmd; the folder is only read.',
+  'WorkNote\'un klasörü okunamadı. Taşındıysa yeniden seçin.': 'The WorkNote folder could not be read. If it was moved, choose it again.',
+  'Açık, ama GitHub\'a henüz bakılmadı. WorkNote.cmd dosyasını bir kez çift tıklayın.': 'On, but GitHub has not been checked yet. Double-click WorkNote.cmd once.',
+  'Açık. GitHub\'a son bakış: {date}. Bilgisayar açıkken ve prizdeyken yarım saatte bir bakılır.': 'On. GitHub last checked: {date}. It is checked every half hour while the computer is on and plugged in.',
+  'Açık, ama son denemede GitHub\'a ulaşılamadı: {date}.': 'On, but GitHub could not be reached on the last try: {date}.',
+  'Uyarıyı kapat': 'Turn off alert',
+  'Bu klasörde WorkNote\'un GitHub kopyası yok. WorkNote.cmd dosyasının bulunduğu klasörü seçin.': 'This folder does not contain a GitHub copy of WorkNote. Choose the folder that contains WorkNote.cmd.',
+  'Yeni sürüm var': 'New version available',
+  '{count} değişiklik daha': ['{count} more change', '{count} more changes'],
+  'Güncelle': 'Update now',
+  'Yeni sürüm uyarısı durdu': 'New version alert is paused',
+  'Tarayıcı, WorkNote\'un klasörünü okumak için yeniden izin istiyor.': 'The browser needs permission again to read the WorkNote folder.',
+  'Yeni sürüm henüz inmedi. İnince sayfa kendiliğinden yenilenir.': 'The new version has not arrived yet. The page reloads by itself when it does.',
   'Tarayıcı sorarsa WorkNote\'un açılmasına izin verin. Güncelleme bitince sayfa yenilenir.': 'If the browser asks, allow it to open WorkNote. The page reloads when the update is done.',
   'Güncelleme penceresi açılmadıysa WorkNote.cmd dosyasını bir kez çift tıklayarak çalıştırın. Düğme ondan sonra çalışır.': 'If the update window did not open, double-click WorkNote.cmd once. The button works after that.',
   'Sürüm değişmedi. Güncelleme penceresi hâlâ açıksa bitince sayfayı yenileyin.': 'The version did not change. If the update window is still open, reload the page when it is done.',
@@ -3745,7 +3760,7 @@ window.WN = window.WN || {};
 
 /*
  * Git'in nesne deposundan commit okur: tek dosya halindeki nesneler (objects/ab/…) ve paketler (objects/pack).
- * git çalıştırılmaz, hiçbir şey yazılmaz. Dosya içerikleri okunmaz; yalnızca commit'in tarihi ve üst commit'leri gerekir.
+ * git çalıştırılmaz, hiçbir şey yazılmaz. Dosya içerikleri okunmaz; yalnızca commit'ler ve klasör listeleri (tree) okunur.
  */
 (function (WN) {
   'use strict';
@@ -3871,7 +3886,21 @@ window.WN = window.WN || {};
     };
   }
 
-  /** Commit okuyucu: commit(özet) → { at, parents }; nesne bu kopyada yoksa (ör. sığ klon) null. */
+  /** Klasör listesindeki satırın özeti; yoksa null. Satırlar: "<izin> <ad>\0" ve ardından özetin baytları. */
+  function treeEntry(bytes, name, width) {
+    for (let at = 0; at < bytes.length;) {
+      const end = bytes.indexOf(0, at);
+      const row = new TextDecoder().decode(bytes.subarray(at, end));
+      at = end + 1 + width;
+      if (row.slice(row.indexOf(' ') + 1) === name) return toHash(bytes.subarray(end + 1, at));
+    }
+    return null;
+  }
+
+  /**
+   * commit(özet) → { at, parents, title, tree }; nesne bu kopyada yoksa (ör. sığ klon) null.
+   * fileHash(özet, yol) → dosyanın o commit'teki özeti; içerik aynıysa özet de aynıdır. Dosya yoksa null.
+   */
   function open(git) {
     const { optional } = WN.files;
     let packs = null;
@@ -3901,23 +3930,36 @@ window.WN = window.WN || {};
       if (known.has(hash)) return known.get(hash);
       const bytes = await read(hash);
       if (!bytes) return null;
-      const [head] = new TextDecoder().decode(bytes).split('\n\n', 1);
+      const text = new TextDecoder().decode(bytes);
+      const [head] = text.split('\n\n', 1);
       const result = {
         at: Number(/^committer .*> (\d+)/m.exec(head)?.[1] ?? 0) * 1000,
         parents: [...head.matchAll(/^parent ([0-9a-f]+)$/gm)].map(([, parent]) => parent),
+        title: text.slice(head.length).trimStart().split('\n', 1)[0],
+        tree: /^tree ([0-9a-f]+)$/m.exec(head)?.[1],
       };
       known.set(hash, result);
       return result;
     }
 
-    return { commit };
+    async function fileHash(hash, path) {
+      let current = (await commit(hash))?.tree;
+      for (const name of path) {
+        const bytes = current && await read(current);
+        current = bytes ? treeEntry(bytes, name, hash.length / 2) : null;
+      }
+      return current ?? null;
+    }
+
+    return { commit, fileHash };
   }
 
   WN.gitObjects = { open };
 })(window.WN);
 
 /*
- * Projelerin git geçmişi ve push edilmemiş commit'leri. git çalıştırılmaz, hiçbir şey yazılmaz; yalnızca .git klasörü okunur.
+ * Projelerin git geçmişi ve push edilmemiş commit'leri; WorkNote'un kendi deposundaki yeni sürüm.
+ * git çalıştırılmaz, hiçbir şey yazılmaz; yalnızca .git klasörü okunur.
  * Geçmiş HEAD günlüğünden (logs/HEAD) gelir. Bu günlük, klasörün bu bilgisayardaki kopyasında yapılanları tutar: pull ile gelen,
  * başkasına ait commit'ler içinde yoktur. git eski satırları zamanla siler (varsayılan 90 gün).
  */
@@ -4058,38 +4100,70 @@ window.WN = window.WN || {};
     }
     if (!candidates.length) return { count: 0, branches: [] };
 
-    // Yeniden eskiye doğru gezilir. Uzak dallardan ulaşılan commit push edilmiştir; geride yalnızca onlar kalınca durulur.
+    const open = await difference(objects, candidates.map(({ hash }) => hash), pushed);
+    const branches = candidates.filter(({ hash }) => open.has(hash)).map(({ name }) => name);
+    return { count: open.size, branches: branches.sort((a, b) => (b === active) - (a === active) || a.localeCompare(b, WN.locale)) };
+  }
+
+  /**
+   * from'dan ulaşılan, known'dan ulaşılamayan commit'ler: özet → commit. git'teki karşılığı: git log from --not known
+   * Yeniden eskiye doğru gezilir; geride yalnızca bilinenler kalınca durulur.
+   */
+  async function difference(objects, from, known) {
     const nodes = new Map();
     const queue = new Set();
-    async function reach(hash, isPushed) {
+    async function reach(hash, isKnown) {
       let node = nodes.get(hash);
       if (!node) {
-        if (nodes.size >= WALK_LIMIT) throw new Error('Geçmiş çok uzun; push durumu hesaplanmadı');
+        if (nodes.size >= WALK_LIMIT) throw new Error('Geçmiş çok uzun; commit\'ler karşılaştırılmadı');
         const commit = await objects.commit(hash);
-        node = { at: commit?.at ?? 0, parents: commit?.parents ?? [], pushed: isPushed || !commit }; // bu kopyada olmayan commit sunucudadır
+        node = { at: 0, parents: [], title: '', ...commit, known: isKnown || !commit }; // bu kopyada olmayan commit sunucudadır
         nodes.set(hash, node);
         queue.add(node);
-      } else if (isPushed && !node.pushed) {
-        node.pushed = true;
+      } else if (isKnown && !node.known) {
+        node.known = true;
         queue.add(node);
       }
     }
-    const open = () => [...nodes.values()].filter((node) => !node.pushed);
+    const open = () => [...nodes].filter(([, node]) => !node.known);
     const newest = () => [...queue].reduce((a, b) => (b.at > a.at ? b : a));
-    for (const hash of pushed) await reach(hash, true);
-    for (const { hash } of candidates) await reach(hash, false);
+    for (const hash of known) await reach(hash, true);
+    for (const hash of from) await reach(hash, false);
     while (queue.size) {
       const node = newest();
       // Bilgisayarların saati biraz kayabilir; bir günlük pay bırakılır.
-      if (node.at < Math.min(...open().map(({ at }) => at)) - DAY) break;
+      if (node.at < Math.min(...open().map(([, { at }]) => at)) - DAY) break;
       queue.delete(node);
-      for (const parent of node.parents) await reach(parent, node.pushed);
+      for (const parent of node.parents) await reach(parent, node.known);
     }
-    const branches = candidates.filter(({ hash }) => !nodes.get(hash).pushed).map(({ name }) => name);
-    return { count: open().length, branches: branches.sort((a, b) => (b === active) - (a === active) || a.localeCompare(b, WN.locale)) };
+    return new Map(open());
   }
 
-  WN.git = { parseLog, repositories, commits, allCommits, branch, unpushed };
+  /**
+   * Etkin dalın sunucudaki hâlinde dosyanın bu kopyada olmayan bir sürümü varsa { hash, titles }, yoksa null.
+   * titles: gelecek commit'lerin başlıkları, yeniden eskiye, birleştirmeler hariç. Sunucuya bağlanılmaz; son fetch esas alınır.
+   */
+  async function incoming(git, path) {
+    const name = await branch(git);
+    const found = await references(git);
+    const here = found.get(`refs/heads/${name}`);
+    const there = found.get(parseConfig(await read(git, ['config'])).upstreams.get(name));
+    if (!here || !there || here === there) return null;
+    const objects = WN.gitObjects.open(git);
+    if (await objects.fileHash(here, path) === await objects.fileHash(there, path)) return null;
+    const commits = [...(await difference(objects, [there], [here])).values()];
+    if (!commits.length) return null; // dosya burada değişmiş, henüz push edilmemiş
+    return { hash: there, titles: commits.filter(({ parents }) => parents.length < 2).sort((a, b) => b.at - a.at).map(({ title }) => title) };
+  }
+
+  /** Son fetch: { at, reached }; hiç yapılmadıysa null. Sunucuya ulaşılamayınca git dosyayı boş bırakır. */
+  async function fetched(git) {
+    const handle = await WN.files.optional(WN.files.fileAt(git, ['FETCH_HEAD']));
+    const file = await handle?.getFile();
+    return file ? { at: file.lastModified, reached: file.size > 0 } : null;
+  }
+
+  WN.git = { parseLog, gitDirectory, repositories, commits, allCommits, branch, unpushed, incoming, fetched };
 })(window.WN);
 
 /*
@@ -4565,6 +4639,15 @@ window.WN = window.WN || {};
     /** Klasörün kullanıcının yazdığı tam yolu; yazılmadıysa boş. Tarayıcı yolu kendisi bildirmez. */
     path: async (project) => (await sources.get(project))?.path ?? '',
     setPath: async (project, path) => sources.put({ ...await sources.get(project), path }),
+  };
+
+  // ---- WorkNote'un kendi klasörü; yeni sürüm uyarısı açıksa durur.
+  const home = handleStore('worknote-home', 'home', 'id');
+
+  WN.homeFolder = {
+    get: async () => (await home.get('home'))?.handle ?? null,
+    set: (handle) => home.put({ id: 'home', handle }),
+    clear: () => home.remove('home'),
   };
 })(window.WN);
 
@@ -5406,6 +5489,7 @@ window.WN = window.WN || {};
       el('div.topbar-actions', {}, $saveState, $lockButton, iconButton(t('Yeni iş'), 'task-add', () => newTask(), { title: t('Yeni iş (Ctrl+I)') }), iconButton(t('Tema'), 'theme', WN.theme.next)));
     $('#app').empty().append(el('div.shell', {}, $side, $topbar, $main));
     bindMenu();
+    WN.update.look();
 
     ws.onState = renderSaveState;
     ws.onIndex = () => { renderCounts(); $(document).trigger('wn:index'); };
@@ -8999,7 +9083,8 @@ window.WN = window.WN || {};
         [t('Hakkında'), 'info',
           el('p.hint', { text: t('WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, date: WN.formatDate(WN.BUILT), path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) }),
           line(el('strong', { text: t('Güncelleme') }), t('GitHub\'daki son sürüme WorkNote.cmd bakar; düğme onu çalıştırır, bitince sayfa yenilenir. Bunun için WorkNote\'u önce bir kez WorkNote.cmd ile açın. Dosya size gönderildiyse yenisini gönderenden isteyin.'),
-            button(t('Yeni sürüme bak'), { icon: 'refresh', click: () => WN.update.start().catch(reportError) }))],
+            button(t('Yeni sürüme bak'), { icon: 'refresh', click: () => WN.update.start().catch(reportError) })),
+          WN.update.setting()],
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {
@@ -9020,7 +9105,7 @@ window.WN = window.WN || {};
           await WN.shell.changeLanguage($language.val());
         }
       },
-      onClose: () => $(document).off('wn:index.settings'),
+      onClose: () => $(document).off('.settings'),
     });
 
     renderBackups(ws, $backups, dialog);
@@ -9100,62 +9185,189 @@ window.WN = window.WN || {};
 })(window.WN, window.jQuery);
 
 /*
- * Güncelleme. Sayfa ağa bağlanamadığı için GitHub'a kendisi bakmaz; yeni sürümü WorkNote.cmd denetler ve indirir.
+ * Güncelleme. Sayfa ağa bağlanamadığı için GitHub'a kendisi bakmaz; yeni sürümü WorkNote.cmd indirir, onun kurduğu
+ * zamanlanmış görev de yarım saatte bir GitHub'a bakar. Sayfa sonucu WorkNote'un klasöründen okur.
  *
- * - Eski sürüm uyarısı: bu tarayıcıda açılmış en yeni derleme hatırlanır. Güncellemeden önce açık kalan sekme ve başka
- *   yerdeki eski kopya bununla anlaşılır.
- * - "Yeni sürüme bak": worknote: bağlantısıyla WorkNote.cmd'yi çalıştırır. Tarayıcı, programın ne zaman bittiğini bildirmez;
- *   penceresi kapanınca odak sayfaya döner, sayfa o zaman yenilenir.
+ * - Yeni sürüm uyarısı: klasör Ayarlar'dan bir kez seçilirse GitHub'da bekleyen sürüm burada görünür.
+ * - Eski sürüm uyarısı: bu tarayıcıda açılmış ya da klasöre inmiş en yeni derleme hatırlanır. Güncellemeden önce açık
+ *   kalan sekme ve başka yerdeki eski kopya bununla anlaşılır.
+ * - Güncelle: worknote: bağlantısıyla WorkNote.cmd'yi çalıştırır. Tarayıcı, programın ne zaman bittiğini bildirmez. Klasör
+ *   seçilmişse yeni dosya inince, seçilmemişse pencere kapanıp odak sayfaya dönünce sayfa yenilenir.
  */
 (function (WN, $) {
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton, toast } = WN.ui;
+  const { el, icon, button, iconButton, toast, reportError } = WN.ui;
 
+  const PAGE = ['dist', 'WorkNote.html'];
+  const LINK = 'worknote:guncelle'; // WorkNote.cmd ilk açılışta kaydeder
   const NEWEST_KEY = 'worknote.newest';
   const IGNORED_KEY = 'worknote.newest.ignored'; // "eski yeni": bu ikili için uyarı bir kez kapatıldı
-
-  const LINK = 'worknote:guncelle'; // WorkNote.cmd ilk açılışta kaydeder
+  const INCOMING_KEY = 'worknote.incoming.ignored'; // uyarısı kapatılan commit; daha yenisi gelince uyarı döner
+  const ASKED_KEY = 'worknote.home.asked'; // izin hatırlatması bu sekmede kapatıldı
   const PENDING_KEY = 'worknote.updating'; // güncelleme başlarken açık olan derleme; yenilenen sayfa sonucu bununla söyler
+  const LOOK_EVERY = 5 * 60 * 1000; // ms
   const START_LIMIT = 4000; // ms; pencere bu sürede açılmadıysa bağlantı kurulmamış olabilir
   const SETTLE = 1500; // ms; tarayıcının izin penceresi kapanınca da odak kısa süre sayfaya döner
   const GIVE_UP = 3 * 60 * 1000; // ms; bundan sonra sayfaya dönmek güncellemeyle ilgili sayılmaz
+  const TITLES = 3;
 
+  let home = { state: 'none' };
+  let looking = null;
   let $notice = null;
+  let shown = null;
   let waiting = null;
 
-  function check() {
-    $notice?.remove();
-    $notice = null;
-    const newest = localStorage.getItem(NEWEST_KEY) ?? '';
-    if (newest < WN.BUILT) localStorage.setItem(NEWEST_KEY, WN.BUILT); // açık öbür sekmeler storage olayıyla öğrenir
-    const pair = `${WN.BUILT} ${newest}`;
-    if (newest <= WN.BUILT || localStorage.getItem(IGNORED_KEY) === pair) return;
+  const newest = () => localStorage.getItem(NEWEST_KEY) ?? '';
 
-    $notice = el('div.notification.update', {}, icon('refresh'),
-      el('div', {},
-        el('strong', { text: t('Bu sekmede eski sürüm açık') }),
-        el('p', { text: t('Buradaki sürüm {built}, en yenisi {newest} tarihli. Sayfayı yenileyin; değişmezse WorkNote.cmd ile açın.', { built: WN.formatDate(WN.BUILT), newest: WN.formatDate(newest) }) })),
-      button(t('Yenile'), { small: true, click: () => window.location.reload() }), // kaydedilmemiş notta tarayıcı sorar
-      iconButton(t('Kapat'), 'close', () => { localStorage.setItem(IGNORED_KEY, pair); check(); }));
-    $('#toasts').prepend($notice);
+  /** Klasördeki sayfanın derleme zamanı. Dosyanın başında yazar, tamamı okunmaz. */
+  async function builtIn(handle) {
+    const file = await (await WN.files.fileAt(handle, PAGE)).getFile();
+    return /<meta name="worknote-build" content="([^"]+)">/.exec(await file.slice(0, 8192).text())?.[1] ?? '';
   }
 
+  // ---- WorkNote'un klasörü
+  async function readHome() {
+    const handle = await WN.homeFolder.get();
+    if (!handle) return { state: 'none' };
+    if (!(await WN.files.hasPermission(handle, 'read'))) return { state: 'waiting', handle };
+    const git = await WN.git.gitDirectory(handle);
+    const [built, fetched, incoming] = await Promise.all([builtIn(handle), WN.git.fetched(git), WN.git.incoming(git, PAGE)]);
+    return { state: 'ready', handle, built, fetched, incoming };
+  }
+
+  function look() {
+    looking ??= readHome().catch((error) => {
+      console.warn('Yeni sürüm denetlenemedi:', error);
+      return { state: 'failed' };
+    }).then((found) => {
+      home = found;
+      if (found.built > newest()) localStorage.setItem(NEWEST_KEY, found.built);
+      draw();
+      $(document).trigger('wn:home');
+    }).finally(() => { looking = null; });
+    return looking;
+  }
+
+  /** Seçim ya da izin değişince: süren denetim eski durumu okumuş olabilir, bitmesi beklenip yeniden bakılır. */
+  async function lookAgain() {
+    await looking;
+    await look();
+  }
+
+  async function choose() {
+    const handle = await WN.files.pickDirectory({ id: 'worknote-home', mode: 'read' });
+    if (!handle) return;
+    const { optional, fileAt } = WN.files;
+    if (!(await WN.git.gitDirectory(handle)) || !(await optional(fileAt(handle, PAGE)))) {
+      throw new WN.UserError(t('Bu klasörde WorkNote\'un GitHub kopyası yok. WorkNote.cmd dosyasının bulunduğu klasörü seçin.'));
+    }
+    await WN.homeFolder.set(handle);
+    await lookAgain();
+  }
+
+  const allow = () => WN.files.ensurePermission(home.handle, 'read').then(lookAgain).catch(reportError);
+
+  /** Ayarlar'daki satır; pencere kapanırken ".settings" olayları kaldırılır. */
+  function setting() {
+    const $line = el('div.setting-line');
+    let drawn = null;
+    const pick = (label) => button(label, { icon: 'folder', click: () => choose().catch(reportError) });
+    const open = ({ fetched }) => {
+      if (!fetched) return t('Açık, ama GitHub\'a henüz bakılmadı. WorkNote.cmd dosyasını bir kez çift tıklayın.');
+      const date = WN.formatRelative(fetched.at);
+      return fetched.reached ? t('Açık. GitHub\'a son bakış: {date}. Bilgisayar açıkken ve prizdeyken yarım saatte bir bakılır.', { date })
+        : t('Açık, ama son denemede GitHub\'a ulaşılamadı: {date}.', { date });
+    };
+    const render = () => {
+      // Aynı bilgi yeniden çizilmez: pencereye dönerken basılan düğme tıklamanın ortasında değişmesin.
+      const signature = JSON.stringify([home.state, home.fetched]);
+      if (signature === drawn) return;
+      drawn = signature;
+      const [text, $button] = {
+        none: () => [t('Yeni sürüm gelince sayfada haber verir. Bunun için WorkNote.cmd dosyasının bulunduğu klasörü seçin; klasör yalnızca okunur.'), pick(t('Klasör seç'))],
+        failed: () => [t('WorkNote\'un klasörü okunamadı. Taşındıysa yeniden seçin.'), pick(t('Klasör seç'))],
+        waiting: () => [t('Tarayıcı bu klasör için yeniden izin istiyor.'), button(t('İzin ver'), { click: allow })],
+        ready: () => [open(home), button(t('Uyarıyı kapat'), { click: () => WN.homeFolder.clear().then(lookAgain).catch(reportError) })],
+      }[home.state]();
+      $line.empty().append(el('div', {}, el('strong', { text: t('Yeni sürüm uyarısı') }), el('p.hint', { text })), $button);
+    };
+    render();
+    $(document).on('wn:home.settings', render);
+    look();
+    return $line;
+  }
+
+  // ---- Uyarı. Aynı anda biri görünür: önce yenilemek yeten, sonra indirilecek sürüm, en son izin.
+  function current() {
+    const pair = `${WN.BUILT} ${newest()}`;
+    if (newest() > WN.BUILT && localStorage.getItem(IGNORED_KEY) !== pair) {
+      return {
+        key: pair,
+        title: t('Bu sekmede eski sürüm açık'),
+        content: el('p', { text: t('Buradaki sürüm {built}, en yenisi {newest} tarihli. Sayfayı yenileyin; değişmezse WorkNote.cmd ile açın.', { built: WN.formatDate(WN.BUILT), newest: WN.formatDate(newest()) }) }),
+        action: button(t('Yenile'), { small: true, click: () => window.location.reload() }), // kaydedilmemiş notta tarayıcı sorar
+        dismiss: () => localStorage.setItem(IGNORED_KEY, pair),
+      };
+    }
+    const { incoming } = home;
+    if (incoming && localStorage.getItem(INCOMING_KEY) !== incoming.hash) {
+      const rest = incoming.titles.length - TITLES;
+      return {
+        key: incoming.hash,
+        title: t('Yeni sürüm var'),
+        content: el('ul', {}, incoming.titles.slice(0, TITLES).map((text) => el('li', { text })),
+          rest > 0 && el('li', { text: t('{count} değişiklik daha', { count: rest }) })),
+        action: button(t('Güncelle'), { small: true, variant: 'primary', click: () => start().catch(reportError) }),
+        dismiss: () => localStorage.setItem(INCOMING_KEY, incoming.hash),
+      };
+    }
+    // Açılış ekranında sorulmaz: çalışma alanına verilen izin çoğu zaman bu klasörü de kapsar.
+    if (home.state === 'waiting' && $('.shell').length && !sessionStorage.getItem(ASKED_KEY)) {
+      return {
+        key: 'waiting',
+        title: t('Yeni sürüm uyarısı durdu'),
+        content: el('p', { text: t('Tarayıcı, WorkNote\'un klasörünü okumak için yeniden izin istiyor.') }),
+        action: button(t('İzin ver'), { small: true, click: allow }),
+        dismiss: () => sessionStorage.setItem(ASKED_KEY, '1'),
+      };
+    }
+    return null;
+  }
+
+  function draw() {
+    const notice = current();
+    if ((notice?.key ?? null) === shown) return; // yerinde duran uyarı yeniden çizilmez, ekran okuyucu yeniden okumaz
+    shown = notice?.key ?? null;
+    $notice?.remove();
+    $notice = notice && el('div.notification.update', {}, icon('refresh'),
+      el('div', {}, el('strong', { text: notice.title }), notice.content), notice.action,
+      iconButton(t('Kapat'), 'close', () => { notice.dismiss(); draw(); }));
+    if ($notice) $('#toasts').prepend($notice);
+  }
+
+  // ---- WorkNote.cmd'yi çalıştırma
   async function start() {
     if (!(await WN.shell.canLeave())) return;
     waiting?.abort();
     waiting = new AbortController();
     const { signal } = waiting;
-    let reloading = null;
+    const folder = home.state === 'ready' ? home.handle : null;
+    const arrived = async () => (await builtIn(folder).catch(() => '')) > WN.BUILT; // dosya o sırada değiştiriliyor olabilir
+    const reload = () => { waiting.abort(); sessionStorage.setItem(PENDING_KEY, WN.BUILT); window.location.reload(); };
+
+    let returning = null;
     const starting = setTimeout(() => toast(t('Güncelleme penceresi açılmadıysa WorkNote.cmd dosyasını bir kez çift tıklayarak çalıştırın. Düğme ondan sonra çalışır.'), 'error'), START_LIMIT);
+    const polling = folder && setInterval(async () => { if (await arrived() && !signal.aborted) reload(); }, SETTLE);
     const ending = setTimeout(() => waiting.abort(), GIVE_UP);
-    signal.addEventListener('abort', () => [starting, ending, reloading].forEach(clearTimeout));
-    window.addEventListener('blur', () => { clearTimeout(starting); clearTimeout(reloading); }, { signal });
+    signal.addEventListener('abort', () => { [starting, ending, returning].forEach(clearTimeout); clearInterval(polling); });
+    window.addEventListener('blur', () => { clearTimeout(starting); clearTimeout(returning); }, { signal });
     window.addEventListener('focus', () => {
-      clearTimeout(reloading);
-      reloading = setTimeout(() => { sessionStorage.setItem(PENDING_KEY, WN.BUILT); window.location.reload(); }, SETTLE);
+      clearTimeout(returning);
+      returning = setTimeout(() => (folder ? toast(t('Yeni sürüm henüz inmedi. İnince sayfa kendiliğinden yenilenir.')) : reload()), SETTLE * 2);
     }, { signal });
+
     toast(t('Tarayıcı sorarsa WorkNote\'un açılmasına izin verin. Güncelleme bitince sayfa yenilenir.'));
     window.location.href = LINK;
   }
@@ -9170,11 +9382,15 @@ window.WN = window.WN || {};
 
   function watch() {
     report();
-    window.addEventListener('storage', (event) => { if (event.key === NEWEST_KEY) check(); });
-    check();
+    if (newest() < WN.BUILT) localStorage.setItem(NEWEST_KEY, WN.BUILT); // açık öbür sekmeler storage olayıyla öğrenir
+    window.addEventListener('storage', (event) => { if (event.key === NEWEST_KEY) draw(); });
+    $(document).on('wn:focus', look);
+    setInterval(look, LOOK_EVERY);
+    draw();
+    look();
   }
 
-  WN.update = { watch, start };
+  WN.update = { watch, look, start, setting };
 })(window.WN, window.jQuery);
 
 /* Giriş noktası. */

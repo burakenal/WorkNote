@@ -2,11 +2,13 @@
 (function (WN) {
   'use strict';
 
+  const { t, locale } = WN;
+
   const now = () => new Date().toISOString();
   const newId = () => crypto.randomUUID();
 
   const DEFAULTS = {
-    name: 'Çalışma alanım',
+    name: t('Çalışma alanım'),
     logo: '', // küçültülmüş PNG, data: adresi olarak
     rootPath: '',
     autoLockMinutes: '0', // 0: kullanıcı kilitleyene kadar açık kalır
@@ -21,7 +23,10 @@
     };
   }
 
-  const byTitle = (a, b) => a.title.localeCompare(b.title, 'tr', { numeric: true, sensitivity: 'base' });
+  const byTitle = (a, b) => a.title.localeCompare(b.title, locale, { numeric: true, sensitivity: 'base' });
+
+  /** Projenin ekranda görünen adı; p: projects. */
+  const PROJECT = 'project_name(p.name, p.folder)';
 
   /** Önce tarihi yakın olan, aynı günde öncelikli olan; tarihsizler sonda. */
   const TASK_ORDER = 't.due IS NULL, t.due, t.priority DESC, t.created_at';
@@ -54,11 +59,11 @@
     projects() {
       const tags = Map.groupBy(this.db.all('SELECT project_id, tag FROM project_tags ORDER BY tag'), (row) => row.project_id);
       return this.db.all('SELECT * FROM projects')
-        .map((row) => ({ ...row, tags: (tags.get(row.id) ?? []).map((tag) => tag.tag) }))
+        .map((row) => ({ ...row, name: WN.projectName(row.name, row.folder), tags: (tags.get(row.id) ?? []).map((tag) => tag.tag) }))
         .sort((a, b) =>
           (b.folder === '') - (a.folder === '') ||
           b.pinned - a.pinned ||
-          a.name.localeCompare(b.name, 'tr', { numeric: true, sensitivity: 'base' }));
+          a.name.localeCompare(b.name, locale, { numeric: true, sensitivity: 'base' }));
     }
 
     project(id) { return this.projects().find((project) => project.id === id) ?? null; }
@@ -75,7 +80,7 @@
       this.db.transaction(() => {
         // Yeniden bağlanan klasör için otomatik açılmış boş kayıt varsa yerini bırakır.
         for (const other of this.db.all('SELECT id FROM projects WHERE folder = ? AND id <> ?', [folder, id])) {
-          if (!this.isEmpty(other.id)) throw new WN.UserError('Bu klasör, içinde kayıt olan başka bir projeye bağlı.');
+          if (!this.isEmpty(other.id)) throw new WN.UserError(t('Bu klasör, içinde kayıt olan başka bir projeye bağlı.'));
           this.db.run('DELETE FROM projects WHERE id = ?', [other.id]);
         }
         this.db.run(
@@ -113,7 +118,7 @@
       const known = new Map(this.db.all('SELECT id, folder FROM projects').map((row) => [row.folder?.toLowerCase(), row]));
       const added = folders.filter((folder) => !known.has(folder.toLowerCase()));
       this.db.transaction(() => {
-        if (!known.has('')) this.addProject('', 'Genel');
+        if (!known.has('')) this.addProject('', t('Genel'));
         for (const folder of added) this.addProject(folder, folder);
         for (const folder of folders) {
           const row = known.get(folder.toLowerCase());
@@ -255,7 +260,7 @@
     // ---- İşler
     #tasks(where, params, order = TASK_ORDER) {
       return this.db.all(
-        `SELECT t.*, p.name AS project FROM tasks t JOIN projects p ON p.id = t.project_id WHERE ${where} ORDER BY ${order}`, params);
+        `SELECT t.*, ${PROJECT} AS project FROM tasks t JOIN projects p ON p.id = t.project_id WHERE ${where} ORDER BY ${order}`, params);
     }
 
     /** Projenin bütün işleri: önce açık olanlar, sonra en son bitenler. */
@@ -341,13 +346,18 @@
 
     newSecretId() { return newId(); }
 
-    saveSecret({ id, projectId, title, kind, url, iv, payload }) {
-      this.db.run(
-        `INSERT INTO secrets (id, project_id, title, kind, url, iv, payload, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET title = excluded.title, kind = excluded.kind, url = excluded.url,
-           iv = excluded.iv, payload = excluded.payload, updated_at = excluded.updated_at`,
-        [id, projectId, title, kind, url, iv, payload, now(), now()]);
+    /** environments: kaydın bağlanacağı ortamların kimlikleri. */
+    saveSecret({ id, projectId, title, kind, url, iv, payload, environments }) {
+      this.db.transaction(() => {
+        this.db.run(
+          `INSERT INTO secrets (id, project_id, title, kind, url, iv, payload, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET title = excluded.title, kind = excluded.kind, url = excluded.url,
+             iv = excluded.iv, payload = excluded.payload, updated_at = excluded.updated_at`,
+          [id, projectId, title, kind, url, iv, payload, now(), now()]);
+        this.db.run('DELETE FROM environment_secrets WHERE secret_id = ?', [id]);
+        for (const environment of environments) this.db.run('INSERT INTO environment_secrets (environment_id, secret_id) VALUES (?, ?)', [environment, id]);
+      });
     }
 
     deleteSecret(id) { this.db.run('DELETE FROM secrets WHERE id = ?', [id]); }
@@ -382,10 +392,10 @@
           };
         }),
         recentNotes: this.db.all(
-          `SELECT n.id, n.project_id, n.title, n.updated_at, p.name AS project
+          `SELECT n.id, n.project_id, n.title, n.updated_at, ${PROJECT} AS project
            FROM notes n JOIN projects p ON p.id = n.project_id WHERE p.archived = 0 ORDER BY n.updated_at DESC LIMIT ?`, [recentLimit]),
         oldSecrets: this.db.all(
-          `SELECT s.id, s.project_id, s.title, p.name AS project
+          `SELECT s.id, s.project_id, s.title, ${PROJECT} AS project
            FROM secrets s JOIN projects p ON p.id = s.project_id WHERE p.archived = 0 AND s.updated_at < ? ORDER BY s.updated_at`, [oldBefore]),
         created: { notes: created('notes'), secrets: created('secrets') },
       };
@@ -401,34 +411,34 @@
       };
       return {
         projects: select(
-          `SELECT p.id, p.name, p.folder, p.status, p.archived, p.logo FROM
+          `SELECT p.id, ${PROJECT} AS name, p.folder, p.status, p.archived, p.logo FROM
              (SELECT p.*, COALESCE((SELECT group_concat(tag, ' ') FROM project_tags t WHERE t.project_id = p.id), '') AS tags
               FROM projects p) p`,
-          "p.name || ' ' || COALESCE(p.folder, '') || ' ' || p.description || ' ' || p.tags", 'p.name'),
+          `${PROJECT} || ' ' || COALESCE(p.folder, '') || ' ' || p.description || ' ' || p.tags`, 'p.name'),
         tasks: select(
-          `SELECT t.id, t.project_id, t.title, t.detail, t.status, t.waiting_for, p.name AS project
+          `SELECT t.id, t.project_id, t.title, t.detail, t.status, t.waiting_for, ${PROJECT} AS project
            FROM tasks t JOIN projects p ON p.id = t.project_id`,
           "t.title || ' ' || t.detail || ' ' || t.waiting_for || ' ' || t.url", `t.status = 'done', t.done_at DESC, ${TASK_ORDER}`),
         links: select(
-          'SELECT l.id, l.title, l.url, p.name AS project FROM links l JOIN projects p ON p.id = l.project_id',
+          `SELECT l.id, l.title, l.url, ${PROJECT} AS project FROM links l JOIN projects p ON p.id = l.project_id`,
           "l.title || ' ' || l.url", 'p.name, l.position'),
         environments: select(
-          'SELECT e.id, e.project_id, e.name, e.url, e.server, p.name AS project FROM environments e JOIN projects p ON p.id = e.project_id',
+          `SELECT e.id, e.project_id, e.name, e.url, e.server, ${PROJECT} AS project FROM environments e JOIN projects p ON p.id = e.project_id`,
           "e.name || ' ' || e.url || ' ' || e.server", 'p.name, e.position'),
         snippets: select(
-          'SELECT s.id, s.project_id, s.title, s.kind, s.body, p.name AS project FROM snippets s JOIN projects p ON p.id = s.project_id',
+          `SELECT s.id, s.project_id, s.title, s.kind, s.body, ${PROJECT} AS project FROM snippets s JOIN projects p ON p.id = s.project_id`,
           "s.title || ' ' || s.body", 's.title'),
         notes: select(
-          'SELECT n.id, n.project_id, n.title, n.body, p.name AS project FROM notes n JOIN projects p ON p.id = n.project_id',
+          `SELECT n.id, n.project_id, n.title, n.body, ${PROJECT} AS project FROM notes n JOIN projects p ON p.id = n.project_id`,
           "n.title || ' ' || n.body", 'n.updated_at DESC'),
         entries: select(
-          'SELECT j.id, j.day, j.text, p.name AS project FROM journal j JOIN projects p ON p.id = j.project_id',
+          `SELECT j.id, j.day, j.text, ${PROJECT} AS project FROM journal j JOIN projects p ON p.id = j.project_id`,
           'j.text', 'j.day DESC, j.created_at DESC'),
         releases: select(
-          `SELECT r.*, p.name AS project FROM (${RELEASES}) r JOIN projects p ON p.id = r.project_id`,
+          `SELECT r.*, ${PROJECT} AS project FROM (${RELEASES}) r JOIN projects p ON p.id = r.project_id`,
           "r.version || ' ' || r.detail", 'r.day DESC, r.created_at DESC'),
         secrets: select(
-          'SELECT s.id, s.project_id, s.title, s.kind, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
+          `SELECT s.id, s.project_id, s.title, s.kind, s.url, ${PROJECT} AS project FROM secrets s JOIN projects p ON p.id = s.project_id`,
           "s.title || ' ' || s.url", 's.title'),
       };
     }

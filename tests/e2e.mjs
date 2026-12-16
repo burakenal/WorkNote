@@ -153,7 +153,7 @@ try {
     const faces = await js("document.fonts.load('500 15px \"Figtree Variable\"', 'Çağrı Şişli İğdır').then((list) => list.map((face) => face.status))");
     assert.deepEqual(faces, ['loaded', 'loaded']); // latin ve latin-ext (ğ, ş, İ)
     const button = await js("(() => { const style = getComputedStyle(WN.ui.button('x', { variant: 'primary' }).appendTo('#toasts')[0]); const value = [style.color, style.backgroundColor]; $('#toasts').empty(); return value; })()");
-    assert.deepEqual(button, ['rgb(255, 255, 255)', 'rgb(218, 13, 22)']);
+    assert.deepEqual(button, ['rgb(255, 255, 255)', 'rgb(203, 54, 54)']);
   });
 
   await test('kısa ya da uyuşmayan ana parolayı reddeder', async () => {
@@ -1078,6 +1078,85 @@ try {
     await until("T.text('[role=tab][aria-selected=true]') === 'Bilgiler' && /Portal yönetimi/.test(T.text('.secret.highlight'))");
   });
 
+  await test('bilgi kaydının penceresinden ortam seçilir: seçim satırda ve ortamın kartında görünür, kaldırılınca bağ silinir', async () => {
+    const choose = async (names) => {
+      await js("[...document.querySelectorAll('.secret')].find((n) => n.querySelector('strong').textContent === 'Portal yönetimi').querySelector('[title=Düzenle]').click()");
+      await until("T.scope().querySelectorAll('.check-row input').length === 2");
+      const before = await js("[...T.scope().querySelectorAll('.check-row label')].filter((n) => n.querySelector('input').checked).map((n) => n.textContent)");
+      await js(`[...T.scope().querySelectorAll('.check-row label')].forEach((n) => { n.querySelector('input').checked = ${JSON.stringify(names)}.includes(n.textContent); }); T.click('Kaydet')`);
+      await dialogClosed();
+      return before;
+    };
+    const shown = () => js("[...document.querySelectorAll('.secret')].find((n) => n.querySelector('strong').textContent === 'Portal yönetimi').querySelector('.secret-environments')?.textContent ?? ''");
+    assert.equal(await shown(), 'Test');
+    assert.deepEqual(await choose(['Test', 'Canlı']), ['Test']);
+    await until("T.text('.secret-environments') === 'Test, Canlı'");
+    assert.deepEqual(await choose([]), ['Test', 'Canlı']);
+    await until("!document.querySelector('.secret-environments')");
+    assert.deepEqual(await choose(['Test']), []);
+    await until("T.text('.secret-environments') === 'Test'");
+    await openProject('Alfa Portal', 'Özet');
+    assert.deepEqual(await js("[...document.querySelectorAll('.environment')].map((n) => n.querySelectorAll('.environment-secrets button').length)"), [1, 0]);
+  });
+
+  await test('yeni ortam bilgi kaydının penceresinden de eklenir; aynı adda ikinci ortam açılmaz', async () => {
+    await openProject('Zeta');
+    await js("T.click('Bilgiler')");
+    await until("!!T.button('Yeni kayıt')");
+    await js("T.click('Yeni kayıt'); T.fill('Başlık', 'Zeta paneli'); T.fill('Ortam', 'UAT'); T.click('Kaydet')");
+    await dialogClosed();
+    await until("T.text('.secret-environments') === 'UAT'");
+    await js("T.click('Yeni kayıt'); T.fill('Başlık', 'Zeta veritabanı'); T.click('Yeni ortam ekle')");
+    assert.equal(await js("document.activeElement === T.field('Yeni ortam')"), true);
+    await js("T.fill('Yeni ortam', ' uat '); T.click('Kaydet')");
+    await dialogClosed();
+    await until("document.querySelectorAll('.secret-environments').length === 2");
+    await openProject('Zeta', 'Özet');
+    assert.deepEqual(await js("[...document.querySelectorAll('.environment')].map((n) => [n.querySelector('h3').textContent, n.querySelectorAll('.environment-secrets button').length])"), [['UAT', 2]]);
+  });
+
+  await test('bilgiler metne, ortama ve türe göre süzülür; filtreye uymayan kayıt kaydedilince filtre kalkar', async () => {
+    const titles = () => js("[...document.querySelectorAll('.secret strong')].map((n) => n.textContent)");
+    const options = (label) => js(`[...document.querySelector('[aria-label="${label}"]')?.options ?? []].map((n) => n.textContent)`);
+    const pick = (label, text) => js(`(() => { const node = document.querySelector('[aria-label="${label}"]'); node.value = [...node.options].find((n) => n.textContent === ${str(text)}).value; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const type = (text) => js(`T.set(document.querySelector('[aria-label="Bilgileri süz"]'), ${str(text)})`);
+    await openProject('Zeta', 'Bilgiler');
+    await until("document.querySelectorAll('.secret').length === 2");
+    assert.deepEqual([await options('Ortama göre süz'), await options('Türe göre süz')], [[], []], 'kayıtları ayırmayan seçim çizilmemeli');
+    await js("T.click('Yeni kayıt'); T.fill('Başlık', 'Zeta sunucusu'); T.field('Tür').value = 'server'; T.fill('Kullanıcı adı', 'zeta_admin'); T.fill('Şifre', 'gizli-parola'); T.click('Kaydet')");
+    await dialogClosed();
+    await until("document.querySelectorAll('.secret').length === 3");
+    assert.deepEqual(await options('Ortama göre süz'), ['Tüm ortamlar', 'UAT', 'Ortamı olmayanlar']);
+    assert.deepEqual(await options('Türe göre süz'), ['Tüm türler', 'Web girişi', 'Sunucu']);
+
+    await pick('Ortama göre süz', 'UAT');
+    assert.deepEqual([await titles(), await js("T.text('.secrets-bar h2')")], [['Zeta paneli', 'Zeta veritabanı'], '2/3 kayıt']);
+    await type('VERİTABANI');
+    assert.deepEqual(await titles(), ['Zeta veritabanı']);
+    await pick('Türe göre süz', 'Sunucu');
+    assert.deepEqual([await titles(), await js("/Eşleşen kayıt yok/.test(document.querySelector('.secrets').innerText)")], [[], true]);
+    await js("T.click('Filtreyi temizle')");
+    assert.deepEqual([(await titles()).length, await js("T.text('.secrets-bar h2')"), await js("document.activeElement.getAttribute('aria-label')")], [3, '3 kayıt', 'Bilgileri süz']);
+    await type('zeta_admin');
+    assert.deepEqual(await titles(), ['Zeta sunucusu'], 'kasa açıkken kullanıcı adında da aranmalı');
+    await type('gizli-parola');
+    assert.deepEqual(await titles(), [], 'şifrede aranmamalı');
+
+    await type('');
+    await pick('Ortama göre süz', 'UAT');
+    await openTab('Notlar');
+    await openTab('Bilgiler');
+    await until("T.text('.secrets-bar h2') === '2/3 kayıt'");
+    await js("T.click('Yeni kayıt'); T.fill('Başlık', 'Zeta yedeği'); T.click('Kaydet')");
+    await dialogClosed();
+    await until("T.text('.secrets-bar h2') === '4 kayıt' && T.text('.secret.highlight strong') === 'Zeta yedeği'");
+    for (const title of ['Zeta yedeği', 'Zeta sunucusu']) {
+      await js(`[...document.querySelectorAll('.secret')].find((n) => n.querySelector('strong').textContent === ${str(title)}).querySelector('[title=Sil]').click(); T.click('Kaydı sil')`);
+      await dialogClosed();
+      await until(`![...document.querySelectorAll('.secret strong')].some((n) => n.textContent === ${str(title)})`);
+    }
+  });
+
   await test('yayın eklenince ortamın sürümü değişir; ileri tarih reddedilir; geçmiş düzenlenir ve silinir', async () => {
     await openProject('Alfa Portal', 'Özet');
     await js(`${environmentButton('Canlı', 'Yayın ekle')}.click(); T.fill('Sürüm', '9.9'); T.field('Gün').value = ${str(await day(1))}; T.click('Kaydet')`);
@@ -1140,7 +1219,7 @@ try {
       const db = await WN.Database.open(null);
       const repo = new WN.Repository(db);
       const id = repo.addProject('A', 'A');
-      repo.saveSecret({ id: 's', projectId: id, title: 'Kayıt', kind: 'web', url: '', iv: new Uint8Array(1), payload: new Uint8Array(1) });
+      repo.saveSecret({ id: 's', projectId: id, title: 'Kayıt', kind: 'web', url: '', iv: new Uint8Array(1), payload: new Uint8Array(1), environments: [] });
       repo.saveEnvironment({ project_id: id, name: 'Test', url: '', server: '', secrets: ['s'] });
       const before = repo.environments(id)[0].secrets.length;
       repo.deleteSecret('s');
@@ -1362,6 +1441,56 @@ try {
     await js("T.click('Düzenle'); T.click('Logoyu kaldır'); T.click('Kaydet')");
     await until("!document.querySelector('dialog[open]') && T.saved() && !document.querySelector('.project-head .logo-tile')");
     assert.equal(await js("document.querySelector('.project[aria-current] use').getAttribute('href')"), '#i-folder');
+  });
+
+  console.log('Dil');
+  const chooseEnglish = () => js("T.click('Ayarlar'); T.field('Dil (Language)').value = 'en'; T.click('Kaydet')");
+
+  await test('dil Ayarlar\'dan değişir: kaydedilmemiş not sorulur, sayfa yerinde kalır, kayıtlar çevrilmez', async () => {
+    await openTab('Notlar');
+    await js("T.click('Yeni not'); T.set(document.querySelector('.note-title-input'), 'Dil notu')");
+    assert.equal(await js("T.click('Ayarlar'), T.field('Dil (Language)').value"), 'tr');
+    await js("T.click('Vazgeç')");
+    await chooseEnglish();
+    await until("!!T.button('Kaydet ve devam et')");
+    await js("T.click('Vazgeç')");
+    await until("!document.querySelector('dialog[open]')");
+    assert.deepEqual(await js("[document.documentElement.lang, localStorage.getItem('worknote.language'), document.querySelector('.note-title-input').value]"), ['tr', null, 'Dil notu']);
+    await chooseEnglish();
+    await until("!!T.button('Kaydet ve devam et')");
+    await js("T.click('Kaydet ve devam et')");
+    await until("document.documentElement.lang === 'en' && T.text('.project-head h1') === 'Alfa Portal' && T.text('[role=tab][aria-selected=true]') === 'Notes' && /Dil notu/.test(T.text('.note-list'))");
+    assert.deepEqual(await js("[...document.querySelectorAll('[role=tab]')].map((n) => n.textContent)"), ['Overview', 'Tasks', 'Notes', 'Credentials', 'Files']);
+    assert.deepEqual(await js("[...document.querySelectorAll('.project-name')].slice(0, 2).map((n) => n.textContent)"), ['General', 'Alfa Portal']);
+    await shot('17-ingilizce');
+  });
+
+  await test('İngilizcede tekil, çoğul, sayı ve tarih biçimi doğrudur; seçim yenilemede kalır', async () => {
+    await page.goto(url);
+    await until("T.text('[role=tab][aria-selected=true]') === 'Notes'");
+    assert.deepEqual(await js("[1, 2, 1200].map((count) => WN.t('{count} not', { count }))"), ['1 note', '2 notes', '1,200 notes']);
+    assert.equal(await js('WN.formatLongDay(new Date(2026, 0, 5))'), 'Monday, 5 January 2026');
+    assert.match(await search('general'), /General/);
+    await js("T.set(document.getElementById('global-search'), '')");
+  });
+
+  await test('açılış ekranında dil değişince o ekranda kalınır; yeni alanın şablonları seçili dilde gelir', async () => {
+    await js("T.click('Switch workspace')");
+    await until("T.text('.languages [aria-pressed=true]') === 'English'");
+    await js("(async () => { await T.put('Language', 'Demo/a.txt', 'a'); window.pickName = 'Language'; T.click('Choose another folder'); })()");
+    await until("T.text('h1') === 'New workspace'");
+    assert.equal(await js("document.querySelectorAll('.languages').length"), 0, 'yazılan alanlar silinmesin diye kurulumda dil değişmez');
+    await js("T.click('Create workspace')");
+    await until("document.querySelectorAll('.project').length === 2");
+    const { db } = await readDatabase('Language');
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM templates WHERE title LIKE 'Meeting%'").get().n, 1);
+    await js("T.click('Switch workspace')");
+    await until("!!T.button('Türkçe')");
+    await js("T.click('Türkçe')");
+    await until("document.documentElement.lang === 'tr' && T.text('h1') === 'Çalışma alanını aç'");
+    await js("[...document.querySelectorAll('.recent')].find((n) => n.querySelector('small').textContent.startsWith('Projeler ·')).click()");
+    await until("T.text('.project-name') === 'Genel'");
+    await openProject('Alfa Portal');
   });
 
   console.log('Paylaşım ve güvenlik');

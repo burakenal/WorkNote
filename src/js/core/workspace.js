@@ -8,6 +8,8 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
+
   const DATA_DIR = '.worknote';
   const DB_FILE = 'worknote.db';
   const INDEX_FILE = 'index.json';
@@ -124,13 +126,13 @@
 
     async createProjectFolder(name) {
       if (/[\\/:*?"<>|]/.test(name) || /[. ]$/.test(name)) {
-        throw new WN.UserError('Klasör adında \\ / : * ? " < > | kullanılamaz; ad nokta veya boşlukla bitemez.');
+        throw new WN.UserError(t('Klasör adında \\ / : * ? " < > | kullanılamaz; ad nokta veya boşlukla bitemez.'));
       }
       if (WN.files.isIgnored(name, this.repo.ignoredFolders())) {
-        throw new WN.UserError('Bu ad yok sayılan klasörler arasında. Başka bir ad seçin.');
+        throw new WN.UserError(t('Bu ad yok sayılan klasörler arasında. Başka bir ad seçin.'));
       }
       if (this.folders.some((folder) => folder.toLowerCase() === name.toLowerCase())) {
-        throw new WN.UserError('Bu adda bir klasör zaten var.');
+        throw new WN.UserError(t('Bu adda bir klasör zaten var.'));
       }
       await this.root.getDirectoryHandle(name, { create: true });
       await this.syncFolders();
@@ -179,7 +181,7 @@
       if (handle) {
         const current = await readBytes(handle);
         if (current.stamp !== this.#stamp && !this.#force) {
-          throw new WN.ConflictError('Veritabanı başka bir sekmede veya bilgisayarda değiştirilmiş.');
+          throw new WN.ConflictError(t('Veritabanı başka bir sekmede veya bilgisayarda değiştirilmiş.'));
         }
         if (current.bytes.length && (backupDue || this.#force)) await this.#backup(current.bytes);
       }
@@ -226,8 +228,8 @@
       const handles = (await WN.files.list(dir)).filter((entry) => BACKUP_NAME.test(entry.name)).reverse();
       return Promise.all(handles.map(async (handle) => {
         const file = await handle.getFile();
-        const [, d, t] = BACKUP_NAME.exec(handle.name);
-        const date = new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6));
+        const [, day, clock] = BACKUP_NAME.exec(handle.name);
+        const date = new Date(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6), +clock.slice(0, 2), +clock.slice(2, 4), +clock.slice(4, 6));
         return { handle, name: handle.name, date, size: file.size };
       }));
     }

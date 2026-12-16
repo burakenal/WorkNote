@@ -2,12 +2,14 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const { el, button, iconButton, field, select, cardHead, modal, confirm, copy, reportError } = WN.ui;
 
-  const NAMES = ['Geliştirme', 'Test', 'Ön canlı', 'Canlı'];
+  const NAMES = [t('Geliştirme'), 'Test', t('Ön canlı'), t('Canlı')];
+  const LIVE = ['canli', 'production']; // önerilen son adın bütün dillerdeki hali (fold); ortamın adı dil değişince çevrilmez
   const VERSION_HINTS = 10;
 
-  const isLive = (name) => WN.fold(name) === WN.fold(NAMES.at(-1)); // diğerleriyle karışmasın diye kırmızı noktayla ayrılır
+  const isLive = (name) => LIVE.includes(WN.fold(name)); // diğerleriyle karışmasın diye kırmızı noktayla ayrılır
 
   /** Alanın altında açılan öneri listesi. field() çağrıldıktan sonra bağlanır. */
   function suggest($input, values) {
@@ -16,22 +18,25 @@
     return el('datalist', { id }, values.map((value) => el('option', { value })));
   }
 
+  /** Ortam adı alanına, projede henüz olmayan alışılmış adları önerir. */
+  const suggestName = ($input, environments) => suggest($input, NAMES.filter((name) => !environments.some((other) => WN.fold(other.name) === WN.fold(name))));
+
   /** Proje özetindeki kart. options.environmentId: aramadan gelinen ortam. */
   function card({ ws, project, options }) {
-    const $card = el('section.card.environments', { 'aria-label': 'Ortamlar' });
+    const $card = el('section.card.environments', { 'aria-label': t('Ortamlar') });
 
     function draw() {
       const environments = ws.repo.environments(project.id);
       const releases = ws.repo.releases(project.id);
       $card.toggleClass('slim', !environments.length).empty().append(
-        cardHead('Ortamlar',
+        cardHead(t('Ortamlar'),
           el('span.spacer'),
           el('div.actions', {},
-            releases.length > 0 && button(`Yayın geçmişi (${releases.length})`, { small: true, click: () => history(ws, project, draw) }),
-            button('Ortam ekle', { small: true, click: () => edit(null, environments) }))),
+            releases.length > 0 && button(t('Yayın geçmişi ({count})', { count: releases.length }), { small: true, click: () => history(ws, project, draw) }),
+            button(t('Ortam ekle'), { small: true, click: () => edit(null, environments) }))),
         environments.length
           ? el('ul.environment-list', {}, environments.map((environment) => item(environment, environments, releases.find((release) => release.environment_id === environment.id))))
-          : el('p.card-empty', { text: 'Test ve canlı ortamı ekleyin: adresi, sunucusu, bilgi kayıtları ve yayındaki sürümü burada durur.' }));
+          : el('p.card-empty', { text: t('Test ve canlı ortamı ekleyin: adresi, sunucusu, bilgi kayıtları ve yayındaki sürümü burada durur.') }));
     }
 
     /** last: ortamdaki son yayın; yayındaki sürüm odur. */
@@ -42,50 +47,50 @@
         el('header', {},
           isLive(name) && el('span.dot.live'),
           el('h3', { text: name }),
-          last && el('span.version', { text: last.version, title: 'Yayındaki sürüm' }),
+          last && el('span.version', { text: last.version, title: t('Yayındaki sürüm') }),
           el('span.spacer'),
-          iconButton(`${name} ortamını düzenle`, 'edit', () => edit(environment, environments))),
-        url && line('Adres', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url })),
-        server && line('Sunucu', el('span.environment-server', { text: server }), iconButton('Sunucuyu kopyala', 'copy', () => copy(server, 'Sunucu kopyalandı.'))),
-        secrets.length > 0 && line('Bilgiler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
-          type: 'button', text: secret.title, title: 'Bilgi kaydını aç', on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
+          iconButton(t('{name} ortamını düzenle', { name }), 'edit', () => edit(environment, environments))),
+        url && line(t('Adres'), el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url })),
+        server && line(t('Sunucu'), el('span.environment-server', { text: server }), iconButton(t('Sunucuyu kopyala'), 'copy', () => copy(server, t('Sunucu kopyalandı.')))),
+        secrets.length > 0 && line(t('Bilgiler'), el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
+          type: 'button', text: secret.title, title: t('Bilgi kaydını aç'), on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
         })))),
         el('footer', {},
-          el('small', { text: last ? `Son yayın: ${WN.formatPastDay(WN.fromDayKey(last.day))}` : 'Yayın kaydı yok', title: last && WN.formatLongDay(WN.fromDayKey(last.day)) }),
+          el('small', { text: last ? t('Son yayın: {day}', { day: WN.formatPastDay(WN.fromDayKey(last.day)) }) : t('Yayın kaydı yok'), title: last && WN.formatLongDay(WN.fromDayKey(last.day)) }),
           el('span.spacer'),
-          button('Yayın ekle', { small: true, click: () => editRelease(ws, { project_id: project.id, environment_id: environment.id }, { onDone: draw }) })));
+          button(t('Yayın ekle'), { small: true, click: () => editRelease(ws, { project_id: project.id, environment_id: environment.id }, { onDone: draw }) })));
     }
 
     function edit(environment, environments) {
       const others = environments.filter((other) => other.id !== environment?.id);
-      const places = [...others.map((other) => `${other.name} ortamından önce`), 'En sonda'];
+      const places = [...others.map((other) => t('{name} ortamından önce', { name: other.name })), t('En sonda')];
       const linked = new Set(environment?.secrets.map((secret) => secret.id));
       const $name = el('input', { type: 'text', val: environment?.name ?? '', maxlength: 60 });
       const $url = el('input', { type: 'text', inputmode: 'url', val: environment?.url ?? '', autocomplete: 'off', spellcheck: 'false' });
-      const $server = el('input', { type: 'text', val: environment?.server ?? '', maxlength: 200, autocomplete: 'off', spellcheck: 'false', placeholder: 'app01 ya da \\\\app01\\Siteler\\Portal' });
+      const $server = el('input', { type: 'text', val: environment?.server ?? '', maxlength: 200, autocomplete: 'off', spellcheck: 'false', placeholder: t('app01 ya da \\\\app01\\Siteler\\Portal') });
       const $place = select(places.map((text, index) => [String(index), text]), String(environment ? environments.indexOf(environment) : others.length));
       const secrets = ws.repo.secrets(project.id).map((secret) => ({
         ...secret, $input: el('input.form-check-input', { type: 'checkbox', prop: { checked: linked.has(secret.id) } }),
       }));
-      const $nameField = field('Ad', $name);
+      const $nameField = field(t('Ad'), $name);
 
       const dialog = modal({
-        title: environment ? 'Ortamı düzenle' : 'Ortam ekle',
+        title: environment ? t('Ortamı düzenle') : t('Ortam ekle'),
         body: [
-          others.length ? el('div.field-row', {}, $nameField, field('Sıra', $place)) : $nameField,
-          suggest($name, NAMES.filter((name) => !others.some((other) => WN.fold(other.name) === WN.fold(name)))),
-          field('Adres', $url),
-          field('Sunucu', $server, 'Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.'),
-          el('div.field', { role: 'group', 'aria-label': 'Bilgi kayıtları' },
-            el('span.form-label', { text: 'Bilgi kayıtları' }),
+          others.length ? el('div.field-row', {}, $nameField, field(t('Sıra'), $place)) : $nameField,
+          suggestName($name, others),
+          field(t('Adres'), $url),
+          field(t('Sunucu'), $server, t('Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.')),
+          el('div.field', { role: 'group', 'aria-label': t('Bilgi kayıtları') },
+            el('span.form-label', { text: t('Bilgi kayıtları') }),
             secrets.length ? el('ul.pick-list', {}, secrets.map(({ $input, title, kind, url }) => el('li', {}, el('label.form-check', {}, $input,
               el('span', {}, el('strong', { text: title }), el('small', { text: [WN.views.secrets.kindOf(kind)[1], url].filter(Boolean).join(' · ') })))))) : null,
-            el('p.form-text', { text: secrets.length ? 'Seçtikleriniz ortamın kartında görünür; şifre yine kasada kalır.' : 'Bu projede bilgi kaydı yok. Bilgiler sekmesinde ekledikten sonra burada seçebilirsiniz.' })),
+            el('p.form-text', { text: secrets.length ? t('Seçtikleriniz ortamın kartında görünür; şifre yine kasada kalır.') : t('Bu projede bilgi kaydı yok. Bilgiler sekmesinde ekledikten sonra burada seçebilirsiniz.') })),
         ],
-        extra: environment && button('Ortamı sil', {
+        extra: environment && button(t('Ortamı sil'), {
           variant: 'danger', icon: 'trash', click: async () => {
             const accepted = await confirm({
-              title: 'Ortam silinsin mi?', text: `"${environment.name}" ortamı silinir. Yayın geçmişi ve bilgi kayıtları kalır.`, submit: 'Ortamı sil',
+              title: t('Ortam silinsin mi?'), text: t('"{name}" ortamı silinir. Yayın geçmişi ve bilgi kayıtları kalır.', { name: environment.name }), submit: t('Ortamı sil'),
             });
             if (!accepted) return;
             dialog.close();
@@ -94,13 +99,13 @@
             await ws.save();
           },
         }),
-        submit: 'Kaydet',
+        submit: t('Kaydet'),
         onSubmit: async () => {
           const name = $name.val().trim();
-          if (!name) throw new WN.UserError('Ortamın adını yazın.');
-          if (others.some((other) => WN.fold(other.name) === WN.fold(name))) throw new WN.UserError('Bu projede aynı adda bir ortam var.');
+          if (!name) throw new WN.UserError(t('Ortamın adını yazın.'));
+          if (others.some((other) => WN.fold(other.name) === WN.fold(name))) throw new WN.UserError(t('Bu projede aynı adda bir ortam var.'));
           const url = $url.val().trim() ? WN.typedUrl($url.val()) : '';
-          if (url === null) throw new WN.UserError('Geçerli bir web adresi yazın. Örnek: https://test.ornek.com');
+          if (url === null) throw new WN.UserError(t('Geçerli bir web adresi yazın. Örnek: https://test.ornek.com'));
           ws.repo.saveEnvironment({
             id: environment?.id, project_id: project.id, name, url, server: $server.val().trim(), position: Number($place.val()),
             secrets: secrets.filter(({ $input }) => $input.prop('checked')).map((secret) => secret.id),
@@ -121,26 +126,26 @@
    */
   function editRelease(ws, release, { onDone }) {
     const environments = ws.repo.environments(release.project_id).map((environment) => [environment.id, environment.name]);
-    if (!release.environment_id) environments.push(['', `${release.environment} (silinmiş ortam)`]);
+    if (!release.environment_id) environments.push(['', t('{name} (silinmiş ortam)', { name: release.environment })]);
     const $version = el('input', { type: 'text', val: release.version ?? '', maxlength: 60, spellcheck: 'false' });
     const $environment = select(environments, release.environment_id ?? '');
     const $day = el('input', { type: 'date', val: release.day ?? WN.dayKey(), max: WN.dayKey() });
     const $detail = el('textarea', { rows: 4, val: release.detail ?? '', maxlength: 2000 });
-    const $versionField = field('Sürüm', $version);
+    const $versionField = field(t('Sürüm'), $version);
     const versions = [...new Set(ws.repo.releases(release.project_id).map((row) => row.version))].slice(0, VERSION_HINTS);
     let changed = false;
 
     const dialog = modal({
-      title: release.id ? 'Yayını düzenle' : 'Yayın ekle',
+      title: release.id ? t('Yayını düzenle') : t('Yayın ekle'),
       body: [
         $versionField, suggest($version, versions),
-        el('div.field-row', {}, field('Ortam', $environment), field('Gün', $day)),
-        field('Neler değişti?', $detail, 'İsteğe bağlı. Yayın, bu notla birlikte Günlük\'te ve haftalık raporda görünür.'),
+        el('div.field-row', {}, field(t('Ortam'), $environment), field(t('Gün'), $day)),
+        field(t('Neler değişti?'), $detail, t('İsteğe bağlı. Yayın, bu notla birlikte Günlük\'te ve haftalık raporda görünür.')),
       ],
-      extra: release.id && button('Yayını sil', {
+      extra: release.id && button(t('Yayını sil'), {
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
-            title: 'Yayın kaydı silinsin mi?', text: `"${release.version}" yayını geçmişten ve Günlük'ten silinir. Yalnızca yedekten geri getirilebilir.`, submit: 'Yayını sil',
+            title: t('Yayın kaydı silinsin mi?'), text: t('"{version}" yayını geçmişten ve Günlük\'ten silinir. Yalnızca yedekten geri getirilebilir.', { version: release.version }), submit: t('Yayını sil'),
           });
           if (!accepted) return;
           ws.repo.deleteRelease(release.id);
@@ -149,12 +154,12 @@
           await ws.save();
         },
       }),
-      submit: 'Kaydet',
+      submit: t('Kaydet'),
       onSubmit: async () => {
         const version = $version.val().trim();
-        if (!version) throw new WN.UserError('Sürümü yazın. Sürüm numaranız yoksa kısa bir ad verin.');
-        if ($day[0].validity.badInput || !$day.val()) throw new WN.UserError('Günü seçin.');
-        if ($day.val() > WN.dayKey()) throw new WN.UserError('İleri tarihli yayın kaydedilemez. Planlanan yayın için iş ekleyin.');
+        if (!version) throw new WN.UserError(t('Sürümü yazın. Sürüm numaranız yoksa kısa bir ad verin.'));
+        if ($day[0].validity.badInput || !$day.val()) throw new WN.UserError(t('Günü seçin.'));
+        if ($day.val() > WN.dayKey()) throw new WN.UserError(t('İleri tarihli yayın kaydedilemez. Planlanan yayın için iş ekleyin.'));
         ws.repo.saveRelease({
           id: release.id, project_id: release.project_id, environment_id: $environment.val() || null, environment_name: release.environment,
           version, day: $day.val(), detail: $detail.val().trim(),
@@ -173,18 +178,18 @@
     function draw() {
       const releases = ws.repo.releases(project.id);
       $host.empty().append(releases.length ? el('table.table.releases', {},
-        el('thead', {}, el('tr', {}, ['Gün', 'Ortam', 'Sürüm', 'Neler değişti'].map((text) => el('th', { scope: 'col', text })))),
+        el('thead', {}, el('tr', {}, [t('Gün'), t('Ortam'), t('Sürüm'), t('Neler değişti')].map((text) => el('th', { scope: 'col', text })))),
         el('tbody', {}, releases.map((release) => el('tr', {},
           el('td.release-day', { text: WN.formatPastDay(WN.fromDayKey(release.day)), title: WN.formatLongDay(WN.fromDayKey(release.day)) }),
           el('td', { text: release.environment }),
-          el('td', {}, el('button.link', { type: 'button', text: release.version, title: 'Düzenle', on: { click: () => editRelease(ws, release, { onDone: () => { draw(); onChange(); } }) } })),
+          el('td', {}, el('button.link', { type: 'button', text: release.version, title: t('Düzenle'), on: { click: () => editRelease(ws, release, { onDone: () => { draw(); onChange(); } }) } })),
           el('td.release-detail', { text: release.detail })))))
-        : el('p.hint', { text: 'Yayın kaydı yok.' }));
+        : el('p.hint', { text: t('Yayın kaydı yok.') }));
     }
 
     draw();
-    modal({ title: `Yayın geçmişi: ${project.name}`, body: $host, wide: true, cancel: 'Kapat' });
+    modal({ title: t('Yayın geçmişi: {project}', { project: project.name }), body: $host, wide: true, cancel: t('Kapat') });
   }
 
-  WN.environments = { card, editRelease };
+  WN.environments = { card, editRelease, suggestName };
 })(window.WN);

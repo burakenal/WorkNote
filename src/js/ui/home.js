@@ -2,6 +2,7 @@
 (function (WN, $) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, iconButton, status, records, cardHead } = WN.ui;
   const { pageHead, donut, meter } = WN.visual;
 
@@ -12,7 +13,10 @@
   const QUIET_DAYS = 90;
   const OLD_SECRET_DAYS = 365;
   const ONGOING = ['active', 'testing']; // uzun süre kayıt girilmemesi yalnızca bu durumlarda dikkat ister
-  const SERIES = [['notes', 'Not'], ['secrets', 'Bilgi']];
+  const UNITS = {
+    tasks: (count) => t('açık iş', { count }), notes: (count) => t('not', { count }), secrets: (count) => t('bilgi', { count }), files: (count) => t('dosya', { count }),
+  };
+  const SERIES = [['notes', t('Not#çoğul')], ['secrets', t('Bilgi')]];
 
   // Sayfa her açıldığında sıfırlanmasın diye burada tutulan görünüm tercihleri
   let sort = { key: 'last', desc: true };
@@ -23,7 +27,7 @@
   const VIEW_KEY = 'worknote.projects';
   const tableChosen = () => localStorage.getItem(VIEW_KEY) === 'table';
 
-  const number = (value) => value.toLocaleString('tr-TR');
+  const number = (value) => value.toLocaleString(WN.locale);
   const go = (...target) => WN.shell.open(...target);
   const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] ?? 0), 0);
 
@@ -58,13 +62,13 @@
 
     $host.append(
       pageHead({
-        title: 'Özet', hint: el('p.hint', { text: WN.formatLongDay(now) }),
+        title: t('Özet'), hint: el('p.hint', { text: WN.formatLongDay(now) }),
         line: el('p.page-line', {}, `${WN.tasks.dueText(ws.repo.openTasks(), WN.dayKey(now))} `,
-          el('button.link', { type: 'button', text: 'İşlere bak', on: { click: () => go(null, 'today') } })),
+          el('button.link', { type: 'button', text: t('İşlere bak'), on: { click: () => go(null, 'today') } })),
         actions: [
-          button('Yeni proje', { click: newProject }),
-          button('Hızlı not', {
-            icon: 'plus', variant: 'primary', title: `"${general.name}" altına yeni not`, click: () => go(general.id, 'notes', { create: true }),
+          button(t('Yeni proje'), { click: newProject }),
+          button(t('Hızlı not'), {
+            icon: 'plus', variant: 'primary', title: t('"{name}" altına yeni not', { name: general.name }), click: () => go(general.id, 'notes', { create: true }),
           }),
         ],
       }),
@@ -89,16 +93,17 @@
       el('h2', { text: label }), el('p.stat-value', { text: number(value) }), el('p.hint', { text: detail }));
     const spread = (key) => {
       const count = projects.filter((project) => project[key] > 0).length;
-      const added = thisWeek[key] ? `, bu hafta ${number(thisWeek[key])} yeni` : '';
-      return count ? `${number(count)} projede${added}` : 'Henüz kayıt yok';
+      const added = thisWeek[key];
+      if (!count) return t('Henüz kayıt yok');
+      return added ? t('{count} projede, bu hafta {added} yeni', { count, added }) : t('{count} projede', { count });
     };
 
-    return el('section.card.stats', { 'aria-label': 'Toplamlar' },
-      stat('Proje', folders.length, ongoing ? `${number(ongoing)} proje geliştirme ya da testte` : 'Süren proje yok'),
-      stat('Açık iş', sum(projects, 'tasks'), done ? `${number(done)} iş bitti` : 'Biten iş yok'),
-      stat('Not', sum(projects, 'notes'), spread('notes')),
-      stat('Bilgi kaydı', sum(projects, 'secrets'), spread('secrets')),
-      stat('Dosya', sum(projects, 'files'), ws.scanning ? 'Taranıyor…' : 'Adları aranabilir'));
+    return el('section.card.stats', { 'aria-label': t('Toplamlar') },
+      stat(t('Proje#çoğul'), folders.length, ongoing ? t('{count} proje geliştirme ya da testte', { count: ongoing }) : t('Süren proje yok')),
+      stat(t('Açık iş'), sum(projects, 'tasks'), done ? t('{count} iş bitti', { count: done }) : t('Biten iş yok')),
+      stat(t('Not#çoğul'), sum(projects, 'notes'), spread('notes')),
+      stat(t('Bilgi kaydı'), sum(projects, 'secrets'), spread('secrets')),
+      stat(t('Dosya'), sum(projects, 'files'), ws.scanning ? t('Taranıyor…') : t('Adları aranabilir')));
   }
 
   // ---- Durum dağılımı
@@ -106,8 +111,8 @@
     const folders = projects.filter((project) => project.folder !== '');
     const parts = statuses.map(([key, label]) => ({ key, label, count: folders.filter((project) => project.status === key).length }))
       .filter((part) => part.count);
-    return el('section.card', {}, cardHead('Proje durumları'),
-      parts.length ? donut(parts, folders.length, 'proje') : el('p.card-empty', { text: 'Proje ekledikçe durumlarının dağılımı burada görünür.' }));
+    return el('section.card', {}, cardHead(t('Proje durumları')),
+      parts.length ? donut(parts, folders.length, t('proje', { count: folders.length })) : el('p.card-empty', { text: t('Proje ekledikçe durumlarının dağılımı burada görünür.') }));
   }
 
   // ---- Haftalık grafik
@@ -127,18 +132,18 @@
     const total = sum(weeks, 'notes') + sum(weeks, 'secrets');
 
     function draw() {
-      const toggle = iconButton(chartAsTable ? 'Grafik olarak göster' : 'Tablo olarak göster', 'table', () => {
+      const toggle = iconButton(chartAsTable ? t('Grafik olarak göster') : t('Tablo olarak göster'), 'table', () => {
         chartAsTable = !chartAsTable;
         draw();
         $card.find('.card-head .icon-btn').trigger('focus');
       }, { 'aria-pressed': String(chartAsTable) });
       $card.empty().append(
-        cardHead('Eklenen kayıtlar',
-          el('small', { text: `son ${WEEKS} hafta` }),
+        cardHead(t('Eklenen kayıtlar'),
+          el('small', { text: t('son {count} hafta', { count: WEEKS }) }),
           el('span.spacer'),
           total > 0 && !chartAsTable && el('ul.legend', {}, SERIES.map(([key, label]) => el('li', {}, el(`span.swatch.series-${key}`), label))),
           total > 0 && toggle),
-        total === 0 ? el('p.card-empty', { text: `Son ${WEEKS} haftada eklenen not veya bilgi yok. Ekledikçe haftalık dağılımı burada görünür.` })
+        total === 0 ? el('p.card-empty', { text: t('Son {count} haftada eklenen not veya bilgi yok. Ekledikçe haftalık dağılımı burada görünür.', { count: WEEKS }) })
           : chartAsTable ? weekTable(weeks) : plot(weeks));
     }
     draw();
@@ -160,14 +165,14 @@
       if (index < 0) return;
       const week = weeks[index];
       $tip.empty().append(el('small', { text: weekLabel(week) }),
-        SERIES.map(([key, label]) => el('p', {}, el(`span.swatch.series-${key}`), el('strong', { text: number(week[key]) }), ` ${label.toLocaleLowerCase('tr')}`)))
+        SERIES.map(([key]) => el('p', {}, el(`span.swatch.series-${key}`), el('strong', { text: number(week[key]) }), ` ${UNITS[key](week[key])}`)))
         .css('left', `${((index + 0.5) / WEEKS) * 100}%`)
         .attr('data-side', index < 2 ? 'start' : index > WEEKS - 3 ? 'end' : 'middle');
     }
 
     return el('div.plot-wrap', {},
       el('div.plot', {
-        tabindex: '0', role: 'group', 'aria-label': 'Haftalara göre eklenen not ve bilgi kayıtları. Haftalar arasında sol ve sağ ok tuşlarıyla gezinin.',
+        tabindex: '0', role: 'group', 'aria-label': t('Haftalara göre eklenen not ve bilgi kayıtları. Haftalar arasında sol ve sağ ok tuşlarıyla gezinin.'),
         on: {
           pointerleave: () => activate(-1),
           blur: () => activate(-1),
@@ -182,34 +187,33 @@
       ticks.map((tick) => el('div.tick', {}, el('span', { text: number(tick) })).css('bottom', `${(tick / top) * 100}%`)),
       el('div.columns', {}, columns), $tip),
       el('div.weeks', { 'aria-hidden': 'true' }, weeks.map((week, index) =>
-        el('span', { text: index === WEEKS - 1 ? 'Bu hafta' : WN.formatDay(week.start) }))));
+        el('span', { text: index === WEEKS - 1 ? t('Bu hafta') : WN.formatDay(week.start) }))));
   }
 
   function weekTable(weeks) {
     return el('div.table-responsive', {}, el('table.table', {},
-      el('thead', {}, el('tr', {}, el('th', { text: 'Hafta' }), SERIES.map(([, label]) => el('th.num', { text: label })))),
+      el('thead', {}, el('tr', {}, el('th', { text: t('Hafta') }), SERIES.map(([, label]) => el('th.num', { text: label })))),
       el('tbody', {}, weeks.toReversed().map((week) => el('tr', {},
         el('td', { text: weekLabel(week) }), SERIES.map(([key]) => el('td.num', { text: number(week[key]) })))))));
   }
 
   // ---- Projeler
-  // Alan (açılacak sekme de odur) ve birim
-  const COUNTS = [['tasks', 'açık iş'], ['notes', 'not'], ['secrets', 'bilgi'], ['files', 'dosya']];
+  const COUNTS = Object.keys(UNITS); // açılacak sekme de odur
 
   /** Kartlar ya da sıralanabilir tablo; ikisi de aynı sırayı ve aynı satır sınırını kullanır. */
   function projectList({ ws, statuses }, projects) {
     const $card = el('section.card');
     const order = (project) => (project.folder === '' ? statuses.length : statuses.findIndex(([key]) => key === project.status));
     const columns = [
-      ['name', 'Proje', (a, b) => a.name.localeCompare(b.name, 'tr', { numeric: true, sensitivity: 'base' })],
-      ['status', 'Durum', (a, b) => order(a) - order(b)],
-      ['tasks', 'Açık iş', (a, b) => a.tasks - b.tasks],
-      ['notes', 'Not', (a, b) => a.notes - b.notes],
-      ['secrets', 'Bilgi', (a, b) => a.secrets - b.secrets],
-      ['files', 'Dosya', (a, b) => (a.files ?? -1) - (b.files ?? -1)],
-      ['last', 'Son kayıt', (a, b) => (a.last ?? '').localeCompare(b.last ?? '')],
+      ['name', t('Proje'), (a, b) => a.name.localeCompare(b.name, WN.locale, { numeric: true, sensitivity: 'base' })],
+      ['status', t('Durum'), (a, b) => order(a) - order(b)],
+      ['tasks', t('Açık iş'), (a, b) => a.tasks - b.tasks],
+      ['notes', t('Not#çoğul'), (a, b) => a.notes - b.notes],
+      ['secrets', t('Bilgi'), (a, b) => a.secrets - b.secrets],
+      ['files', t('Dosya'), (a, b) => (a.files ?? -1) - (b.files ?? -1)],
+      ['last', t('Son kayıt'), (a, b) => (a.last ?? '').localeCompare(b.last ?? '')],
     ];
-    const numeric = new Set(['tasks', 'notes', 'secrets', 'files']);
+    const numeric = new Set(COUNTS);
 
     function header([key, label]) {
       const sorted = sort.key === key;
@@ -227,12 +231,13 @@
     }
 
     /** Sayıya basınca projenin ilgili sekmesi açılır. Kartta birimi de yazar; tabloda sütunun adı yeter. */
-    function count(project, [key, label], onCard = false) {
+    function count(project, key, onCard = false) {
       const value = project[key];
+      const unit = UNITS[key](value ?? 0);
       const text = value === null ? '—' : `${number(value)}${key === 'files' && ws.index.truncated.includes(project.folder) ? '+' : ''}`;
       return el(`button.count${value ? '' : '.zero'}`, {
-        type: 'button', 'aria-label': `${project.name}: ${text} ${label}`, on: { click: () => go(project.id, key) },
-      }, onCard ? `${text} ${label}` : text);
+        type: 'button', 'aria-label': `${project.name}: ${text} ${unit}`, on: { click: () => go(project.id, key) },
+      }, onCard ? `${text} ${unit}` : text);
     }
 
     const open = (project) => ({ click: (event) => { if (!event.target.closest('button')) go(project.id); } });
@@ -240,7 +245,7 @@
     const last = ({ last: at }) => ({ text: at ? WN.formatRelative(at) : '—', title: at ? WN.formatDate(at) : null });
 
     function badge(project, missing) {
-      if (missing) return el('span.status.missing', {}, icon('alert'), 'Klasör yok');
+      if (missing) return el('span.status.missing', {}, icon('alert'), t('Klasör yok'));
       return project.folder !== '' && status(project.status, statuses.find(([key]) => key === project.status)[1]);
     }
 
@@ -251,7 +256,7 @@
           el('p', {}, WN.logo.tile(project.logo, { small: true }), link(project), !!project.pinned && icon('pin')),
           project.tags.length > 0 && el('small', { text: project.tags.join(', ') })),
         el('td', {}, badge(project, missing)),
-        COUNTS.map((column) => el('td.num', { 'data-key': column[0], 'data-label': column[1] }, count(project, column))),
+        COUNTS.map((key) => el('td.num', { 'data-key': key, 'data-label': UNITS[key](project[key] ?? 0) }, count(project, key))),
         el(`td.when${project.last ? '' : '.none'}`, last(project)));
     }
 
@@ -260,10 +265,10 @@
       const total = project.tasks + project.doneTasks;
       return el('li.project-card', { on: open(project) },
         el('header', {}, WN.logo.tile(project.logo, { small: true }), link(project), !!project.pinned && icon('pin'), el('span.spacer'), badge(project, ws.missing.has(project.id))),
-        el('small.project-about', { text: project.tags.join(', ') || project.description || (project.folder === '' ? 'Projeye bağlı olmayan kayıtlar' : 'Etiket yok') }),
+        el('small.project-about', { text: project.tags.join(', ') || project.description || (project.folder === '' ? t('Projeye bağlı olmayan kayıtlar') : t('Etiket yok')) }),
         el('div.project-progress', {}, total > 0 && meter(project.doneTasks, total),
-          el('small', { text: total ? `${number(project.doneTasks)}/${number(total)} iş bitti` : 'Henüz iş yok' })),
-        el('footer', {}, COUNTS.filter(([key]) => key !== 'tasks' && project[key]).map((column) => count(project, column, true)),
+          el('small', { text: total ? t('{done}/{total} iş bitti', { done: project.doneTasks, total }) : t('Henüz iş yok') })),
+        el('footer', {}, COUNTS.filter((key) => key !== 'tasks' && project[key]).map((key) => count(project, key, true)),
           el('small.when', last(project))));
     }
 
@@ -273,8 +278,8 @@
       const shown = showAll ? sorted : sorted.slice(0, ROWS);
       const asTable = tableChosen();
       $card.empty().append(
-        cardHead('Projeler', el('span.spacer'),
-          iconButton(asTable ? 'Projeleri kart olarak göster' : 'Projeleri tablo olarak göster', asTable ? 'cards' : 'table', () => {
+        cardHead(t('Projeler'), el('span.spacer'),
+          iconButton(asTable ? t('Projeleri kart olarak göster') : t('Projeleri tablo olarak göster'), asTable ? 'cards' : 'table', () => {
             localStorage.setItem(VIEW_KEY, asTable ? 'cards' : 'table');
             draw();
             $card.find('.card-head .icon-btn').trigger('focus');
@@ -284,7 +289,7 @@
           el('tbody', {}, shown.map(row))))
           : el('ul.project-cards', {}, shown.map(projectCard)),
         sorted.length > ROWS && el('footer.card-foot', {}, el('button.link', {
-          type: 'button', text: showAll ? 'Daha az göster' : `Tümünü göster (${number(sorted.length)})`,
+          type: 'button', text: showAll ? t('Daha az göster') : t('Tümünü göster ({count})', { count: sorted.length }),
           on: { click: () => { showAll = !showAll; draw(); } },
         })));
     }
@@ -303,65 +308,65 @@
 
     const items = [
       missing.length && {
-        title: `${missing.length} projenin klasörü bulunamadı`,
-        text: 'Adı değiştiyse projeyi düzenleyip yeni klasörü seçin.', links: projectLinks(missing),
+        title: t('{count} projenin klasörü bulunamadı', { count: missing.length }),
+        text: t('Adı değiştiyse projeyi düzenleyip yeni klasörü seçin.'), links: projectLinks(missing),
       },
       !ws.repo.vaultParams() && {
-        title: 'Şifre kasası kurulmadı',
-        text: 'Bilgi kaydetmek için önce ana parola belirleyin.', links: [['Ana parola belirle', [general.id, 'secrets']]],
+        title: t('Şifre kasası kurulmadı'),
+        text: t('Bilgi kaydetmek için önce ana parola belirleyin.'), links: [[t('Ana parola belirle'), [general.id, 'secrets']]],
       },
       late.length && {
-        title: `${late.length} işin son tarihi geçti`,
+        title: t('{count} işin son tarihi geçti', { count: late.length }),
         links: late.map((task) => [task.title, [task.project_id, 'tasks', { taskId: task.id }], task.project]),
       },
       oldSecrets.length && {
-        title: `${oldSecrets.length} bilgi kaydı bir yıldır güncellenmedi`,
+        title: t('{count} bilgi kaydı bir yıldır güncellenmedi', { count: oldSecrets.length }),
         links: oldSecrets.map((row) => [row.title, [row.project_id, 'secrets', { secretId: row.id }], row.project]),
       },
       quiet.length && {
-        title: `Geliştirme ya da testteki ${quiet.length} projede ${QUIET_DAYS} gündür kayıt yok`,
-        text: 'Durumu değiştiyse projeyi düzenleyip güncelleyin.', links: projectLinks(quiet),
+        title: t('Geliştirme ya da testteki {count} projede {days} gündür kayıt yok', { count: quiet.length, days: QUIET_DAYS }),
+        text: t('Durumu değiştiyse projeyi düzenleyip güncelleyin.'), links: projectLinks(quiet),
       },
     ].filter(Boolean);
 
     return el('section.card', {},
-      cardHead('Dikkat isteyenler'),
+      cardHead(t('Dikkat isteyenler')),
       items.length ? el('ul.alerts', {}, items.map((item) => el('li', {},
         el('strong', { text: item.title }),
         item.text && el('p.hint', { text: item.text }),
         el('div.alert-links', {},
           item.links.slice(0, LINKS).map(([label, target, project]) => el('button.link', { type: 'button', on: { click: () => go(...target) } },
             label, project && el('small', { text: project }))),
-          item.links.length > LINKS && el('small', { text: `ve ${item.links.length - LINKS} tane daha` })))))
-        : el('p.card-empty', { text: 'Bekleyen bir şey yok.' }));
+          item.links.length > LINKS && el('small', { text: t('ve {count} tane daha', { count: item.links.length - LINKS }) })))))
+        : el('p.card-empty', { text: t('Bekleyen bir şey yok.') }));
   }
 
   // ---- Son notlar
   function recentNotes(notes) {
     return el('section.card', {},
-      cardHead('Son notlar'),
+      cardHead(t('Son notlar')),
       notes.length ? records(notes.map((note) => ({
         title: note.title, detail: note.project, at: note.updated_at, click: () => go(note.project_id, 'notes', { noteId: note.id }),
       })))
-        : el('p.card-empty', { text: 'Yazdığınız notlar burada, en son düzenlenen üstte görünür.' }));
+        : el('p.card-empty', { text: t('Yazdığınız notlar burada, en son düzenlenen üstte görünür.') }));
   }
 
   // ---- Çalışma alanı
   function workspaceInfo(ws, isCurrent) {
     const $backup = el('dd', { text: '…' });
     ws.backups().then(([latest]) => {
-      if (isCurrent()) $backup.text(latest ? WN.formatRelative(latest.date) : 'Henüz yok').attr('title', latest ? WN.formatDate(latest.date) : '');
-    }).catch((error) => { console.warn('Yedekler okunamadı:', error); $backup.text('Okunamadı'); });
-    const vault = !ws.repo.vaultParams() ? 'Kurulmadı' : ws.vault.unlocked ? 'Açık' : 'Kilitli';
-    const scan = ws.scanning ? 'Sürüyor…' : ws.index.scannedAt ? WN.formatRelative(ws.index.scannedAt) : 'Yapılmadı';
+      if (isCurrent()) $backup.text(latest ? WN.formatRelative(latest.date) : t('Henüz yok')).attr('title', latest ? WN.formatDate(latest.date) : '');
+    }).catch((error) => { console.warn('Yedekler okunamadı:', error); $backup.text(t('Okunamadı')); });
+    const vault = !ws.repo.vaultParams() ? t('Kurulmadı') : ws.vault.unlocked ? t('Açık') : t('Kilitli');
+    const scan = ws.scanning ? t('Sürüyor…') : ws.index.scannedAt ? WN.formatRelative(ws.index.scannedAt) : t('Yapılmadı');
 
     return el('section.card', {},
-      cardHead('Çalışma alanı'),
+      cardHead(t('Çalışma alanı')),
       el('dl.info', {},
-        el('dt', { text: 'Klasör' }), el('dd', { text: ws.repo.setting('rootPath') || ws.root.name }),
-        el('dt', { text: 'Şifre kasası' }), el('dd', { text: vault }),
-        el('dt', { text: 'Son yedek' }), $backup,
-        el('dt', { text: 'Dosya taraması' }), el('dd', { text: scan })));
+        el('dt', { text: t('Klasör') }), el('dd', { text: ws.repo.setting('rootPath') || ws.root.name }),
+        el('dt', { text: t('Şifre kasası') }), el('dd', { text: vault }),
+        el('dt', { text: t('Son yedek') }), $backup,
+        el('dt', { text: t('Dosya taraması') }), el('dd', { text: scan })));
   }
 
   WN.views.home = { render };

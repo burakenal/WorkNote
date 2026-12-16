@@ -2,11 +2,16 @@
 (function (WN, $) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, iconButton, field, checkbox, select, cardHead, reveal, modal, confirm, copy, reportError } = WN.ui;
 
-  // Ad, simge, sayının birimi
+  // Ad, simge, sayısıyla birlikte birimi
   const KINDS = {
-    release: ['Yayın', 'release', 'yayın'], task: ['Biten iş', 'check', 'iş'], entry: ['Kayıt', 'entry', 'kayıt'], note: ['Not', 'note', 'not'], commit: ['Commit', 'commit', 'commit'],
+    release: [t('Yayın'), 'release', (count) => t('{count} yayın', { count })],
+    task: [t('Biten iş'), 'check', (count) => t('{count} iş', { count })],
+    entry: [t('Kayıt'), 'entry', (count) => t('{count} kayıt', { count })],
+    note: [t('Not'), 'note', (count) => t('{count} not', { count })],
+    commit: ['Commit', 'commit', (count) => t('{count} commit', { count })],
   };
   const COMMIT_ROWS = 5;
 
@@ -16,16 +21,16 @@
 
   const thisWeek = () => WN.dayKey(WN.weekStart(new Date()));
 
-  /** Türlere göre sayılar, KINDS sırasıyla; olmayan tür yer almaz. */
-  const countsOf = (items) => Object.entries(KINDS)
-    .map(([kind, [, , unit]]) => ({ count: items.filter((item) => item.kind === kind).length, unit })).filter(({ count }) => count);
-  const countText = (items) => countsOf(items).map(({ count, unit }) => `${count} ${unit}`).join(', ') || 'Kayıt yok';
+  /** Türlere göre sayılar, KINDS sırasıyla; olmayan tür yer almaz: "1 yayın, 3 iş". */
+  const countText = (items) => Object.entries(KINDS)
+    .map(([kind, [, , text]]) => ({ count: items.filter((item) => item.kind === kind).length, text }))
+    .filter(({ count }) => count).map(({ count, text }) => text(count)).join(', ') || t('Kayıt yok');
 
   const projectOptions = (ws, keep) => ws.repo.projects().filter((project) => !project.archived || project.id === keep).map((project) => [project.id, project.name]);
 
   function checkDay($day) {
-    if ($day[0].validity.badInput || !$day.val()) throw new WN.UserError('Günü seçin.');
-    if ($day.val() > WN.dayKey()) throw new WN.UserError('Günlüğe ileri tarihli kayıt eklenemez. Yapılacaklar için iş ekleyin.');
+    if ($day[0].validity.badInput || !$day.val()) throw new WN.UserError(t('Günü seçin.'));
+    if ($day.val() > WN.dayKey()) throw new WN.UserError(t('Günlüğe ileri tarihli kayıt eklenemez. Yapılacaklar için iş ekleyin.'));
     return $day.val();
   }
 
@@ -40,15 +45,15 @@
     let target = options?.entryId; // aramadan gelinen kayıt; commit'ler gelip liste uzayınca da görünür kalsın, sonra kaydırma kullanıcınındır
 
     const $range = el('p.hint');
-    const $next = iconButton('Sonraki hafta', 'chevron', () => move(7));
-    const $today = button('Bu hafta', { click: () => { shownWeek = null; draw(); } });
+    const $next = iconButton(t('Sonraki hafta'), 'chevron', () => move(7));
+    const $today = button(t('Bu hafta'), { click: () => { shownWeek = null; draw(); } });
     const $notice = el('div.journal-notice');
-    const $week = el('section.card.week', { 'aria-label': 'Haftanın kayıtları' });
+    const $week = el('section.card.week', { 'aria-label': t('Haftanın kayıtları') });
     const $days = el('div.journal');
 
-    const $text = el('input.form-control', { type: 'text', placeholder: 'Ne yaptınız? Toplantı, inceleme, destek…', 'aria-label': 'Günlük kaydı', maxlength: 500, autocomplete: 'off' });
-    const $project = select(projectOptions(ws), ws.repo.projects()[0].id).attr('aria-label', 'Proje');
-    const $day = el('input.form-control', { type: 'date', val: WN.dayKey(), max: WN.dayKey(), 'aria-label': 'Gün' });
+    const $text = el('input.form-control', { type: 'text', placeholder: t('Ne yaptınız? Toplantı, inceleme, destek…'), 'aria-label': t('Günlük kaydı'), maxlength: 500, autocomplete: 'off' });
+    const $project = select(projectOptions(ws), ws.repo.projects()[0].id).attr('aria-label', t('Proje'));
+    const $day = el('input.form-control', { type: 'date', val: WN.dayKey(), max: WN.dayKey(), 'aria-label': t('Gün') });
 
     function move(days) {
       const week = WN.journal.addDays(shownWeek ?? thisWeek(), days);
@@ -90,7 +95,7 @@
     function drawWeek(week, shown, byDay, today) {
       const most = Math.max(1, ...week.map((day) => byDay.get(day)?.length ?? 0));
       $week.empty().append(
-        cardHead('Haftanın kayıtları'),
+        cardHead(t('Haftanın kayıtları')),
         el('ol.week-days', {}, week.map((day) => {
           const items = byDay.get(day) ?? [];
           const date = WN.fromDayKey(day);
@@ -108,12 +113,12 @@
       const names = (rows) => rows.map(({ project }) => project.name).join(', ');
       $notice.empty().append(
         waiting.length > 0 && el('p.notice', {}, icon('alert'),
-          el('span', { text: `Tarayıcı kaynak klasörleri için yeniden izin istiyor; commit'leri eksik: ${names(waiting)}` }),
-          button('İzin ver', { small: true, click: () => allow(waiting).catch(reportError) })),
+          el('span', { text: t('Tarayıcı kaynak klasörleri için yeniden izin istiyor; commit\'leri eksik: {names}', { names: names(waiting) }) }),
+          button(t('İzin ver'), { small: true, click: () => allow(waiting).catch(reportError) })),
         failed.length > 0 && el('p.notice', {}, icon('alert'),
-          el('span', { text: `Kaynak klasörü okunamadı: ${names(failed)}. Projenin Özet sekmesinden yeniden seçin.` })),
+          el('span', { text: t('Kaynak klasörü okunamadı: {names}. Projenin Özet sekmesinden yeniden seçin.', { names: names(failed) }) })),
         loaded && sources === 0 && el('p.notice.quiet', {}, icon('info'),
-          el('span', { text: 'Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.' })));
+          el('span', { text: t('Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.') })));
     }
 
     async function allow(waiting) {
@@ -138,10 +143,10 @@
       return el(`section.card.journal-day${items.length ? '' : '.empty-day'}`, { 'data-day': day },
         el('header.card-head', {},
           el('h2', { text: name }),
-          day === today ? el('small', { text: 'Bugün' }) : day === WN.journal.addDays(today, -1) && el('small', { text: 'Dün' }),
+          day === today ? el('small', { text: t('Bugün') }) : day === WN.journal.addDays(today, -1) && el('small', { text: t('Dün') }),
           el('span.spacer'),
           el('small', { text: countText(items) }),
-          iconButton(`${name}: kayıt ekle`, 'plus', () => { $day.val(day); $text.trigger('focus'); }, { title: 'Bu güne kayıt ekle' })),
+          iconButton(t('{day}: kayıt ekle', { day: name }), 'plus', () => { $day.val(day); $text.trigger('focus'); }, { title: t('Bu güne kayıt ekle') })),
         [...Map.groupBy(items, (item) => item.project_id).values()].map((rows) => projectGroup(day, rows)));
     }
 
@@ -158,9 +163,9 @@
       const older = commits.slice(0, -COMMIT_ROWS).reduce((total, commit) => total + commit.count, 0);
       const shown = [...rows.filter((row) => row.kind !== 'commit'), ...(expanded.has(key) ? commits : commits.slice(-COMMIT_ROWS))];
       const $group = el('div.journal-project', {},
-        el('h3', {}, el('button.link', { type: 'button', text: project, title: 'Projeyi aç', on: { click: () => WN.shell.open(projectId) } })),
+        el('h3', {}, el('button.link', { type: 'button', text: project, title: t('Projeyi aç'), on: { click: () => WN.shell.open(projectId) } })),
         el('ul', {}, shown.map(row), older > 0 && el('li.more', {}, el('button.link', {
-          type: 'button', text: expanded.has(key) ? 'Daha az göster' : `${older} commit daha`,
+          type: 'button', text: expanded.has(key) ? t('Daha az göster') : t('{count} commit daha', { count: older }),
           on: {
             click: () => {
               if (!expanded.delete(key)) expanded.add(key);
@@ -183,8 +188,8 @@
       }[item.kind];
       return el(`li.journal-item${options?.entryId === item.id ? '.highlight' : ''}`, { 'data-id': item.id, 'data-kind': item.kind },
         el('span.journal-kind', { title: label }, icon(iconName), el('span.visually-hidden', { text: label })),
-        open ? el('button.link', { type: 'button', text: item.title, title: ['entry', 'release'].includes(item.kind) ? 'Düzenle' : 'Aç', on: { click: open } }) : el('span', { text: item.title }),
-        el('small', { text: [item.detail, item.count > 1 && `${item.count} kez`].filter(Boolean).join(' · ') }),
+        open ? el('button.link', { type: 'button', text: item.title, title: ['entry', 'release'].includes(item.kind) ? t('Düzenle') : t('Aç'), on: { click: open } }) : el('span', { text: item.title }),
+        el('small', { text: [item.detail, item.count > 1 && t('{count} kez', { count: item.count })].filter(Boolean).join(' · ') }),
         el('small.journal-time', { text: ['entry', 'release'].includes(item.kind) ? '' : WN.formatTime(item.at) }));
     }
 
@@ -201,11 +206,11 @@
       const $entryDay = el('input', { type: 'date', val: item.day, max: WN.dayKey() });
       let changed = false;
       const dialog = modal({
-        title: 'Günlük kaydını düzenle',
-        body: [field('Kayıt', $entry), el('div.field-row', {}, field('Proje', $entryProject), field('Gün', $entryDay))],
-        extra: button('Kaydı sil', {
+        title: t('Günlük kaydını düzenle'),
+        body: [field(t('Kayıt'), $entry), el('div.field-row', {}, field(t('Proje'), $entryProject), field(t('Gün'), $entryDay))],
+        extra: button(t('Kaydı sil'), {
           variant: 'danger', icon: 'trash', click: async () => {
-            const accepted = await confirm({ title: 'Kayıt silinsin mi?', text: 'Günlük kaydı silinir. Yalnızca yedekten geri getirilebilir.', submit: 'Kaydı sil' });
+            const accepted = await confirm({ title: t('Kayıt silinsin mi?'), text: t('Günlük kaydı silinir. Yalnızca yedekten geri getirilebilir.'), submit: t('Kaydı sil') });
             if (!accepted) return;
             ws.repo.deleteEntry(item.id);
             changed = true;
@@ -213,10 +218,10 @@
             await ws.save();
           },
         }),
-        submit: 'Kaydet',
+        submit: t('Kaydet'),
         onSubmit: async () => {
           const text = $entry.val().trim();
-          if (!text) throw new WN.UserError('Kayıt boş olamaz.');
+          if (!text) throw new WN.UserError(t('Kayıt boş olamaz.'));
           ws.repo.saveEntry({ id: item.id, project_id: $entryProject.val(), day: checkDay($entryDay), text });
           changed = true;
           await ws.save({ sparse: true });
@@ -228,8 +233,8 @@
     /** Metin kopyalanmadan önce görülür ve düzeltilebilir. */
     async function report(title, build) {
       await reading;
-      const commits = checkbox('Commit\'ler', include.commits);
-      const notes = checkbox('Not başlıkları', include.notes);
+      const commits = checkbox(t('Commit\'ler'), include.commits);
+      const notes = checkbox(t('Not başlıkları'), include.notes);
       const $report = el('textarea.report', { rows: 16, spellcheck: 'false' });
       const fill = () => {
         include = { commits: commits.$input.prop('checked'), notes: notes.$input.prop('checked') };
@@ -242,31 +247,31 @@
         wide: true,
         body: [
           el('div.report-options', { on: { change: fill } }, commits.$node, notes.$node),
-          field('Metin', $report, 'Kopyalamadan önce düzeltebilirsiniz. Yukarıdaki seçim değişince metin yeniden yazılır.'),
+          field(t('Metin'), $report, t('Kopyalamadan önce düzeltebilirsiniz. Yukarıdaki seçim değişince metin yeniden yazılır.')),
         ],
-        submit: 'Kopyala',
-        cancel: 'Kapat',
+        submit: t('Kopyala'),
+        cancel: t('Kapat'),
         onSubmit: () => { text = $report.val(); },
-        onClose: () => { if (text !== null) copy(text, 'Rapor panoya kopyalandı.'); },
+        onClose: () => { if (text !== null) copy(text, t('Rapor panoya kopyalandı.')); },
       });
       $dialog.find('[type=submit]').trigger('focus');
     }
 
     $host.append(
       WN.visual.pageHead({
-        title: 'Günlük', hint: $range,
-        extra: el('div.week-nav', {}, iconButton('Önceki hafta', 'previous', () => move(-7)), $next, $today),
+        title: t('Günlük'), hint: $range,
+        extra: el('div.week-nav', {}, iconButton(t('Önceki hafta'), 'previous', () => move(-7)), $next, $today),
         actions: [
-          button('Dün / bugün', { title: 'Kısa durum metnini hazırla', click: () => report('Dün / bugün', (chosen) => WN.journal.standup(ws.repo, ws.history.commits, chosen)) }),
-          button('Haftalık rapor', {
-            title: 'Gösterilen haftanın raporunu hazırla',
-            click: () => report('Haftalık rapor', (chosen) => WN.journal.weekly(ws.repo, ws.history.commits, shownWeek ?? thisWeek(), chosen)),
+          button(t('Dün / bugün'), { title: t('Kısa durum metnini hazırla'), click: () => report(t('Dün / bugün'), (chosen) => WN.journal.standup(ws.repo, ws.history.commits, chosen)) }),
+          button(t('Haftalık rapor'), {
+            title: t('Gösterilen haftanın raporunu hazırla'),
+            click: () => report(t('Haftalık rapor'), (chosen) => WN.journal.weekly(ws.repo, ws.history.commits, shownWeek ?? thisWeek(), chosen)),
           }),
         ],
       }),
       $week,
       el('form.task-add.journal-add', { novalidate: true, on: { submit: (event) => add(event).catch(reportError) } },
-        $text, $project, $day, button('Ekle', { icon: 'plus', variant: 'primary', type: 'submit' })),
+        $text, $project, $day, button(t('Ekle'), { icon: 'plus', variant: 'primary', type: 'submit' })),
       $notice, $days);
 
     draw();

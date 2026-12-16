@@ -5,6 +5,8 @@
 (function (WN, $) {
   'use strict';
 
+  const { t } = WN;
+
   const SVG = 'http://www.w3.org/2000/svg';
 
   /** el('button.btn.btn-primary', { text, on: { click } }, ...çocuklar) */
@@ -138,12 +140,12 @@
    * Modal pencere. onSubmit birincil düğmeyle ya da Enter ile çalışır; hata fırlatırsa pencere açık kalır
    * ve mesaj pencerede gösterilir.
    */
-  function modal({ title, body, submit, variant = 'primary', onSubmit, cancel = 'Vazgeç', wide = false, bodyClass, extra, onClose }) {
+  function modal({ title, body, submit, variant = 'primary', onSubmit, cancel = t('Vazgeç'), wide = false, bodyClass, extra, onClose }) {
     const $error = el('p.form-error', { role: 'alert' });
     const $submit = submit && button(submit, { variant, type: 'submit' });
     const $cancel = button(cancel, { click: () => close() });
     const $form = el('form', { novalidate: true },
-      el('header', {}, el('h2', { text: title }), iconButton('Kapat', 'close', () => close())),
+      el('header', {}, el('h2', { text: title }), iconButton(t('Kapat'), 'close', () => close())),
       el(`div.modal-body${bodyClass ? `.${bodyClass}` : ''}`, {}, body, $error),
       el('footer', {}, extra, el('span.spacer'), $cancel, $submit));
     const $dialog = el(`dialog${wide ? '.wide' : ''}`, {}, $form).appendTo(document.body);
@@ -186,7 +188,7 @@
       await navigator.clipboard.writeText(text);
       toast(message);
     } catch {
-      toast('Panoya kopyalanamadı. Sayfaya bir kez tıklayıp yeniden deneyin.', 'error');
+      toast(t('Panoya kopyalanamadı. Sayfaya bir kez tıklayıp yeniden deneyin.'), 'error');
     }
   }
 

@@ -2,6 +2,7 @@
 (function (WN, $) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, fileIcon } = WN.ui;
 
   /** Eşleşmenin çevresinden kısa bir parça. */
@@ -16,7 +17,7 @@
   function create(ws) {
     let contentSearch = null;
     const $input = el('input.form-control', {
-      type: 'search', id: 'global-search', placeholder: 'Tüm projelerde ara', 'aria-label': 'Tüm projelerde ara', autocomplete: 'off',
+      type: 'search', id: 'global-search', placeholder: t('Tüm projelerde ara'), 'aria-label': t('Tüm projelerde ara'), autocomplete: 'off',
     });
     const $panel = el('div.search-panel').prop('hidden', true);
     const $root = el('div.search', {}, icon('search'), $input, el('kbd', { 'aria-hidden': 'true', text: 'Ctrl K' }), $panel);
@@ -60,28 +61,28 @@
       const found = ws.repo.search(query);
       const files = ws.searchFiles(query);
       const groups = [
-        group('Projeler', found.projects.map((row) => result(WN.logo.projectMark(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id]))),
-        group('İşler', found.tasks.map((row) => result('task', row.title,
+        group(t('Projeler'), found.projects.map((row) => result(WN.logo.projectMark(row, ws.missing.has(row.id)), row.name, row.archived ? t('Arşivde') : '', [row.id]))),
+        group(t('İşler'), found.tasks.map((row) => result('task', row.title,
           [row.project, WN.tasks.statusOf(row.status)[1], row.waiting_for || row.detail.slice(0, 140)].filter(Boolean).join(' · '), [row.project_id, 'tasks', { taskId: row.id }]))),
-        group('Linkler', found.links.map(linkResult)),
-        group('Ortamlar', found.environments.map((row) => result('server', row.name,
+        group(t('Linkler'), found.links.map(linkResult)),
+        group(t('Ortamlar'), found.environments.map((row) => result('server', row.name,
           [row.project, row.url && WN.shortUrl(row.url), row.server].filter(Boolean).join(' · '), [row.project_id, 'overview', { environmentId: row.id }]))),
-        group('Komutlar', found.snippets.map((row) => result(WN.snippets.iconOf(row.kind), row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'overview', { snippetId: row.id }]))),
-        group('Notlar', found.notes.map((row) => result('note', row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'notes', { noteId: row.id }]))),
-        group('Günlük', found.entries.map((row) => result('entry', snippet(row.text, query), `${row.project} · ${WN.formatLongDay(WN.fromDayKey(row.day))}`, [null, 'journal', { day: row.day, entryId: row.id }]))),
-        group('Yayınlar', found.releases.map((row) => result('release', `${row.version} · ${row.environment}`,
+        group(t('Komutlar'), found.snippets.map((row) => result(WN.snippets.iconOf(row.kind), row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'overview', { snippetId: row.id }]))),
+        group(t('Notlar'), found.notes.map((row) => result('note', row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'notes', { noteId: row.id }]))),
+        group(t('Günlük'), found.entries.map((row) => result('entry', snippet(row.text, query), `${row.project} · ${WN.formatLongDay(WN.fromDayKey(row.day))}`, [null, 'journal', { day: row.day, entryId: row.id }]))),
+        group(t('Yayınlar'), found.releases.map((row) => result('release', `${row.version} · ${row.environment}`,
           [row.project, WN.formatLongDay(WN.fromDayKey(row.day)), row.detail.slice(0, 140)].filter(Boolean).join(' · '), [null, 'journal', { day: row.day, entryId: row.id }]))),
-        group('Bilgiler', found.secrets.map((row) => result(WN.views.secrets.kindOf(row.kind)[2], row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
-        group('Dosya adları', files.map(({ project, path }) => result(fileIcon(path), path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
+        group(t('Bilgiler'), found.secrets.map((row) => result(WN.views.secrets.kindOf(row.kind)[2], row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
+        group(t('Dosya adları'), files.map(({ project, path }) => result(fileIcon(path), path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
       ].filter(Boolean);
 
       const $contents = el('div.content-search');
       $panel.empty().prop('hidden', false).append(
-        groups.length ? groups : el('p.hint', { text: 'Kayıtlarda ve dosya adlarında sonuç yok.' }),
-        ws.scanning && el('p.hint', { text: 'Dosya adları hâlâ taranıyor; sonuçlar eksik olabilir.' }),
+        groups.length ? groups : el('p.hint', { text: t('Kayıtlarda ve dosya adlarında sonuç yok.') }),
+        ws.scanning && el('p.hint', { text: t('Dosya adları hâlâ taranıyor; sonuçlar eksik olabilir.') }),
         $contents);
       if (query.length >= 3) {
-        $contents.append(button('Metin dosyalarının içinde de ara', { icon: 'search', click: () => searchContents(query, $contents) }));
+        $contents.append(button(t('Metin dosyalarının içinde de ara'), { icon: 'search', click: () => searchContents(query, $contents) }));
       }
     }
 
@@ -89,17 +90,17 @@
       const controller = new AbortController();
       contentSearch = controller;
       const $list = el('ul');
-      const $status = el('p.hint', { text: 'Dosyaların içinde aranıyor…' });
-      $contents.empty().append(el('h3', { text: 'Dosya içerikleri' }), $list, $status);
+      const $status = el('p.hint', { text: t('Dosyaların içinde aranıyor…') });
+      $contents.empty().append(el('h3', { text: t('Dosya içerikleri') }), $list, $status);
       let count = 0;
       await ws.searchContents(query, {
         signal: controller.signal,
         onHit: ({ project, path, line, text }) => {
           count += 1;
-          $list.append(result(fileIcon(path), path.split('/').at(-1), `${project.name} · satır ${line}: ${text}`, [project.id, 'files', { path }]));
+          $list.append(result(fileIcon(path), path.split('/').at(-1), `${project.name} · ${t('satır {line}', { line: String(line) })}: ${text}`, [project.id, 'files', { path }]));
         },
       });
-      if (!controller.signal.aborted) $status.text(count ? `${count} dosyada bulundu.` : 'Dosya içeriklerinde sonuç yok.');
+      if (!controller.signal.aborted) $status.text(count ? t('{count} dosyada bulundu.', { count }) : t('Dosya içeriklerinde sonuç yok.'));
     }
 
     $input.on('input', WN.debounce(render, 150));

@@ -2,12 +2,13 @@
 (function (WN, $) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, iconButton, field, checkbox, select, status, toast, reportError, modal, confirm } = WN.ui;
 
-  const TABS = [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Bilgiler'], ['files', 'Dosyalar']];
-  const PAGES = { today: 'Bugün', journal: 'Günlük', overview: 'Özet' };
+  const TABS = [['overview', t('Özet')], ['tasks', t('İşler')], ['notes', t('Notlar')], ['secrets', t('Bilgiler')], ['files', t('Dosyalar')]];
+  const PAGES = { today: t('Bugün'), journal: t('Günlük'), overview: t('Özet') };
   const STATUSES = [
-    ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
+    ['planned', t('Planlandı')], ['active', t('Geliştirmede')], ['testing', t('Testte')], ['live', t('Canlıda')], ['waiting', t('Beklemede')], ['done', t('Tamamlandı')],
   ];
 
   // Sayfa yenilenince kalınan yere dönülür; yeni açılışta özet sayfası gelir.
@@ -38,21 +39,21 @@
     $brand = el('div.brand');
     $saveState = el('div.save-state', { role: 'status' });
     $lockButton = el('span.vault-lock');
-    $sidebar = el('nav.sidebar', { 'aria-label': 'Projeler' });
+    $sidebar = el('nav.sidebar', { 'aria-label': t('Projeler') });
     $main = el('main.main');
 
     const footButton = (label, iconName, click) => el('button.nav-item', { type: 'button', title: label, on: { click } }, icon(iconName), label);
     $side = el('div.side', { id: 'side' },
-      el('div.side-head', {}, $brand, iconButton('Menüyü kapat', 'close', closeMenu)),
+      el('div.side-head', {}, $brand, iconButton(t('Menüyü kapat'), 'close', closeMenu)),
       $sidebar,
       el('div.side-foot', {},
-        el('h2.nav-label', { text: 'Yönetim' }),
-        footButton('Çalışma alanını değiştir', 'swap', leaveWorkspace),
-        footButton('Ayarlar', 'settings', () => WN.settings.open(ws))));
+        el('h2.nav-label', { text: t('Yönetim') }),
+        footButton(t('Çalışma alanını değiştir'), 'swap', leaveWorkspace),
+        footButton(t('Ayarlar'), 'settings', () => WN.settings.open(ws))));
     $topbar = el('header.topbar', {},
-      iconButton('Menü', 'menu', null, { popovertarget: 'side' }).addClass('menu-button'),
+      iconButton(t('Menü'), 'menu', null, { popovertarget: 'side' }).addClass('menu-button'),
       WN.search.create(ws),
-      el('div.topbar-actions', {}, $saveState, $lockButton, iconButton('Yeni iş', 'task-add', () => newTask(), { title: 'Yeni iş (Ctrl+I)' }), iconButton('Tema', 'theme', WN.theme.next)));
+      el('div.topbar-actions', {}, $saveState, $lockButton, iconButton(t('Yeni iş'), 'task-add', () => newTask(), { title: t('Yeni iş (Ctrl+I)') }), iconButton(t('Tema'), 'theme', WN.theme.next)));
     $('#app').empty().append(el('div.shell', {}, $side, $topbar, $main));
     bindMenu();
 
@@ -132,11 +133,11 @@
   // ---- Kaydetme durumu
   function renderSaveState({ kind, at, error }) {
     $saveState.attr('data-kind', kind).empty();
-    if (kind === 'saving') $saveState.text('Kaydediliyor…');
+    if (kind === 'saving') $saveState.text(t('Kaydediliyor…'));
     else if (kind === 'saved') {
-      if (at) $saveState.text(`Kaydedildi ${WN.formatTime(at)}`);
+      if (at) $saveState.text(t('Kaydedildi {time}', { time: WN.formatTime(at) }));
     } else {
-      $saveState.append(icon('alert'), el('span', { text: 'Kaydedilemedi' }), button('Tekrar dene', { small: true, click: () => ws.save() }));
+      $saveState.append(icon('alert'), el('span', { text: t('Kaydedilemedi') }), button(t('Tekrar dene'), { small: true, click: () => ws.save() }));
       if (error instanceof WN.ConflictError) resolveConflict();
       else reportError(error);
     }
@@ -147,15 +148,15 @@
     askingConflict = true;
     let choice = null;
     const dialog = modal({
-      title: 'Veritabanı başka bir yerde değişti',
+      title: t('Veritabanı başka bir yerde değişti'),
       body: [
-        el('p', { text: 'Bu çalışma alanı başka bir sekmede veya bilgisayarda kaydedilmiş. Buradaki son değişikliğiniz henüz diske yazılmadı.' }),
-        el('p', { text: 'Diskteki sürümü yüklerseniz buradaki değişiklik kaybolur. Kendi sürümünüzü yazarsanız diskteki sürüm önce yedeklenir.' }),
+        el('p', { text: t('Bu çalışma alanı başka bir sekmede veya bilgisayarda kaydedilmiş. Buradaki son değişikliğiniz henüz diske yazılmadı.') }),
+        el('p', { text: t('Diskteki sürümü yüklerseniz buradaki değişiklik kaybolur. Kendi sürümünüzü yazarsanız diskteki sürüm önce yedeklenir.') }),
       ],
-      extra: button('Diskteki sürümü yükle', { click: () => { choice = 'reload'; dialog.close(); } }),
-      submit: 'Benim sürümümü yaz',
+      extra: button(t('Diskteki sürümü yükle'), { click: () => { choice = 'reload'; dialog.close(); } }),
+      submit: t('Benim sürümümü yaz'),
       variant: 'danger',
-      cancel: 'Sonra karar ver',
+      cancel: t('Sonra karar ver'),
       onSubmit: () => { choice = 'force'; },
       onClose: async () => {
         askingConflict = false;
@@ -170,7 +171,7 @@
       await ws.reload();
       leaveGuard = null;
       refresh();
-      toast('Diskteki sürüm yüklendi.');
+      toast(t('Diskteki sürüm yüklendi.'));
     } catch (error) {
       reportError(error);
     }
@@ -180,7 +181,7 @@
     if (!ws || askingConflict || $('dialog[open]').length) return;
     try {
       if (!(await ws.changedOutside())) return;
-      if (leaveGuard?.dirty()) toast('Veritabanı başka bir yerde değişti. Notunuzu kaydederken hangi sürümün kalacağı sorulacak.', 'error');
+      if (leaveGuard?.dirty()) toast(t('Veritabanı başka bir yerde değişti. Notunuzu kaydederken hangi sürümün kalacağı sorulacak.'), 'error');
       else await reload();
     } catch (error) {
       console.warn('Dış değişiklik denetlenemedi:', error);
@@ -192,8 +193,8 @@
     $lockButton.empty();
     if (!ws.repo.vaultParams()) return;
     $lockButton.append(ws.vault.unlocked
-      ? button('Kasa açık', { icon: 'unlock', title: 'Kasayı kilitle', click: () => lock() }).addClass('unlocked')
-      : button('Kasa kilitli', { icon: 'lock', title: 'Kasayı aç', click: () => unlock() }));
+      ? button(t('Kasa açık'), { icon: 'unlock', title: t('Kasayı kilitle'), click: () => lock() }).addClass('unlocked')
+      : button(t('Kasa kilitli'), { icon: 'lock', title: t('Kasayı aç'), click: () => unlock() }));
   }
 
   function lock(message) {
@@ -206,9 +207,9 @@
   function unlock() {
     const $password = el('input', { type: 'password', autocomplete: 'off' });
     modal({
-      title: 'Kasayı aç',
-      body: field('Ana parola', $password),
-      submit: 'Aç',
+      title: t('Kasayı aç'),
+      body: field(t('Ana parola'), $password),
+      submit: t('Aç#kasa'),
       onSubmit: () => unlockWith($password.val()),
     });
   }
@@ -227,7 +228,7 @@
 
   function enforceAutoLock() {
     if (!ws?.vault.unlocked) return;
-    if (Date.now() - lastActivity >= ws.repo.autoLockLimit()) lock('Kasa, işlem yapılmadığı için kilitlendi.');
+    if (Date.now() - lastActivity >= ws.repo.autoLockLimit()) lock(t('Kasa, işlem yapılmadığı için kilitlendi.'));
     else ws.vault.touch(lastActivity);
   }
 
@@ -240,7 +241,7 @@
       (showArchived || !project.archived || project.id === current.projectId) &&
       words.every((word) => WN.fold(`${project.name} ${project.tags.join(' ')}`).includes(word)));
 
-    const $filter = el('input.form-control', { type: 'search', placeholder: 'Proje veya etiket süz', 'aria-label': 'Projeleri süz', val: filter });
+    const $filter = el('input.form-control', { type: 'search', placeholder: t('Proje veya etiket süz'), 'aria-label': t('Projeleri süz'), val: filter });
     $filter.on('input', () => {
       filter = $filter.val();
       renderSidebar();
@@ -256,17 +257,17 @@
     shownDay = WN.dayKey();
     const scroll = $sidebar.find('.project-list').scrollTop() ?? 0;
     $sidebar.empty().append(
-      el('h2.nav-label', { text: 'Çalışma alanı' }),
+      el('h2.nav-label', { text: t('Çalışma alanı') }),
       pageItem('today', PAGES.today, 'today', dueCount()),
       pageItem('journal', PAGES.journal, 'journal'),
       pageItem('overview', PAGES.overview, 'home'),
       el('ul', {}, projectItem(general)),
-      el('div.sidebar-head', {}, el('h2.nav-label', { text: 'Projeler' }), el('span.spacer'), iconButton('Yeni proje', 'plus', newProject)),
+      el('div.sidebar-head', {}, el('h2.nav-label', { text: t('Projeler') }), el('span.spacer'), iconButton(t('Yeni proje'), 'plus', newProject)),
       el('div.filter', {}, icon('search'), $filter),
       visible.length ? el('ul.project-list', {}, visible.map(projectItem))
-        : el('p.hint', { text: words.length ? 'Eşleşen proje yok.' : 'Henüz proje yok.' }),
+        : el('p.hint', { text: words.length ? t('Eşleşen proje yok.') : t('Henüz proje yok.') }),
       archivedCount ? el('button.link', {
-        type: 'button', text: showArchived ? 'Arşivi gizle' : `Arşivi göster (${archivedCount})`,
+        type: 'button', text: showArchived ? t('Arşivi gizle') : t('Arşivi göster ({count})', { count: archivedCount }),
         on: { click: () => { showArchived = !showArchived; renderSidebar(); } },
       }) : null);
     $sidebar.find('.project-list').scrollTop(scroll);
@@ -277,7 +278,7 @@
     const due = ws.repo.openTasks().filter((task) => task.due && task.due <= shownDay);
     if (!due.length) return null;
     const late = due.filter((task) => WN.tasks.isLate(task, shownDay)).length;
-    const text = [late && `${late} geciken`, due.length > late && `${due.length - late} bugün`].filter(Boolean).join(', ');
+    const text = [late && t('{count} geciken', { count: late }), due.length > late && t('{count} bugün', { count: due.length - late })].filter(Boolean).join(', ');
     return el(`span.nav-count${late ? '.late' : ''}`, { title: text }, el('span', { 'aria-hidden': 'true', text: String(due.length) }), el('span.visually-hidden', { text }));
   }
 
@@ -287,12 +288,12 @@
     return el('li', {}, el(`button.project${missing ? '.missing' : ''}`, {
       type: 'button',
       'aria-current': project.id === current.projectId ? 'true' : null,
-      title: missing ? 'Klasörü bulunamadı' : label,
+      title: missing ? t('Klasörü bulunamadı') : label,
       on: { click: () => open(project.id) },
     },
     WN.logo.projectMark(project, missing),
     el('span.project-name', { text: project.name }),
-    !!project.pinned && icon('pin'), !!project.archived && el('small', { text: 'arşiv' })));
+    !!project.pinned && icon('pin'), !!project.archived && el('small', { text: t('arşiv') })));
   }
 
   function newProject() {
@@ -300,12 +301,12 @@
     const logo = WN.logo.projectField();
     const source = WN.source.field();
     modal({
-      title: 'Yeni proje',
-      body: [field('Proje adı', $name, 'Kök klasörde bu adla yeni bir klasör açılır.'), logo.$node, source.$node],
-      submit: 'Projeyi oluştur',
+      title: t('Yeni proje'),
+      body: [field(t('Proje adı'), $name, t('Kök klasörde bu adla yeni bir klasör açılır.')), logo.$node, source.$node],
+      submit: t('Projeyi oluştur'),
       onSubmit: async () => {
         const name = $name.val().trim();
-        if (!name) throw new WN.UserError('Proje adını yazın.');
+        if (!name) throw new WN.UserError(t('Proje adını yazın.'));
         if (!(await canLeave())) return;
         const id = await ws.createProjectFolder(name);
         ws.repo.setProjectLogo(id, logo.value());
@@ -323,7 +324,7 @@
     const taken = new Set(ws.repo.projects()
       .filter((other) => other.id !== project.id && !ws.repo.isEmpty(other.id)).map((other) => other.folder));
     const folders = ws.folders.filter((folder) => folder === project.folder || !taken.has(folder)).map((folder) => [folder, folder]);
-    if (missing) folders.unshift([project.folder, `${project.folder} (bulunamadı)`]);
+    if (missing) folders.unshift([project.folder, t('{folder} (bulunamadı)', { folder: project.folder })]);
 
     const $name = el('input', { type: 'text', val: project.name, maxlength: 120 });
     const $status = select(STATUSES, project.status);
@@ -332,26 +333,26 @@
     const $folder = select(folders, project.folder);
     const logo = WN.logo.projectField(project.logo);
     const source = WN.source.field(project.id);
-    const pinned = checkbox('Listenin başına sabitle', project.pinned);
-    const archived = checkbox('Arşivle (listede gizlenir, kayıtlar kalır)', project.archived);
+    const pinned = checkbox(t('Listenin başına sabitle'), project.pinned);
+    const archived = checkbox(t('Arşivle (listede gizlenir, kayıtlar kalır)'), project.archived);
 
     const dialog = modal({
-      title: 'Projeyi düzenle',
+      title: t('Projeyi düzenle'),
       body: [
-        field('Proje adı', $name),
+        field(t('Proje adı'), $name),
         logo.$node,
-        el('div.field-row', {}, field('Durum', $status), field('Etiketler', $tags, 'Virgülle ayırın.')),
-        field('Açıklama', $description),
-        !isGeneral && field('Klasör', $folder, 'Klasörün adını Windows\'ta değiştirdiyseniz yeni adı buradan seçin; kayıtlar ona bağlanır.'),
+        el('div.field-row', {}, field(t('Durum'), $status), field(t('Etiketler'), $tags, t('Virgülle ayırın.'))),
+        field(t('Açıklama'), $description),
+        !isGeneral && field(t('Klasör'), $folder, t('Klasörün adını Windows\'ta değiştirdiyseniz yeni adı buradan seçin; kayıtlar ona bağlanır.')),
         source.$node,
         !isGeneral && pinned.$node, !isGeneral && archived.$node,
       ],
-      extra: missing && button('Kayıtları sil', {
+      extra: missing && button(t('Kayıtları sil'), {
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
-            title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, bilgi kayıtları, linkleri, komutları ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
-            submit: 'Kayıtları sil',
+            title: t('Proje kayıtları silinsin mi?'),
+            text: t('"{name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, bilgi kayıtları, linkleri, komutları ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.', { name: project.name }),
+            submit: t('Kayıtları sil'),
           });
           if (!accepted) return;
           dialog.close();
@@ -364,10 +365,10 @@
           show(ws.repo.projects()[0].id, 'overview');
         },
       }),
-      submit: 'Kaydet',
+      submit: t('Kaydet'),
       onSubmit: async () => {
         const name = $name.val().trim();
-        if (!name) throw new WN.UserError('Proje adı boş olamaz.');
+        if (!name) throw new WN.UserError(t('Proje adı boş olamaz.'));
         ws.repo.updateProject(project.id, {
           name,
           folder: isGeneral ? '' : $folder.val(),
@@ -397,7 +398,7 @@
     WN.tasks.edit(ws, task, {
       onDone: (saved) => {
         tasksChanged();
-        toast(`İş eklendi: ${ws.repo.project(saved.project_id).name}`);
+        toast(t('İş eklendi: {project}', { project: ws.repo.project(saved.project_id).name }));
       },
     });
   }
@@ -425,14 +426,19 @@
     return new Promise((resolve) => {
       let result = false;
       const dialog = modal({
-        title: 'Kaydedilmemiş not',
-        body: el('p', { text: 'Açık notta kaydedilmemiş değişiklikler var.' }),
-        extra: button('Kaydetmeden devam et', { click: () => { result = true; leaveGuard = null; dialog.close(); } }),
-        submit: 'Kaydet ve devam et',
+        title: t('Kaydedilmemiş not'),
+        body: el('p', { text: t('Açık notta kaydedilmemiş değişiklikler var.') }),
+        extra: button(t('Kaydetmeden devam et'), { click: () => { result = true; leaveGuard = null; dialog.close(); } }),
+        submit: t('Kaydet ve devam et'),
         onSubmit: async () => { await guard.save(); result = true; },
         onClose: () => resolve(result),
       });
     });
+  }
+
+  /** Sayfa yeni dille yenilenir; kasa açık, açık olan sayfa yerinde kalır. Kaydedilmemiş notta vazgeçilirse dil değişmez. */
+  async function changeLanguage(language) {
+    if (await canLeave()) WN.setLanguage(language);
   }
 
   async function open(projectId, tab = 'overview', options = {}) {
@@ -507,7 +513,7 @@
     const counts = { ...stored, tasks: stored.openTasks, files };
     for (const [key] of TABS) {
       const more = key === 'files' && ws.index.truncated.includes(project.folder) ? '+' : '';
-      $main.find(`#tab-${key}`).attr('data-count', counts[key] ? `${counts[key].toLocaleString('tr-TR')}${more}` : null);
+      $main.find(`#tab-${key}`).attr('data-count', counts[key] ? `${counts[key].toLocaleString(WN.locale)}${more}` : null);
     }
   }
 
@@ -523,9 +529,9 @@
             project.folder !== '' && status(project.status, label),
             project.tags.map((tag) => el('span.tag', { text: tag }))),
           project.description && el('p.project-description', { text: project.description })),
-        button('Düzenle', { icon: 'edit', click: () => editProject(ws.repo.project(project.id)) }).addClass('project-edit')),
+        button(t('Düzenle'), { icon: 'edit', click: () => editProject(ws.repo.project(project.id)) }).addClass('project-edit')),
       missing && el('p.notice', {}, icon('alert'),
-        el('span', { text: `"${project.folder}" klasörü bulunamadı. Adı değiştiyse Düzenle'den yeni klasörü seçin.` })));
+        el('span', { text: t('"{folder}" klasörü bulunamadı. Adı değiştiyse Düzenle\'den yeni klasörü seçin.', { folder: project.folder }) })));
   }
 
   /** Sekme içeriğini yeniden çizer. Görünümler eşzamansız işten sonra isCurrent() ile hâlâ ekranda olduklarını denetler. */
@@ -575,5 +581,5 @@
   }
 
   WN.views = {};
-  WN.shell = { mount, open, refresh, newTask, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed };
+  WN.shell = { mount, open, refresh, changeLanguage, newTask, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed };
 })(window.WN, window.jQuery);

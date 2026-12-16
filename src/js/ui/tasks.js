@@ -2,10 +2,11 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, field, checkbox, select, empty, modal, confirm, reportError } = WN.ui;
 
   // Anahtar, ad ve listelerdeki nokta (proje durumlarıyla aynı işaretler)
-  const STATUSES = [['todo', 'Yapılacak', 'planned'], ['doing', 'Yapılıyor', 'active'], ['waiting', 'Bekliyor', 'waiting'], ['done', 'Bitti', 'done']];
+  const STATUSES = [['todo', t('Yapılacak'), 'planned'], ['doing', t('Yapılıyor'), 'active'], ['waiting', t('Bekliyor'), 'waiting'], ['done', t('Bitti'), 'done']];
   const TAB_GROUPS = ['doing', 'waiting', 'todo', 'done'];
   const DONE_ROWS = 10;
 
@@ -16,7 +17,8 @@
   function dueText(tasks, today) {
     const late = tasks.filter((task) => isLate(task, today)).length;
     const due = tasks.filter((task) => task.due === today).length;
-    return `${[late && `${late} iş gecikti`, due && `${due} iş bugün bitmeli`].filter(Boolean).join(', ') || 'Bugün bitmesi gereken iş yok'}.`;
+    const parts = [late && t('{count} iş gecikti', { count: late }), due && t('{count} iş bugün bitmeli', { count: due })];
+    return `${parts.filter(Boolean).join(', ') || t('Bugün bitmesi gereken iş yok')}.`;
   }
 
   const blank = (projectId) => ({
@@ -29,7 +31,7 @@
    * showProject: satırda proje adı görünür. highlight: işaretlenip görünür yere kaydırılacak işin kimliği.
    */
   function board(ws, { groups, none, showProject = false, highlight, onChange }) {
-    const $card = el('section.card.tasks', { 'aria-label': 'İşler' });
+    const $card = el('section.card.tasks', { 'aria-label': t('İşler') });
     const expanded = new Set();
 
     function draw() {
@@ -71,10 +73,10 @@
       if (highlight && tasks.findIndex((task) => task.id === highlight) >= limit) expanded.add(key);
       const shown = expanded.has(key) ? tasks : tasks.slice(0, limit);
       return el('section.task-group', { 'data-group': key },
-        el('h2', {}, title, el('small', { text: tasks.length.toLocaleString('tr-TR') })),
+        el('h2', {}, title, el('small', { text: tasks.length.toLocaleString(WN.locale) })),
         el('ul', {}, shown.map(row)),
         tasks.length > limit && el('button.link', {
-          type: 'button', text: expanded.has(key) ? 'Daha az göster' : `Tümünü göster (${tasks.length.toLocaleString('tr-TR')})`,
+          type: 'button', text: expanded.has(key) ? t('Daha az göster') : t('Tümünü göster ({count})', { count: tasks.length }),
           on: { click: () => { if (!expanded.delete(key)) expanded.add(key); draw(); } },
         }));
     }
@@ -87,27 +89,27 @@
       const detail = task.detail.slice(0, 140).replace(/\s+/g, ' ').trim();
       const meta = [
         showProject && el('button.link', {
-          type: 'button', text: task.project, title: 'Projenin işlerini aç', on: { click: () => WN.shell.open(task.project_id, 'tasks', { taskId: task.id }) },
+          type: 'button', text: task.project, title: t('Projenin işlerini aç'), on: { click: () => WN.shell.open(task.project_id, 'tasks', { taskId: task.id }) },
         }),
-        task.status === 'waiting' && task.waiting_for && el('span', { text: `Beklenen: ${task.waiting_for}` }),
+        task.status === 'waiting' && task.waiting_for && el('span', { text: t('Beklenen: {what}', { what: task.waiting_for }) }),
         url && el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url }),
         detail && el('span.task-detail', { text: detail }),
       ].filter(Boolean);
 
       return el(`li.task${done ? '.done' : ''}${task.id === highlight ? '.highlight' : ''}`, { 'data-id': task.id },
         el('input.form-check-input', {
-          type: 'checkbox', prop: { checked: done }, 'data-control': 'check', 'aria-label': `${task.title}: bitti`,
+          type: 'checkbox', prop: { checked: done }, 'data-control': 'check', 'aria-label': t('{title}: bitti', { title: task.title }),
           on: { change: () => setStatus(task, done ? 'todo' : 'done') },
         }),
         el('div.task-text', {},
           el('div.task-title', {},
-            !!task.priority && el('span.task-flag', { title: 'Öncelikli' }, icon('flag'), el('span.visually-hidden', { text: 'Öncelikli' })),
-            el('button.link', { type: 'button', text: task.title, title: 'Düzenle', 'data-control': 'title', on: { click: () => open(task) } })),
+            !!task.priority && el('span.task-flag', { title: t('Öncelikli') }, icon('flag'), el('span.visually-hidden', { text: t('Öncelikli') })),
+            el('button.link', { type: 'button', text: task.title, title: t('Düzenle'), 'data-control': 'title', on: { click: () => open(task) } })),
           meta.length > 0 && el('div.task-meta', {}, meta)),
         el(`small.task-day${urgency}`, {
-          text: day || '', title: done ? `Bitti: ${WN.formatDate(task.done_at)}` : task.due ? `Son tarih: ${WN.formatLongDay(WN.fromDayKey(task.due))}` : null,
+          text: day || '', title: done ? t('Bitti: {date}', { date: WN.formatDate(task.done_at) }) : task.due ? t('Son tarih: {date}', { date: WN.formatLongDay(WN.fromDayKey(task.due)) }) : null,
         }),
-        select(STATUSES, task.status).attr({ 'aria-label': `${task.title}: durum`, 'data-control': 'status', 'data-status': task.status })
+        select(STATUSES, task.status).attr({ 'aria-label': t('{title}: durum', { title: task.title }), 'data-control': 'status', 'data-status': task.status })
           .on('change', (event) => setStatus(task, event.target.value)));
     }
 
@@ -121,31 +123,31 @@
     const $title = el('input', { type: 'text', val: task.title, maxlength: 200 });
     const $project = select(projects.map((project) => [project.id, project.name]), task.project_id);
     const $status = select(STATUSES, task.status);
-    const $waiting = el('input', { type: 'text', val: task.waiting_for, maxlength: 200, placeholder: 'Sistem ekibinden sunucu erişimi' });
+    const $waiting = el('input', { type: 'text', val: task.waiting_for, maxlength: 200, placeholder: t('Sistem ekibinden sunucu erişimi') });
     const $due = el('input', { type: 'date', val: task.due ?? '' });
     const $url = el('input', { type: 'text', inputmode: 'url', val: task.url, autocomplete: 'off', spellcheck: 'false' });
     const $detail = el('textarea', { rows: 4, val: task.detail });
-    const priority = checkbox('Öncelikli', task.priority);
-    const $waitingField = field('Kimden, ne bekleniyor?', $waiting);
+    const priority = checkbox(t('Öncelikli'), task.priority);
+    const $waitingField = field(t('Kimden, ne bekleniyor?'), $waiting);
     const showWaiting = () => $waitingField.prop('hidden', $status.val() !== 'waiting');
     $status.on('change', showWaiting);
     showWaiting();
     let result = null;
 
     const dialog = modal({
-      title: task.id ? 'İşi düzenle' : 'Yeni iş',
+      title: task.id ? t('İşi düzenle') : t('Yeni iş'),
       body: [
-        field('İş', $title),
-        el('div.field-row', {}, field('Proje', $project), field('Durum', $status)),
+        field(t('İş'), $title),
+        el('div.field-row', {}, field(t('Proje'), $project), field(t('Durum'), $status)),
         $waitingField,
-        el('div.field-row', {}, field('Son tarih', $due), field('Talep linki', $url)),
+        el('div.field-row', {}, field(t('Son tarih'), $due), field(t('Talep linki'), $url)),
         priority.$node,
-        field('Ayrıntı', $detail, 'Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.'),
+        field(t('Ayrıntı'), $detail, t('Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.')),
       ],
-      extra: task.id && button('İşi sil', {
+      extra: task.id && button(t('İşi sil'), {
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
-            title: 'İş silinsin mi?', text: `"${task.title}" işi silinir. Yalnızca yedekten geri getirilebilir.`, submit: 'İşi sil',
+            title: t('İş silinsin mi?'), text: t('"{title}" işi silinir. Yalnızca yedekten geri getirilebilir.', { title: task.title }), submit: t('İşi sil'),
           });
           if (!accepted) return;
           ws.repo.deleteTask(task.id);
@@ -154,13 +156,13 @@
           await ws.save();
         },
       }),
-      submit: task.id ? 'Kaydet' : 'İşi ekle',
+      submit: task.id ? t('Kaydet') : t('İşi ekle'),
       onSubmit: async () => {
         const title = $title.val().trim();
-        if (!title) throw new WN.UserError('İşin adını yazın.');
-        if ($due[0].validity.badInput) throw new WN.UserError('Son tarih eksik ya da geçersiz.');
+        if (!title) throw new WN.UserError(t('İşin adını yazın.'));
+        if ($due[0].validity.badInput) throw new WN.UserError(t('Son tarih eksik ya da geçersiz.'));
         const url = $url.val().trim() ? WN.typedUrl($url.val()) : '';
-        if (url === null) throw new WN.UserError('Geçerli bir web adresi yazın. Örnek: https://talep.ornek.com/123');
+        if (url === null) throw new WN.UserError(t('Geçerli bir web adresi yazın. Örnek: https://talep.ornek.com/123'));
         const saved = {
           id: task.id, project_id: $project.val(), title, detail: $detail.val().trim(), status: $status.val(),
           priority: priority.$input.prop('checked'), due: $due.val(), waiting_for: $waiting.val().trim(), url,
@@ -176,7 +178,7 @@
 
   // ---- Projedeki İşler sekmesi
   function render($host, { ws, project, options, recount }) {
-    const $title = el('input.form-control', { type: 'text', placeholder: 'Yeni iş yazın', 'aria-label': 'Yeni iş', maxlength: 200, autocomplete: 'off' });
+    const $title = el('input.form-control', { type: 'text', placeholder: t('Yeni iş yazın'), 'aria-label': t('Yeni iş'), maxlength: 200, autocomplete: 'off' });
     const { $card, apply } = board(ws, {
       highlight: options.taskId,
       groups: () => {
@@ -184,7 +186,7 @@
         return TAB_GROUPS.map((key) => (
           { key, title: statusOf(key)[1], tasks: byStatus.get(key) ?? [], limit: key === 'done' ? DONE_ROWS : Infinity }));
       },
-      none: () => empty('tasks', 'Bu projede henüz iş yok', 'Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep linkini işin adına tıklayıp ekleyebilirsiniz.'),
+      none: () => empty('tasks', t('Bu projede henüz iş yok'), t('Yapılacak işi yukarıya yazıp Enter\'a basın. Son tarih, öncelik ve talep linkini işin adına tıklayıp ekleyebilirsiniz.')),
       onChange: () => { recount(); WN.shell.renderSidebar(); },
     });
 
@@ -200,7 +202,7 @@
             apply(() => ws.repo.saveTask({ ...blank(project.id), title })).catch(reportError);
           },
         },
-      }, $title, button('Ekle', { icon: 'plus', variant: 'primary', type: 'submit' })),
+      }, $title, button(t('Ekle'), { icon: 'plus', variant: 'primary', type: 'submit' })),
       $card);
     if (options.taskId) $card.find('.highlight')[0]?.scrollIntoView({ block: 'center' });
   }

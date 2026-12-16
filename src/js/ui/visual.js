@@ -23,13 +23,13 @@
    */
   function donut(parts, total, unit) {
     const GAP = parts.length > 1 ? 1.6 : 0; // dilimler arasında zemin görünür
-    const $value = el('strong', { text: total.toLocaleString('tr-TR') });
+    const $value = el('strong', { text: total.toLocaleString(WN.locale) });
     const $label = el('small', { text: unit });
     const marks = new Map();
     let start = 0;
 
     function activate(part) {
-      $value.text((part?.count ?? total).toLocaleString('tr-TR'));
+      $value.text((part?.count ?? total).toLocaleString(WN.locale));
       $label.text(part?.label ?? unit);
       marks.forEach(({ slice, $row }, key) => {
         slice.classList.toggle('dim', !!part && part.key !== key);
@@ -43,7 +43,7 @@
       start += share;
       const hover = { pointerenter: () => activate(part), pointerleave: () => activate(null) };
       for (const [event, handler] of Object.entries(hover)) slice.addEventListener(event, handler);
-      const $row = el('li', { on: hover }, el(`span.swatch.series-${part.key}`), part.label, el('strong', { text: part.count.toLocaleString('tr-TR') }));
+      const $row = el('li', { on: hover }, el(`span.swatch.series-${part.key}`), part.label, el('strong', { text: part.count.toLocaleString(WN.locale) }));
       marks.set(part.key, { slice, $row });
       return slice;
     });

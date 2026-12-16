@@ -2,11 +2,12 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const { el, button, iconButton, field, records, modal, confirm } = WN.ui;
 
-  /** Şablondaki {tarih} ve {proje} alanlarını doldurur. */
+  /** Şablondaki {tarih} ve {proje} alanlarını doldurur; şablon hangi dilde yazılmış olursa olsun. */
   function fill(text, project) {
-    return text.replace(/\{tarih\}/gi, () => WN.formatLongDay(new Date())).replace(/\{proje\}/gi, () => project.name);
+    return text.replace(/\{(?:tarih|date)\}/gi, () => WN.formatLongDay(new Date())).replace(/\{(?:proje|project)\}/gi, () => project.name);
   }
 
   /** Şablon listesi. onPick({ title, body }) doldurulmuş metinle çağrılır. */
@@ -20,17 +21,17 @@
           const title = fill(template.title, project);
           const body = fill(template.body, project);
           return {
-            title, detail: body.slice(0, 140).replace(/\s+/g, ' ') || 'Yalnızca başlık', hint: body,
+            title, detail: body.slice(0, 140).replace(/\s+/g, ' ') || t('Yalnızca başlık'), hint: body,
             click: () => { dialog.close(); onPick({ title, body }); },
-            action: iconButton(`Şablonu düzenle: ${title}`, 'edit', () => edit(ws, template, draw)),
+            action: iconButton(t('Şablonu düzenle: {title}', { title }), 'edit', () => edit(ws, template, draw)),
           };
         }))
-        : el('p.hint', { text: 'Şablon yok. "Şablon ekle" ile kendi kalıbınızı oluşturun.' }));
+        : el('p.hint', { text: t('Şablon yok. "Şablon ekle" ile kendi kalıbınızı oluşturun.') }));
     }
 
     const dialog = modal({
-      title: 'Şablondan yeni not', body: $host, bodyClass: 'template-list', cancel: 'Kapat',
-      extra: button('Şablon ekle', { icon: 'plus', click: () => edit(ws, {}, draw) }),
+      title: t('Şablondan yeni not'), body: $host, bodyClass: 'template-list', cancel: t('Kapat'),
+      extra: button(t('Şablon ekle'), { icon: 'plus', click: () => edit(ws, {}, draw) }),
     });
     draw();
     $host.find('.record').first().trigger('focus');
@@ -43,15 +44,15 @@
     let changed = false;
     WN.checklist.attach($body[0]);
     const dialog = modal({
-      title: template.id ? 'Şablonu düzenle' : 'Şablon ekle',
+      title: template.id ? t('Şablonu düzenle') : t('Şablon ekle'),
       body: [
-        field('Başlık', $title, '{tarih} bugünün tarihiyle, {proje} projenin adıyla dolar; metinde de kullanabilirsiniz.'),
-        field('Metin', $body, 'Satır başına [] ve boşluk yazarsanız onay kutusu olur.'),
+        field(t('Başlık'), $title, t('{tarih} bugünün tarihiyle, {proje} projenin adıyla dolar; metinde de kullanabilirsiniz.')),
+        field(t('Metin'), $body, t('Satır başına [] ve boşluk yazarsanız onay kutusu olur.')),
       ],
-      extra: template.id && button('Şablonu sil', {
+      extra: template.id && button(t('Şablonu sil'), {
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
-            title: 'Şablon silinsin mi?', text: `"${template.title}" şablonu silinir. Bu şablonla açılmış notlar kalır.`, submit: 'Şablonu sil',
+            title: t('Şablon silinsin mi?'), text: t('"{title}" şablonu silinir. Bu şablonla açılmış notlar kalır.', { title: template.title }), submit: t('Şablonu sil'),
           });
           if (!accepted) return;
           ws.repo.deleteTemplate(template.id);
@@ -60,10 +61,10 @@
           await ws.save();
         },
       }),
-      submit: 'Kaydet',
+      submit: t('Kaydet'),
       onSubmit: async () => {
         const title = $title.val().trim();
-        if (!title) throw new WN.UserError('Şablonun başlığını yazın.');
+        if (!title) throw new WN.UserError(t('Şablonun başlığını yazın.'));
         ws.repo.saveTemplate({ id: template.id, title, body: $body.val() });
         changed = true;
         await ws.save();

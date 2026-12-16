@@ -46,7 +46,7 @@
     for await (const entry of directory.values()) entries.push(entry);
     return entries.sort((a, b) =>
       (a.kind === b.kind ? 0 : a.kind === 'directory' ? -1 : 1) ||
-      a.name.localeCompare(b.name, 'tr', { numeric: true, sensitivity: 'base' }));
+      a.name.localeCompare(b.name, WN.locale, { numeric: true, sensitivity: 'base' }));
   }
 
   async function directoryAt(root, parts) {

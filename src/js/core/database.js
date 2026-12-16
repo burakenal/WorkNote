@@ -2,14 +2,18 @@
 (function (WN) {
   'use strict';
 
-  // 7. adımla gelen hazır not şablonları. Kullanıcı değiştirip silebildiği için sonradan düzeltmek, var olan alanları etkilemez.
+  const { t } = WN;
+
+  const quote = (text) => `'${text.replaceAll("'", "''")}'`;
+
+  // 7. adımla, çalışma alanının oluşturulduğu dilde gelen hazır not şablonları. Kullanıcı değiştirip silebildiği için sonradan düzeltmek, var olan alanları etkilemez.
   const TEMPLATES = [
-    ['meeting', 'Toplantı {tarih}', ['Katılanlar:', '', 'Konular:', '', 'Kararlar:', '', 'Yapılacaklar:', '☐ ']],
-    ['release', 'Yayın kontrolü {tarih}', ['Sürüm:', 'Ortam:', '', 'Yayından önce', '☐ Değişiklikler test ortamında denendi', '☐ Veritabanı yedeği alındı',
-      '☐ Ayar dosyaları kontrol edildi', '☐ İlgililere haber verildi', '', 'Yayından sonra', '☐ Giriş ve ana ekranlar denendi', '☐ Hata kayıtlarına bakıldı',
-      '☐ Yayın, ortamın kartına eklendi', '', 'Sorun çıkarsa geri dönüş:']],
-    ['bug', 'Hata incelemesi {tarih}', ['Belirti:', 'Ne zaman başladı:', 'Nasıl tekrarlanır:', '', 'Bakılanlar:', '', 'Neden:', 'Çözüm:', '',
-      '☐ Düzeltme denendi', '☐ Bildirene dönüş yapıldı']],
+    ['meeting', t('Toplantı {tarih}'), [t('Katılanlar:'), '', t('Konular:'), '', t('Kararlar:'), '', t('Yapılacaklar:'), '☐ ']],
+    ['release', t('Yayın kontrolü {tarih}'), [t('Sürüm:'), t('Ortam:'), '', t('Yayından önce'), t('☐ Değişiklikler test ortamında denendi'), t('☐ Veritabanı yedeği alındı'),
+      t('☐ Ayar dosyaları kontrol edildi'), t('☐ İlgililere haber verildi'), '', t('Yayından sonra'), t('☐ Giriş ve ana ekranlar denendi'), t('☐ Hata kayıtlarına bakıldı'),
+      t('☐ Yayın, ortamın kartına eklendi'), '', t('Sorun çıkarsa geri dönüş:')]],
+    ['bug', t('Hata incelemesi {tarih}'), [t('Belirti:'), t('Ne zaman başladı:'), t('Nasıl tekrarlanır:'), '', t('Bakılanlar:'), '', t('Neden:'), t('Çözüm:'), '',
+      t('☐ Düzeltme denendi'), t('☐ Bildirene dönüş yapıldı')]],
   ];
 
   const MIGRATIONS = [
@@ -158,12 +162,12 @@
     CREATE INDEX ix_snippets_project ON snippets (project_id);
     CREATE TABLE templates (                   -- not şablonları; bütün projelerde aynı
       id         TEXT PRIMARY KEY,
-      title      TEXT NOT NULL,                -- {tarih} ve {proje} yeni notta dolar
+      title      TEXT NOT NULL,                -- {tarih} ve {proje} (İngilizcede {date} ve {project}) yeni notta dolar
       body       TEXT NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
-    ${TEMPLATES.map(([id, title, lines]) => `INSERT INTO templates VALUES ('${id}', '${title}', '${lines.join('\n')}',
+    ${TEMPLATES.map(([id, title, lines]) => `INSERT INTO templates VALUES ('${id}', ${quote(title)}, ${quote(lines.join('\n'))},
       strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));`).join('\n')}
     `,
     // Küçültülmüş PNG, data: adresi olarak; '' = logo yok.
@@ -199,7 +203,7 @@
         database = new Database(new SQL.Database(bytes));
         if (bytes && database.value('PRAGMA quick_check') !== 'ok') throw new Error('quick_check');
       } catch {
-        throw new WN.UserError('Veritabanı dosyası okunamadı ya da bozuk. .worknote/backups klasöründeki son yedeği worknote.db adıyla geri koyabilirsiniz.');
+        throw new WN.UserError(t('Veritabanı dosyası okunamadı ya da bozuk. .worknote/backups klasöründeki son yedeği worknote.db adıyla geri koyabilirsiniz.'));
       }
       database.#migrate();
       return database;
@@ -209,12 +213,13 @@
     #configure() {
       this.#db.run('PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;');
       this.#db.create_function('fold', (value) => WN.fold(value));
+      this.#db.create_function('project_name', (name, folder) => WN.projectName(name, folder));
     }
 
     #migrate() {
       const version = this.value('PRAGMA user_version');
       if (version > MIGRATIONS.length) {
-        throw new WN.UserError('Bu çalışma alanı daha yeni bir WorkNote sürümüyle oluşturulmuş. WorkNote.html dosyanızı güncelleyin.');
+        throw new WN.UserError(t('Bu çalışma alanı daha yeni bir WorkNote sürümüyle oluşturulmuş. WorkNote.html dosyanızı güncelleyin.'));
       }
       for (let next = version; next < MIGRATIONS.length; next += 1) {
         this.transaction(() => {

@@ -1,7 +1,8 @@
 /* Ortak yardımcılar: metin katlama (Türkçe uyumlu arama), tarih/boyut biçimleme, hata türleri. */
-window.WN = window.WN || {};
 (function (WN) {
   'use strict';
+
+  const { t, locale } = WN;
 
   WN.VERSION = '__VERSION__';
 
@@ -25,8 +26,8 @@ window.WN = window.WN || {};
     return fold(query).split(/\s+/).filter(Boolean);
   }
 
-  const dateTime = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
-  const time = new Intl.DateTimeFormat('tr-TR', { timeStyle: 'short' });
+  const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
 
   function formatDate(value) {
     const date = new Date(value);
@@ -37,17 +38,17 @@ window.WN = window.WN || {};
     return time.format(new Date(value));
   }
 
-  const longDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
-  const shortDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
-  const shortDayYear = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
-  const relativeDay = new Intl.RelativeTimeFormat('tr-TR', { numeric: 'auto' });
-  const weekday = new Intl.DateTimeFormat('tr-TR', { weekday: 'long' });
-  const shortWeekday = new Intl.DateTimeFormat('tr-TR', { weekday: 'short' });
-  const dayName = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
-  const dayRange = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const longDay = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+  const shortDay = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const shortDayYear = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const relativeDay = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+  const shortWeekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  const dayName = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', weekday: 'long' });
+  const dayRange = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
   const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const daysBetween = (from, to) => Math.round((startOfDay(to) - startOfDay(from)) / 86400000);
-  const capital = (text) => `${text[0].toLocaleUpperCase('tr')}${text.slice(1)}`;
+  const capital = (text) => `${text[0].toLocaleUpperCase(locale)}${text.slice(1)}`;
 
   const formatLongDay = (value) => longDay.format(new Date(value));
   const formatDay = (value) => shortDay.format(new Date(value));
@@ -64,6 +65,10 @@ window.WN = window.WN || {};
     day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
     return day;
   }
+
+  /** Kök klasörün kaydına (folder: '') adını WorkNote verir; kullanıcı değiştirmediyse o anki dilde görünür. */
+  const GENERAL = ['Genel', 'General'];
+  const projectName = (name, folder) => (folder === '' && GENERAL.includes(name) ? t('Genel') : name);
 
   /** Kısa gün: "Bugün", "Dün", "3 gün önce", "12 Kas", "12 Kas 2025". */
   function formatPastDay(date, now = new Date()) {
@@ -91,7 +96,7 @@ window.WN = window.WN || {};
   function formatDue(day, now = new Date()) {
     const date = fromDayKey(day);
     const days = daysBetween(now, date);
-    if (days < 0) return `${-days} gün gecikti`;
+    if (days < 0) return t('{count} gün gecikti', { count: -days });
     if (days < 2) return capital(relativeDay.format(days, 'day'));
     if (days < 7) return weekday.format(date);
     return (date.getFullYear() === now.getFullYear() ? shortDay : shortDayYear).format(date);
@@ -103,7 +108,7 @@ window.WN = window.WN || {};
     let size = bytes;
     let unit = -1;
     do { size /= 1024; unit += 1; } while (size >= 1024 && unit < units.length - 1);
-    return `${size.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} ${units[unit]}`;
+    return `${size.toLocaleString(locale, { maximumFractionDigits: 1 })} ${units[unit]}`;
   }
 
   /** Yedek adlarında kullanılan, sıralanabilir yerel zaman damgası: 20260131-142530123 */
@@ -164,16 +169,16 @@ window.WN = window.WN || {};
   function errorText(error) {
     if (error instanceof UserError) return error.message;
     switch (error?.name) {
-      case 'NotAllowedError': return 'Tarayıcı bu klasöre erişime izin vermedi.';
-      case 'NotFoundError': return 'Dosya veya klasör bulunamadı. Taşınmış ya da silinmiş olabilir.';
-      case 'NoModificationAllowedError': return 'Dosya başka bir program tarafından kullanılıyor.';
-      case 'QuotaExceededError': return 'Diskte yeterli yer yok.';
-      default: return error?.message || 'Beklenmeyen bir hata oluştu.';
+      case 'NotAllowedError': return t('Tarayıcı bu klasöre erişime izin vermedi.');
+      case 'NotFoundError': return t('Dosya veya klasör bulunamadı. Taşınmış ya da silinmiş olabilir.');
+      case 'NoModificationAllowedError': return t('Dosya başka bir program tarafından kullanılıyor.');
+      case 'QuotaExceededError': return t('Diskte yeterli yer yok.');
+      default: return error?.message || t('Beklenmeyen bir hata oluştu.');
     }
   }
 
   Object.assign(WN, {
     UserError, ConflictError, WrongPasswordError,
-    fold, terms, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatWeekday, formatDayRange, formatPastDay, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
+    fold, terms, projectName, formatDate, formatTime, formatLongDay, formatDay, formatDayName, formatWeekday, formatDayRange, formatPastDay, formatRelative, startOfDay, weekStart, dayKey, fromDayKey, formatDue, formatSize, stamp, extension, debounce, safeUrl, typedUrl, shortUrl, findUrls, errorText,
   });
 })(window.WN);

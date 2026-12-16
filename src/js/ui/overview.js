@@ -2,6 +2,7 @@
 (function (WN) {
   'use strict';
 
+  const { t } = WN;
   const { el, icon, button, iconButton, field, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
 
   const ROWS = 6;
@@ -21,36 +22,36 @@
       WN.source.card(context),
       el('div.overview-grid', {}, el('div.overview-column', {},
         card({
-          title: 'İşler',
-          action: iconButton('Yeni iş', 'plus', () => WN.shell.newTask()),
+          title: t('İşler'),
+          action: iconButton(t('Yeni iş'), 'plus', () => WN.shell.newTask()),
           rows: tasks.map((task) => ({
             dot: WN.tasks.statusOf(task.status)[2], title: task.title, when: task.due && WN.formatDue(task.due), late: WN.tasks.isLate(task),
             detail: [WN.tasks.statusOf(task.status)[1], task.status === 'waiting' && task.waiting_for].filter(Boolean).join(' · '),
             click: () => go('tasks', { taskId: task.id }),
           })),
-          more: tasks.length > ROWS && `Tümünü göster (${tasks.length})`,
+          more: tasks.length > ROWS && t('Tümünü göster ({count})', { count: tasks.length }),
           showMore: () => go('tasks'),
-          empty: 'Bu projede açık iş yok.',
+          empty: t('Bu projede açık iş yok.'),
         }),
         card({
-          title: 'Notlar',
-          action: iconButton('Yeni not', 'plus', () => go('notes', { create: true })),
+          title: t('Notlar'),
+          action: iconButton(t('Yeni not'), 'plus', () => go('notes', { create: true })),
           rows: notes.map((note) => ({
             title: note.title, detail: note.body.slice(0, 140).replace(/\s+/g, ' '), at: note.updated_at,
             click: () => go('notes', { noteId: note.id }),
           })),
-          more: notes.length > ROWS && `Tümünü göster (${notes.length})`,
+          more: notes.length > ROWS && t('Tümünü göster ({count})', { count: notes.length }),
           showMore: () => go('notes'),
-          empty: 'Bu projede henüz not yok.',
+          empty: t('Bu projede henüz not yok.'),
         })), el('div.overview-column', {},
         card({
-          title: 'Bilgiler',
+          title: t('Bilgiler'),
           rows: secrets.map((row) => ({
             title: row.title, detail: [WN.views.secrets.kindOf(row.kind)[1], row.url].filter(Boolean).join(' · '), click: () => go('secrets', { secretId: row.id }),
           })),
-          more: secrets.length > ROWS && `Tümünü göster (${secrets.length})`,
+          more: secrets.length > ROWS && t('Tümünü göster ({count})', { count: secrets.length }),
           showMore: () => go('secrets'),
-          empty: 'Bu projede kayıtlı bilgi yok.',
+          empty: t('Bu projede kayıtlı bilgi yok.'),
         }),
         fileCard(context, go))));
     $host.find('.highlight')[0]?.scrollIntoView({ block: 'nearest' });
@@ -65,19 +66,19 @@
 
   /** Alt klasörler gezilmez; tarih dosyanın kendisinden okunduğu için büyük projelerde uzun sürerdi. */
   function fileCard({ ws, project, isCurrent }, go) {
-    const options = { title: 'Dosyalar', showMore: () => go('files') };
-    const $card = card({ ...options, rows: [], empty: 'Klasör okunuyor…' });
+    const options = { title: t('Dosyalar'), showMore: () => go('files') };
+    const $card = card({ ...options, rows: [], empty: t('Klasör okunuyor…') });
     WN.views.files.entries(ws, project, []).then((entries) => {
       if (!isCurrent()) return;
       const files = entries.filter((entry) => entry.kind === 'file').sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0));
       $card.replaceWith(card({
         ...options,
-        hint: files.length > 1 && 'en son değişen üstte',
+        hint: files.length > 1 && t('en son değişen üstte'),
         rows: files.map(({ name, size, modified }) => ({
           icon: fileIcon(name), title: name, detail: size === undefined ? '' : WN.formatSize(size), at: modified, click: () => go('files', { path: name }),
         })),
-        more: (files.length > ROWS || entries.length > files.length) && 'Klasörü aç',
-        empty: entries.length ? 'Dosyalar alt klasörlerde.' : 'Klasör boş.',
+        more: (files.length > ROWS || entries.length > files.length) && t('Klasörü aç'),
+        empty: entries.length ? t('Dosyalar alt klasörlerde.') : t('Klasör boş.'),
       }));
     }).catch((error) => { $card.find('.card-empty').text(WN.errorText(error)); });
     return $card;
@@ -88,14 +89,14 @@
   function foundAddresses(ws, project, links) {
     const seen = new Set(links.map((link) => link.url));
     const all = [
-      ...ws.repo.secrets(project.id).map((row) => ({ title: row.title, url: WN.safeUrl(row.url), source: 'Bilgiler' })),
-      ...ws.repo.notes(project.id).flatMap((note) => WN.findUrls(note.body).map((found) => ({ ...found, source: `Not: ${note.title}` }))),
+      ...ws.repo.secrets(project.id).map((row) => ({ title: row.title, url: WN.safeUrl(row.url), source: t('Bilgiler') })),
+      ...ws.repo.notes(project.id).flatMap((note) => WN.findUrls(note.body).map((found) => ({ ...found, source: t('Not: {title}', { title: note.title }) }))),
     ];
     return all.filter(({ url }) => url && !seen.has(url) && seen.add(url)).map((row) => ({ ...row, title: row.title || WN.shortUrl(row.url) }));
   }
 
   function linkCard(ws, project) {
-    const $card = el('section.card.links', { 'aria-label': 'Linkler' });
+    const $card = el('section.card.links', { 'aria-label': t('Linkler') });
 
     /** Kaydı bellekte değiştirir, kartı yeniler, diske yazar. */
     async function apply(change) {
@@ -108,17 +109,17 @@
       const links = ws.repo.links(project.id);
       const found = foundAddresses(ws, project, links);
       $card.toggleClass('slim', !links.length).empty().append(
-        cardHead('Linkler',
-          links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
+        cardHead(t('Linkler'),
+          links.length > 1 && el('small', { text: t('sıralamak için sürükleyin') }),
           el('span.spacer'),
-          found.length > 0 && button(`Kayıtlardan seç (${found.length})`, {
-            small: true, title: 'Bilgi kayıtlarında ve notlarda geçen adresler', click: () => pick(found),
+          found.length > 0 && button(t('Kayıtlardan seç ({count})', { count: found.length }), {
+            small: true, title: t('Bilgi kayıtlarında ve notlarda geçen adresler'), click: () => pick(found),
           }),
-          button('Link ekle', { small: true, variant: links.length ? '' : 'primary', click: () => edit(null) })),
+          button(t('Link ekle'), { small: true, variant: links.length ? '' : 'primary', click: () => edit(null) })),
         links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
           ws.repo.orderLinks(ids);
           ws.save();
-        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: kod deposu, iş takibi, belgeler. Proje açılınca burada, istediğiniz sırada dururlar.' }));
+        }) : el('p.card-empty', { text: t('Sık açtığınız adresleri ekleyin: kod deposu, iş takibi, belgeler. Proje açılınca burada, istediğiniz sırada dururlar.') }));
     }
 
     function item(link) {
@@ -126,30 +127,30 @@
         el('a', { href: link.url, target: '_blank', rel: 'noopener noreferrer', draggable: 'false', title: `${link.title}\n${link.url}` },
           el('span.quick-link-text', {}, el('strong', { text: link.title }), el('small', { text: WN.shortUrl(link.url) }))),
         el('div.quick-link-actions', {},
-          iconButton('Linki düzenle', 'edit', () => edit(link)),
-          el('button.icon-btn.grip', { type: 'button', title: 'Sürükleyin ya da ok tuşlarıyla taşıyın', 'data-name': link.title }, icon('grip'))));
+          iconButton(t('Linki düzenle'), 'edit', () => edit(link)),
+          el('button.icon-btn.grip', { type: 'button', title: t('Sürükleyin ya da ok tuşlarıyla taşıyın'), 'data-name': link.title }, icon('grip'))));
     }
 
     function edit(link) {
       const $url = el('input', { type: 'text', inputmode: 'url', val: link?.url ?? '', autocomplete: 'off', spellcheck: 'false' });
       const $title = el('input', { type: 'text', val: link?.title ?? '', maxlength: 120 });
       const dialog = modal({
-        title: link ? 'Linki düzenle' : 'Link ekle',
-        body: [field('Adres', $url), field('Başlık', $title, 'Boş bırakırsanız adresin kendisi görünür.')],
-        extra: link && button('Linki sil', {
+        title: link ? t('Linki düzenle') : t('Link ekle'),
+        body: [field(t('Adres'), $url), field(t('Başlık'), $title, t('Boş bırakırsanız adresin kendisi görünür.'))],
+        extra: link && button(t('Linki sil'), {
           variant: 'danger', icon: 'trash', click: async () => {
             const accepted = await confirm({
-              title: 'Link silinsin mi?', text: `"${link.title}" linki silinir. Yalnızca yedekten geri getirilebilir.`, submit: 'Linki sil',
+              title: t('Link silinsin mi?'), text: t('"{title}" linki silinir. Yalnızca yedekten geri getirilebilir.', { title: link.title }), submit: t('Linki sil'),
             });
             if (!accepted) return;
             dialog.close();
             apply(() => ws.repo.deleteLink(link.id)).catch(reportError);
           },
         }),
-        submit: 'Kaydet',
+        submit: t('Kaydet'),
         onSubmit: async () => {
           const url = WN.typedUrl($url.val());
-          if (!url) throw new WN.UserError('Geçerli bir web adresi yazın. Örnek: https://portal.ornek.com');
+          if (!url) throw new WN.UserError(t('Geçerli bir web adresi yazın. Örnek: https://portal.ornek.com'));
           const values = { url, title: $title.val().trim() || WN.shortUrl(url) };
           await apply(() => (link ? ws.repo.updateLink(link.id, values) : ws.repo.addLinks(project.id, [values])));
         },
@@ -172,16 +173,16 @@
       };
       $all.on('change', () => rows.forEach(({ $input }) => $input.prop('checked', $all.prop('checked'))));
       modal({
-        title: 'Kayıtlardaki adresler',
+        title: t('Kayıtlardaki adresler'),
         body: [
-          el('p.hint', { text: 'Bilgi kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.' }),
-          rows.length > 1 && el('label.form-check', {}, $all, el('strong', { text: 'Tümünü seç' })),
+          el('p.hint', { text: t('Bilgi kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.') }),
+          rows.length > 1 && el('label.form-check', {}, $all, el('strong', { text: t('Tümünü seç') })),
           el('ul.pick-list', { on: { change: sync } }, rows.map(({ $node }) => $node)),
         ],
-        submit: 'Seçilenleri ekle',
+        submit: t('Seçilenleri ekle'),
         onSubmit: async () => {
           const chosen = rows.filter(({ $input }) => $input.prop('checked'));
-          if (!chosen.length) throw new WN.UserError('En az bir adres seçin.');
+          if (!chosen.length) throw new WN.UserError(t('En az bir adres seçin.'));
           await apply(() => ws.repo.addLinks(project.id, chosen));
         },
       });
@@ -203,7 +204,7 @@
     function label() {
       items().forEach((item, index, { length }) => {
         const grip = item.querySelector('.grip');
-        grip.setAttribute('aria-label', `${grip.dataset.name}: sırasını değiştir (${index + 1}/${length})`);
+        grip.setAttribute('aria-label', t('{name}: sırasını değiştir ({position}/{count})', { name: grip.dataset.name, position: index + 1, count: length }));
       });
     }
 

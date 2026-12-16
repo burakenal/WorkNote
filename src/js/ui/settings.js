@@ -111,7 +111,8 @@
         [t('Yedekler'), 'archive',
           el('p.hint', { text: t('Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.') }), $backups],
         [t('Hakkında'), 'info',
-          el('p.hint', { text: t('WorkNote {version}. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) })],
+          el('p.hint', { text: t('WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, date: WN.formatDate(WN.BUILT), path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) }),
+          el('p.hint', { text: t('Sayfa internete bağlanmadığı için yeni sürümü kendisi denetlemez. WorkNote\'u GitHub\'dan aldıysanız klasöründeki WorkNote.cmd ile açın; her açılışta son sürüme bakar ve indirir. Dosya size gönderildiyse yenisini gönderenden isteyin.') })],
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {

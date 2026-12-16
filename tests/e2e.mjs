@@ -1912,6 +1912,24 @@ try {
     assert.deepEqual(page.problems, []);
   });
 
+  await test('daha yeni sürüm açılınca eski sekme uyarır; kapatılan uyarı aynı sürüm için dönmez', async () => {
+    const built = await js('WN.BUILT');
+    assert.equal(await js("localStorage.getItem('worknote.newest')"), built);
+    const next = new Date(Date.parse(built) + 60000).toISOString();
+    const other = await browser.newPage(url, HELPERS);
+    await other.waitFor("document.querySelector('h1')");
+    assert.equal(await js("T.text('.notification.update')"), '');
+    await other.evaluate(`localStorage.setItem('worknote.newest', ${str(next)})`); // storage olayı yalnızca öbür sekmelere gider
+    await until("/^Bu sekmede eski sürüm açık/.test(T.text('.notification.update'))");
+    await js("document.querySelector('.notification.update [aria-label=Kapat]').click()");
+    assert.equal(await js("T.text('.notification.update')"), '');
+    await other.goto(url);
+    await other.waitFor("document.querySelector('h1')");
+    assert.equal(await other.evaluate("T.text('.notification.update')"), '');
+    await js("localStorage.removeItem('worknote.newest'); localStorage.removeItem('worknote.newest.ignored')");
+    assert.deepEqual(other.problems, []);
+  });
+
   await test('sayfa ağa bağlanamaz', async () => {
     assert.equal(await js(`fetch(${str(`${url}sizinti`)}).then(() => 'bağlandı', () => 'engellendi')`), 'engellendi');
   });

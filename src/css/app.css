@@ -859,6 +859,10 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 .notification { display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100vw - 32px)); padding: 10px 16px 10px 14px; color: var(--text); background: var(--raised); border-radius: var(--radius-card); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 .notification:not(.error) .icon { color: var(--icon-button); }
 .notification.error { background: light-dark(#fdeeee, #391c1f); color: var(--brand-ink); }
+.notification.update { align-items: flex-start; max-width: min(520px, calc(100vw - 32px)); padding-right: 8px; }
+.notification.update > .icon { margin-top: 3px; }
+.notification.update > .btn { flex: none; }
+.notification.update p { font-size: 13.5px; color: var(--muted); }
 .notification.in-dialog { position: fixed; right: 16px; bottom: 16px; }
 
 /* ---------- Dar alan ---------- */

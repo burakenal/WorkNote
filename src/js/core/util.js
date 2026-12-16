@@ -5,6 +5,8 @@
   const { t, locale } = WN;
 
   WN.VERSION = '__VERSION__';
+  /** Derleme zamanı (ISO). Sürüm numarası her değişiklikte artmadığı için sürümleri bu ayırır. */
+  WN.BUILT = document.querySelector('meta[name="worknote-build"]').content;
 
   /** Kullanıcıya olduğu gibi gösterilebilecek, beklenen hata. */
   class UserError extends Error {}

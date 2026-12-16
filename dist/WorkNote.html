@@ -2,10 +2,11 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-ajg7qbnPcKUAwuUlWO7lZA8Gnn15c6w2DNgfA/ZYByE=' 'wasm-unsafe-eval'; style-src 'sha256-6jDo3ffp2ql/ThdiQv2UMjH1SsGLjHPCTxDICWtJURo='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-5MGYtFTR3QUzBJlQTFaCtnf1LIXdL8UtyayylI9wo9w=' 'wasm-unsafe-eval'; style-src 'sha256-E9EvS5tmQ8Bo9Q+GmZHx93Ms7NPC7lU+9YMNAZg/fHA='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
+<meta name="worknote-build" content="2026-12-16T08:20:46.100Z">
 <title>WorkNote</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23cb3636'/%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>/* figtree-latin-ext-wght-normal */
@@ -894,6 +895,10 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
 .notification { display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100vw - 32px)); padding: 10px 16px 10px 14px; color: var(--text); background: var(--raised); border-radius: var(--radius-card); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 .notification:not(.error) .icon { color: var(--icon-button); }
 .notification.error { background: light-dark(#fdeeee, #391c1f); color: var(--brand-ink); }
+.notification.update { align-items: flex-start; max-width: min(520px, calc(100vw - 32px)); padding-right: 8px; }
+.notification.update > .icon { margin-top: 3px; }
+.notification.update > .btn { flex: none; }
+.notification.update p { font-size: 13.5px; color: var(--muted); }
 .notification.in-dialog { position: fixed; right: 16px; bottom: 16px; }
 
 /* ---------- Dar alan ---------- */
@@ -2343,7 +2348,8 @@ window.WN.english = {
   'Yedekler': 'Backups',
   'Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.': 'A backup is made before every save; when adding or updating tasks and journal entries, at most once every half hour. The last 20 backups and the newest one from each of the last 30 days are kept.',
   'Hakkında': 'About',
-  'WorkNote {version}. Verileriniz {path} dosyasında durur.': 'WorkNote {version}. Your data is stored in {path}.',
+  'WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.': 'WorkNote {version}, built {date}. Your data is stored in {path}.',
+  'Sayfa internete bağlanmadığı için yeni sürümü kendisi denetlemez. WorkNote\'u GitHub\'dan aldıysanız klasöründeki WorkNote.cmd ile açın; her açılışta son sürüme bakar ve indirir. Dosya size gönderildiyse yenisini gönderenden isteyin.': 'The page does not connect to the internet, so it cannot check for a new version itself. If you got WorkNote from GitHub, open it with WorkNote.cmd in its folder; it checks for the latest version every time and downloads it. If the file was sent to you, ask the sender for the new one.',
   'Geri yükle': 'Restore',
   'Henüz yedek yok.': 'No backups yet.',
   'Yedek geri yüklensin mi?': 'Restore this backup?',
@@ -2358,6 +2364,11 @@ window.WN.english = {
   'Kasa sıfırlansın mı?': 'Reset the vault?',
   'Bütün projelerin Bilgiler sekmesindeki {count} kayıt silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.': ['The {count} entry in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.', 'All {count} entries in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.'],
   '{count} kaydı sil ve sıfırla': ['Delete {count} entry and reset', 'Delete {count} entries and reset'],
+
+  // ---- Eski sürüm uyarısı
+  'Bu sekmede eski sürüm açık': 'This tab is running an old version',
+  'Buradaki sürüm {built}, en yenisi {newest} tarihli. Sayfayı yenileyin; değişmezse WorkNote.cmd ile açın.': 'This version was built {built}; the newest one {newest}. Reload the page; if it does not change, open WorkNote with WorkNote.cmd.',
+  'Yenile': 'Reload',
 };
 
 /*
@@ -2413,6 +2424,8 @@ window.WN = window.WN || {};
   const { t, locale } = WN;
 
   WN.VERSION = '1.0.0';
+  /** Derleme zamanı (ISO). Sürüm numarası her değişiklikte artmadığı için sürümleri bu ayırır. */
+  WN.BUILT = document.querySelector('meta[name="worknote-build"]').content;
 
   /** Kullanıcıya olduğu gibi gösterilebilecek, beklenen hata. */
   class UserError extends Error {}
@@ -8978,7 +8991,8 @@ window.WN = window.WN || {};
         [t('Yedekler'), 'archive',
           el('p.hint', { text: t('Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.') }), $backups],
         [t('Hakkında'), 'info',
-          el('p.hint', { text: t('WorkNote {version}. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) })],
+          el('p.hint', { text: t('WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, date: WN.formatDate(WN.BUILT), path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) }),
+          el('p.hint', { text: t('Sayfa internete bağlanmadığı için yeni sürümü kendisi denetlemez. WorkNote\'u GitHub\'dan aldıysanız klasöründeki WorkNote.cmd ile açın; her açılışta son sürüme bakar ve indirir. Dosya size gönderildiyse yenisini gönderenden isteyin.') })],
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {
@@ -9078,6 +9092,47 @@ window.WN = window.WN || {};
   WN.settings = { open };
 })(window.WN, window.jQuery);
 
+/*
+ * Eski sürüm uyarısı. Sayfa ağa bağlanamadığı için GitHub'a kendisi bakmaz; yeni sürümü WorkNote.cmd denetler ve indirir.
+ * Burada yalnızca bu tarayıcıda açılmış en yeni derleme hatırlanır. Güncellemeden önce açık kalan sekme ve başka yerdeki
+ * eski kopya bununla anlaşılır.
+ */
+(function (WN, $) {
+  'use strict';
+
+  const { t } = WN;
+  const { el, icon, button, iconButton } = WN.ui;
+
+  const NEWEST_KEY = 'worknote.newest';
+  const IGNORED_KEY = 'worknote.newest.ignored'; // "eski yeni": bu ikili için uyarı bir kez kapatıldı
+
+  let $notice = null;
+
+  function check() {
+    $notice?.remove();
+    $notice = null;
+    const newest = localStorage.getItem(NEWEST_KEY) ?? '';
+    if (newest < WN.BUILT) localStorage.setItem(NEWEST_KEY, WN.BUILT); // açık öbür sekmeler storage olayıyla öğrenir
+    const pair = `${WN.BUILT} ${newest}`;
+    if (newest <= WN.BUILT || localStorage.getItem(IGNORED_KEY) === pair) return;
+
+    $notice = el('div.notification.update', {}, icon('refresh'),
+      el('div', {},
+        el('strong', { text: t('Bu sekmede eski sürüm açık') }),
+        el('p', { text: t('Buradaki sürüm {built}, en yenisi {newest} tarihli. Sayfayı yenileyin; değişmezse WorkNote.cmd ile açın.', { built: WN.formatDate(WN.BUILT), newest: WN.formatDate(newest) }) })),
+      button(t('Yenile'), { small: true, click: () => window.location.reload() }), // kaydedilmemiş notta tarayıcı sorar
+      iconButton(t('Kapat'), 'close', () => { localStorage.setItem(IGNORED_KEY, pair); check(); }));
+    $('#toasts').prepend($notice);
+  }
+
+  function watch() {
+    window.addEventListener('storage', (event) => { if (event.key === NEWEST_KEY) check(); });
+    check();
+  }
+
+  WN.update = { watch };
+})(window.WN, window.jQuery);
+
 /* Giriş noktası. */
 (function (WN, $) {
   'use strict';
@@ -9086,6 +9141,7 @@ window.WN = window.WN || {};
   $(() => {
     WN.shell.bindGlobals();
     WN.start.resume();
+    WN.update.watch();
   });
 })(window.WN, window.jQuery);
 </script>

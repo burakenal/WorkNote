@@ -6,5 +6,6 @@
   $(() => {
     WN.shell.bindGlobals();
     WN.start.resume();
+    WN.update.watch();
   });
 })(window.WN, window.jQuery);

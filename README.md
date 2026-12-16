@@ -4,7 +4,7 @@ Proje klasörlerinizi tek ekranda toplayan iş, not ve şifre defteri. Kurulum, 
 
 ## Kullanım
 
-1. `dist/WorkNote.html` dosyasını Microsoft Edge veya Google Chrome ile açın.
+1. `WorkNote.cmd` dosyasına çift tıklayın. Önce [yeni sürüme bakar](#güncelleme), sonra `dist/WorkNote.html` sayfasını varsayılan tarayıcıda açar. Sayfa Microsoft Edge veya Google Chrome ister; varsayılanınız başkaysa `dist/WorkNote.html` dosyasını bunlardan biriyle açın.
 2. **Klasör seç** ile projelerinizin bulunduğu ana klasörü gösterin ve okuma/yazma izni verin.
 3. Bir ana parola belirleyin (isterseniz sonra). Ana klasörün içindeki her alt klasör bir proje olur.
 
@@ -21,6 +21,16 @@ Uygulama **Özet** sayfasıyla açılır; sayfayı yenilerseniz kaldığınız y
 Arşivdeki projeler Özet'e katılmaz.
 
 Renkler her ekranda aynı anlama gelir: iş ve not koyu gri, bilgi kaydı kırmızı, dosya açık gridir; geciken, bekleyen ve dikkat isteyen de kırmızıdır. Projenin rengi durumundan gelir: süren koyu gri, canlıdaki ve bekleyen kırmızı, biten açık gri. Kapağın deseni kendiliğinden verilir, değişmez.
+
+### Güncelleme
+
+WorkNote'u GitHub'dan aldıysanız `WorkNote.cmd` ile açın; masaüstüne kısayolunu koyabilirsiniz. Her açılışta GitHub'a bakar, yeni sürüm varsa değişiklikleri listeler, indirir ve sayfayı açar. Bilgisayarda git kurulu olmalıdır.
+
+- Bağlantı yoksa ya da güncelleme yapılamazsa nedenini yazar ve bilgisayardaki sürümü açar.
+- `dist/WorkNote.html` bu bilgisayarda değişmişse `git pull` durur ve eski sayfa kalır. `WorkNote.cmd` bu dosyadaki değişikliği atıp yenisini alır; başka dosyalardaki değişikliklere dokunmaz.
+- Klasörde GitHub'a gönderilmemiş commit varsa ve GitHub'da da yenisi varsa güncellemez; önce `git pull` ile birleştirin.
+- Güncellemeden önce açık kalan sekme, yeni sürüm açılınca uyarır. Sekmeyi yenileyin.
+- Elinizdeki sürümün tarihi **Ayarlar > Hakkında** bölümündedir.
 
 ### Dil
 
@@ -159,7 +169,7 @@ Her projenin de kendi logosu olabilir: projede **Düzenle > Logo** alanından ya
 
 ## Başkasına vermek
 
-Yalnızca `WorkNote.html` dosyasını gönderin. Dosyanın içinde size ait hiçbir bilgi yoktur; alan kişi kendi klasörünü seçer ve kendi ana parolasını belirler.
+Yalnızca `WorkNote.html` dosyasını gönderin. Bu kopya kendiliğinden güncellenmez; yeni sürümde dosyayı yeniden gönderin. Dosyanın içinde size ait hiçbir bilgi yoktur; alan kişi kendi klasörünü seçer ve kendi ana parolasını belirler.
 
 Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü göndermeyin: işleriniz, günlüğünüz ve notlarınız orada şifresiz durur.
 
@@ -191,7 +201,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 - Kasa bir oturum gibi çalışır: bir kez açınca sayfayı yenileseniz de açık kalır. Üstteki **Kasa açık** düğmesine basınca ya da çalışma alanından çıkınca kilitlenir. Bir süre işlem yapılmayınca kendiliğinden kilitlenmesini isterseniz süreyi **Ayarlar > Şifre kasası** bölümünden seçin.
 - Oturum yalnızca o sekmeye aittir; yeni sekmede ana parola yeniden sorulur. Tarayıcı kapatılan sekmeyi geri açarsa (Ctrl+Shift+T ya da "kaldığın yerden devam et" ayarı) oturum da geri gelebilir.
 - Kasa açıkken şifreleri çözen anahtar (ana parola değil) sekmenin oturum deposunda durur. Tarayıcı bunu kendi profil klasöründe tutabilir; ortak kullanılan bilgisayarda işiniz bitince kasayı kilitleyin.
-- Sayfa hiçbir adrese bağlanamaz. Bunu tarayıcı, dosyanın içindeki güvenlik kuralıyla (CSP) uygular.
+- Sayfa hiçbir adrese bağlanamaz. Bunu tarayıcı, dosyanın içindeki güvenlik kuralıyla (CSP) uygular. Yeni sürüme bu yüzden sayfa değil, `WorkNote.cmd` bakar; o da yalnızca git'i çalıştırır.
 - Kopyalanan şifre panoda kalır. Windows pano geçmişi (Win+V) açıksa orada da görünür.
 - Klasörlerdeki metin dosyalarında duran eski şifreler korunmaz. Bunları Bilgiler sekmesine taşıyıp dosyadan silin.
 - Ana parolayı değiştirmek eski yedekleri etkilemez; onlar eski parolayla açılır.
@@ -205,8 +215,9 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 ## Geliştirme
 
 ```
+WorkNote.cmd    yeni sürümü denetler, indirir ve sayfayı açar; satır sonları CRLF kalmalıdır (.gitattributes)
 src/js/core/    veri katmanı: naming (dal adı ve commit başlığı), vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler ve push durumu), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
-src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
+src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings, update (eski sürüm uyarısı); logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
 src/js/lang/    çeviriler: en (İngilizce). Türkçe metin kodun içindedir; dili core/i18n seçer
 src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar
 src/js/theme.js açık/koyu tema; sayfa çizilmeden önce <head> içinde çalışır
@@ -229,4 +240,4 @@ npm test
 - Ekranda görünen her metin `t('Kaydet')` biçiminde Türkçe yazılır, İngilizcesi `src/js/lang/en.js` dosyasına eklenir. Karşılığı olmayan, artık kullanılmayan ya da `{alan}`ları tutmayan metin derlemeyi durdurur. Çoğul ve aynı yazılıp farklı çevrilen metinler için `src/js/core/i18n.js` başındaki açıklamaya bakın.
 - Şema değişikliği, `src/js/core/database.js` içindeki `MIGRATIONS` dizisinin sonuna yeni adım eklenerek yapılır. Eski veritabanları açılışta kendiliğinden yükseltilir.
 - Bootstrap 5.3, Lucide simgeleri ve Figtree yazı tipi derlemede dosyanın içine gömülür; sayfa bunları internetten istemez. Yeni simge `build/icons.mjs` listesine eklenir.
-- Sürüm numarası `package.json` dosyasından gelir.
+- Sürüm numarası `package.json` dosyasından gelir. Sürümleri asıl ayıran, derleme zamanıdır (`worknote-build`); içerik değişmediyse yeniden derlemek bu zamanı ve dosyayı değiştirmez.

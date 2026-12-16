@@ -1,6 +1,6 @@
 // src/ ve kütüphaneleri tek bir dağıtım dosyasında birleştirir: dist/WorkNote.html
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from './icons.mjs';
@@ -17,7 +17,7 @@ const { version } = JSON.parse(read('package.json'));
 const LIBRARIES = ['node_modules/jquery/dist/jquery.min.js', 'node_modules/sql.js/dist/sql-wasm.js'];
 const SOURCES = [
   'lang/en', 'core/i18n', 'core/util', 'core/naming', 'core/vault', 'core/files', 'core/database', 'core/repository', 'core/gitobjects', 'core/git', 'core/workspace', 'core/handles', 'core/journal',
-  'ui/dom', 'ui/visual', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/tasks', 'ui/today', 'ui/journal', 'ui/source', 'ui/environments', 'ui/snippets', 'ui/overview', 'ui/checklist', 'ui/templates', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings',
+  'ui/dom', 'ui/visual', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/tasks', 'ui/today', 'ui/journal', 'ui/source', 'ui/environments', 'ui/snippets', 'ui/overview', 'ui/checklist', 'ui/templates', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings', 'ui/update',
   'app',
 ].map((name) => `src/js/${name}.js`);
 
@@ -82,8 +82,16 @@ const parts = {
   LICENSES: ['jquery/LICENSE.txt', 'sql.js/LICENSE', 'bootstrap/LICENSE', 'lucide-static/LICENSE', '@fontsource-variable/figtree/LICENSE'].map((path) => `${path}\n\n${text(`node_modules/${path}`)}`).join('\n\n'),
   SCRIPTS: scripts.map((script) => `<script>${script}</script>`).join('\n'),
 };
-const html = text('src/index.template.html').replace(/\{\{(\w+)\}\}/g, (_, key) => parts[key]);
+const template = text('src/index.template.html');
+const render = (built) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => ({ ...parts, BUILT: built })[key]);
+
+// Sayfa, derleme zamanına bakıp eski sürümü tanır. İçerik aynıysa önceki zaman kalır: yalnızca yeniden derlemek dosyayı
+// değiştirseydi git onu yerel değişiklik sayar, sonraki pull dururdu.
+const OUTPUT = 'dist/WorkNote.html';
+const previous = existsSync(join(root, OUTPUT)) ? text(OUTPUT) : '';
+const [, before] = /<meta name="worknote-build" content="([^"]+)">/.exec(previous) ?? [];
+const html = before && render(before) === previous ? previous : render(new Date().toISOString());
 
 mkdirSync(join(root, 'dist'), { recursive: true });
-writeFileSync(join(root, 'dist/WorkNote.html'), html);
+writeFileSync(join(root, OUTPUT), html);
 console.log(`dist/WorkNote.html  v${version}  ${(html.length / 1024 / 1024).toFixed(2)} MB`);

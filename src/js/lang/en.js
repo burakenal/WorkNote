@@ -713,7 +713,8 @@ window.WN.english = {
   'Yedekler': 'Backups',
   'Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.': 'A backup is made before every save; when adding or updating tasks and journal entries, at most once every half hour. The last 20 backups and the newest one from each of the last 30 days are kept.',
   'Hakkında': 'About',
-  'WorkNote {version}. Verileriniz {path} dosyasında durur.': 'WorkNote {version}. Your data is stored in {path}.',
+  'WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.': 'WorkNote {version}, built {date}. Your data is stored in {path}.',
+  'Sayfa internete bağlanmadığı için yeni sürümü kendisi denetlemez. WorkNote\'u GitHub\'dan aldıysanız klasöründeki WorkNote.cmd ile açın; her açılışta son sürüme bakar ve indirir. Dosya size gönderildiyse yenisini gönderenden isteyin.': 'The page does not connect to the internet, so it cannot check for a new version itself. If you got WorkNote from GitHub, open it with WorkNote.cmd in its folder; it checks for the latest version every time and downloads it. If the file was sent to you, ask the sender for the new one.',
   'Geri yükle': 'Restore',
   'Henüz yedek yok.': 'No backups yet.',
   'Yedek geri yüklensin mi?': 'Restore this backup?',
@@ -728,4 +729,9 @@ window.WN.english = {
   'Kasa sıfırlansın mı?': 'Reset the vault?',
   'Bütün projelerin Bilgiler sekmesindeki {count} kayıt silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.': ['The {count} entry in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.', 'All {count} entries in the Credentials tabs of all projects will be deleted and you can set a new master password. Use this only if you forgot the master password. Notes and files are not touched.'],
   '{count} kaydı sil ve sıfırla': ['Delete {count} entry and reset', 'Delete {count} entries and reset'],
+
+  // ---- Eski sürüm uyarısı
+  'Bu sekmede eski sürüm açık': 'This tab is running an old version',
+  'Buradaki sürüm {built}, en yenisi {newest} tarihli. Sayfayı yenileyin; değişmezse WorkNote.cmd ile açın.': 'This version was built {built}; the newest one {newest}. Reload the page; if it does not change, open WorkNote with WorkNote.cmd.',
+  'Yenile': 'Reload',
 };

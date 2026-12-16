@@ -345,6 +345,13 @@ window.WN.english = {
   'Projelere eklediğiniz işler burada toplanır: önce gecikenler ve bugünküler, sonra devam edenler ve bekleyenler.': 'Tasks from all projects come together here: overdue and today\'s first, then those in progress and waiting.',
   'İlk işi ekle': 'Add the first task',
   'Son tarihi bugün olan iş ekle': 'Add a task due today',
+  'Push edilmemiş commit\'ler:': 'Commits not pushed:',
+  'Push durumu okunamadı: {names}': 'Push status could not be read: {names}',
+  'Push durumu okunamadı, tarayıcı kaynak klasörleri için yeniden izin istiyor: {names}': 'Push status could not be read; the browser needs permission again for source folders: {names}',
+  'Push durumu okunamadı': 'Push status could not be read',
+  '{count} commit push edilmedi': ['{count} commit not pushed', '{count} commits not pushed'],
+  '{count} commit push edilmedi: {branches}': ['{count} commit not pushed: {branches}', '{count} commits not pushed: {branches}'],
+  'Dallar: {branches}. Uzak deponun son bilinen hâline göre hesaplanır.': 'Branches: {branches}. Based on the last known state of the remote repository.',
 
   // ---- Günlük ve raporlar
   '{version} yayınlandı ({environment})': '{version} released ({environment})',

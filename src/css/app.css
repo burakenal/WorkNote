@@ -380,6 +380,11 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .stat .hint { font-size: 13px; line-height: 1.4; }
 .focus { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
 .focus[hidden] { display: none; }
+.push-notice { display: grid; gap: 8px; }
+.push-notice:not(:empty) { margin-bottom: 14px; }
+.push-notice .link { padding: 0; }
+.push-notice .notice:has(.btn) { align-items: center; }
+.push-notice .notice:has(.btn) .icon { margin-top: 0; }
 .focus .stat { padding-block: 9px; }
 .focus .stat-value { font-size: 22px; }
 button.stat:not(:disabled):hover { background: var(--surface-2); }
@@ -640,6 +645,7 @@ textarea.code { font-family: var(--mono); font-size: 14px; line-height: 1.55; ta
 .repository { flex: none; padding: 0 8px; font-size: 13px; line-height: 20px; color: var(--muted); background: var(--surface-2); border-radius: 6px; }
 .last-commit { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .repositories small { flex: none; }
+.unpushed { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; font-size: 13.5px; font-weight: var(--weight-label); text-overflow: ellipsis; white-space: nowrap; color: var(--brand-ink); }
 
 /* ---------- Notlar ---------- */
 .notes { display: grid; grid-template-columns: minmax(230px, 310px) minmax(0, 1fr); }
@@ -875,7 +881,8 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .journal-project { grid-template-columns: minmax(0, 1fr); padding-inline: 10px 4px; }
   .journal-project h3 { padding: 2px 8px 0; }
   .repositories li { flex-wrap: wrap; padding-block: 4px; }
-  .last-commit { order: 1; flex-basis: 100%; padding-left: 28px; }
+  :is(.unpushed, .last-commit) { order: 1; flex-basis: 100%; padding-left: 28px; }
+  .unpushed { max-width: none; white-space: normal; }
   .page-head .actions { flex: 1 0 100%; }
   .page-head .actions > .btn { flex: 1; }
   .focus { grid-template-columns: repeat(2, minmax(0, 1fr)); }

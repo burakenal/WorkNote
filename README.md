@@ -91,9 +91,10 @@ Not düz metindir; satır başındaki ☐ ve ☑ işaretleri onay kutusu olarak 
 
 Kaynak kod, çalışma alanından başka bir yerde durabilir. Her projenin klasörünü ayrı seçersiniz: projenin **Özet** sekmesindeki **Kaynak kod** kartından, **Düzenle** penceresinden ya da proje oluştururken. **Seçilmeyen projede hiçbir klasör okunmaz**; proje klasörü de kaynak sayılmaz.
 
-- Seçilen klasörün kendisindeki ve bir alt düzeyindeki git depoları bulunur. Kart, etkin dalı ve bu kopyada yapılan son commit'i gösterir.
+- Seçilen klasörün kendisindeki ve bir alt düzeyindeki git depoları bulunur. Kart, etkin dalı, bu kopyada yapılan son commit'i ve push edilmemiş commit sayısını gösterir.
+- **Push edilmemiş commit'ler** karttan başka **Bugün** sayfasında da proje proje görünür; projeye basınca kart açılır. Hiçbir uzak dalda olmayan commit'ler sayılır (`git log --branches --not --remotes`). WorkNote sunucuya bağlanmaz: uzak deponun son `push`, `fetch` ya da `pull` anındaki hâlini esas alır. Uzak deposu olmayan depolar, sunucuda silinmiş dallar ve 30 gündür commit almayan, etkin olmayan dallar sayılmaz.
 - **VS Code'da aç** klasörü ya da içindeki tek bir depoyu VS Code'da açar. Tarayıcı klasörün tam yolunu bildirmediği için yolu ilk seferde siz yapıştırırsınız. Yol da tarayıcıda kalır; klasörü değiştirince yeniden sorulur. VS Code kurulu olmalıdır, tarayıcı açmadan önce onay isteyebilir.
-- Yalnızca `.git` içindeki dal adı ve işlem günlüğü okunur; klasöre bir şey yazılmaz, git çalıştırılmaz.
+- Yalnızca `.git` klasörü okunur: dallar, ayar dosyasındaki uzak dal eşleşmeleri, işlem günlüğü ve commit'lerin tarihi ile üst commit'leri. Kaynak dosyalarınızın içeriği okunmaz, klasöre bir şey yazılmaz, git çalıştırılmaz.
 - Yalnızca bu bilgisayarda yapılan commit'ler görünür; `git pull` ile gelenler görünmez. git bu günlüğün eski satırlarını siler (varsayılan 90 gün), o günlerin commit'leri Günlük'ten de düşer.
 - Seçim tarayıcıda saklanır, çalışma alanıyla taşınmaz. Çalışma alanını başka bilgisayarda açan kişi kendi klasörlerini seçer.
 - Tarayıcı sonraki açılışta klasör için yeniden izin isteyebilir; Günlük'teki ya da karttaki **İzin ver** düğmesine basın.
@@ -178,7 +179,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 ## Geliştirme
 
 ```
-src/js/core/    veri katmanı: vault, database, repository, workspace, files, git (commit okuma), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
+src/js/core/    veri katmanı: vault, database, repository, workspace, files, gitobjects (git'in nesne deposu), git (commit'ler ve push durumu), journal (günlük ve raporlar), handles (son çalışma alanları, kaynak klasörleri)
 src/js/ui/      ekranlar: start, shell, home (Özet), today (Bugün), journal (Günlük), tasks (işler), source (kaynak klasörü), environments (ortamlar ve yayınlar), snippets (komutlar), overview (proje özeti ve linkler), notes, checklist (onay kutuları), templates (not şablonları), secrets, files, search, settings; logo: çalışma alanı ve proje logoları, visual: sayfa başlığı, halka grafik ve ilerleme çubuğu
 src/js/lang/    çeviriler: en (İngilizce). Türkçe metin kodun içindedir; dili core/i18n seçer
 src/art/        hiç kaydı olmayan sekmelerdeki çizimler (SVG); renkleri app.css'teki hue-… sınıflarından alır, iki temaya da uyar

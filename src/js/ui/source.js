@@ -26,6 +26,16 @@
     return `vscode://file${slashes.startsWith('/') ? '' : '/'}${encodeURI(slashes).replace(/[#?]/g, encodeURIComponent)}`;
   }
 
+  /** Tarayıcının yeniden izin istediği klasörler için izin ister. Tıklama içinden çağrılır. waiting: [{ handle }]. */
+  async function allow(waiting) {
+    try {
+      for (const { handle } of waiting) if (!(await WN.files.ensurePermission(handle, 'read'))) break;
+    } catch (error) {
+      // Tarayıcı bir tıklamada tek izin penceresi açabilir; kalanlar uyarıda durur, düğmeye yeniden basılır.
+      if (error.name !== 'SecurityError') throw error;
+    }
+  }
+
   /** Seçim alanı. save(projectId) yalnızca seçim değiştiyse yazar; yeni projede kimlik ancak kayıttan sonra bellidir. */
   function field(projectId = null) {
     let saved = null;
@@ -77,6 +87,10 @@
       if (!source.allowed) return { state: 'waiting', folder: source.handle.name, handle: source.handle, path };
       const repositories = await Promise.all(source.found.map(async ({ name, git }) => ({
         name, branch: await WN.git.branch(git), last: (await WN.git.commits(git)).at(-1) ?? null,
+        unpushed: await WN.git.unpushed(git).catch((error) => {
+          console.warn('Push durumu okunamadı', error);
+          return { failed: true };
+        }),
       })));
       return { state: 'ready', folder: source.handle.name, path, repositories: repositories.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)) };
     }
@@ -124,6 +138,17 @@
       return el(`button.${spec}`, { type: 'button', title: label, 'aria-label': label, on: { click: () => askPath({ folder, path }, t('Kaydet ve aç'), openLink) } }, content);
     }
 
+    /** Dal adları yalnızca etkin daldan başkası da varsa yazılır; etkin dal zaten satırın başındadır. */
+    function pushState(unpushed, active) {
+      if (unpushed?.failed) return el('small', { text: t('Push durumu okunamadı') });
+      if (!unpushed?.count) return null;
+      const { count, branches } = unpushed;
+      return el('span.unpushed', {
+        text: branches.join() === active ? t('{count} commit push edilmedi', { count }) : t('{count} commit push edilmedi: {branches}', { count, branches: branches.join(', ') }),
+        title: t('Dallar: {branches}. Uzak deponun son bilinen hâline göre hesaplanır.', { branches: branches.join(', ') }),
+      });
+    }
+
     function draw({ state, folder, path, handle, repositories = [], text }) {
       $card.prop('hidden', false);
       const message = {
@@ -143,8 +168,8 @@
           state === 'waiting' && button(t('İzin ver'), { small: true, click: () => WN.files.ensurePermission(handle, 'read').then(load).catch(reportError) }),
           folder && opener({ folder, path }),
           state !== 'loading' && button(state === 'none' ? t('Kaynak klasörü seç') : t('Klasörü değiştir'), { small: true, click: choose })),
-        repositories.length ? el('ul.repositories', {}, repositories.map(({ name, branch, last }) => el('li', {},
-          icon('branch'), el('strong', { text: branch || t('dal yok'), title: t('Etkin dal') }), name && el('span.repository', { text: name }),
+        repositories.length ? el('ul.repositories', {}, repositories.map(({ name, branch, last, unpushed }) => el('li', {},
+          icon('branch'), el('strong', { text: branch || t('dal yok'), title: t('Etkin dal') }), name && el('span.repository', { text: name }), pushState(unpushed, branch),
           el('span.last-commit', { text: last?.title ?? t('Bu kopyada commit yapılmamış'), title: last && t('Bu kopyada yapılan son commit') }),
           last && el('small', { text: WN.formatRelative(last.at), title: WN.formatDate(last.at) }),
           name && opener({ folder, path }, name))))
@@ -165,5 +190,5 @@
     return $card;
   }
 
-  WN.source = { field, card };
+  WN.source = { field, card, allow };
 })(window.WN, window.jQuery);

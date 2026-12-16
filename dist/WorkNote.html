@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-mz7+t9WGq9yEqMsPFnOS/XIzEv8leW9kBUHOGwNL0wo=' 'wasm-unsafe-eval'; style-src 'sha256-JTadYfeSbunyHFUQXTAc3P6tGDJGLZC9MjHbcW9YR80='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-ViMl19NEn+jDhXM+j6v84CX+mwXrK0mOr050j/01OI4=' 'wasm-unsafe-eval'; style-src 'sha256-NIm/PHe8VbSQaVkw4W+q2Tb8ufiHYVXTjY1M+AMQpFY='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -415,6 +415,11 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .stat .hint { font-size: 13px; line-height: 1.4; }
 .focus { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 14px; }
 .focus[hidden] { display: none; }
+.push-notice { display: grid; gap: 8px; }
+.push-notice:not(:empty) { margin-bottom: 14px; }
+.push-notice .link { padding: 0; }
+.push-notice .notice:has(.btn) { align-items: center; }
+.push-notice .notice:has(.btn) .icon { margin-top: 0; }
 .focus .stat { padding-block: 9px; }
 .focus .stat-value { font-size: 22px; }
 button.stat:not(:disabled):hover { background: var(--surface-2); }
@@ -675,6 +680,7 @@ textarea.code { font-family: var(--mono); font-size: 14px; line-height: 1.55; ta
 .repository { flex: none; padding: 0 8px; font-size: 13px; line-height: 20px; color: var(--muted); background: var(--surface-2); border-radius: 6px; }
 .last-commit { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .repositories small { flex: none; }
+.unpushed { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; font-size: 13.5px; font-weight: var(--weight-label); text-overflow: ellipsis; white-space: nowrap; color: var(--brand-ink); }
 
 /* ---------- Notlar ---------- */
 .notes { display: grid; grid-template-columns: minmax(230px, 310px) minmax(0, 1fr); }
@@ -910,7 +916,8 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .journal-project { grid-template-columns: minmax(0, 1fr); padding-inline: 10px 4px; }
   .journal-project h3 { padding: 2px 8px 0; }
   .repositories li { flex-wrap: wrap; padding-block: 4px; }
-  .last-commit { order: 1; flex-basis: 100%; padding-left: 28px; }
+  :is(.unpushed, .last-commit) { order: 1; flex-basis: 100%; padding-left: 28px; }
+  .unpushed { max-width: none; white-space: normal; }
   .page-head .actions { flex: 1 0 100%; }
   .page-head .actions > .btn { flex: 1; }
   .focus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1924,6 +1931,13 @@ window.WN.english = {
   'Projelere eklediğiniz işler burada toplanır: önce gecikenler ve bugünküler, sonra devam edenler ve bekleyenler.': 'Tasks from all projects come together here: overdue and today\'s first, then those in progress and waiting.',
   'İlk işi ekle': 'Add the first task',
   'Son tarihi bugün olan iş ekle': 'Add a task due today',
+  'Push edilmemiş commit\'ler:': 'Commits not pushed:',
+  'Push durumu okunamadı: {names}': 'Push status could not be read: {names}',
+  'Push durumu okunamadı, tarayıcı kaynak klasörleri için yeniden izin istiyor: {names}': 'Push status could not be read; the browser needs permission again for source folders: {names}',
+  'Push durumu okunamadı': 'Push status could not be read',
+  '{count} commit push edilmedi': ['{count} commit not pushed', '{count} commits not pushed'],
+  '{count} commit push edilmedi: {branches}': ['{count} commit not pushed: {branches}', '{count} commits not pushed: {branches}'],
+  'Dallar: {branches}. Uzak deponun son bilinen hâline göre hesaplanır.': 'Branches: {branches}. Based on the last known state of the remote repository.',
 
   // ---- Günlük ve raporlar
   '{version} yayınlandı ({environment})': '{version} released ({environment})',
@@ -3520,9 +3534,182 @@ window.WN = window.WN || {};
 })(window.WN);
 
 /*
- * Projelerin git geçmişi. git çalıştırılmaz, hiçbir şey yazılmaz; yalnızca .git içindeki HEAD günlüğü (logs/HEAD) okunur.
- * Bu günlük, klasörün bu bilgisayardaki kopyasında yapılanları tutar: pull ile gelen, başkasına ait commit'ler içinde yoktur.
- * git eski satırları zamanla siler (varsayılan 90 gün).
+ * Git'in nesne deposundan commit okur: tek dosya halindeki nesneler (objects/ab/…) ve paketler (objects/pack).
+ * git çalıştırılmaz, hiçbir şey yazılmaz. Dosya içerikleri okunmaz; yalnızca commit'in tarihi ve üst commit'leri gerekir.
+ */
+(function (WN) {
+  'use strict';
+
+  const INDEX_HEAD = 8 + 256 * 4; // imza, sürüm ve özetin ilk baytına göre sayaçlar
+  const OFS_DELTA = 6;
+  const REF_DELTA = 7;
+  const STEP = 512;
+
+  const known = new Map(); // özet → commit; özet içerikten geldiği için okunan commit hiç değişmez, her depoda aynıdır
+
+  const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
+  const toBytes = (hash) => Uint8Array.from(hash.match(/../g), (pair) => parseInt(pair, 16));
+  const toHash = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+  /** Paketin içinde nesnenin nerede bittiği yazmaz, yalnızca açılmış boyu bellidir: o boya ulaşana kadar parça parça okunur. */
+  async function inflate(blob, size) {
+    const { readable, writable } = new DecompressionStream('deflate');
+    const reader = readable.getReader();
+    const writer = writable.getWriter();
+    const result = new Uint8Array(size);
+    let filled = 0;
+    (async () => {
+      for (let at = 0; filled < size && at < blob.size; at += STEP) await writer.write(await bytesOf(blob.slice(at, at + STEP)));
+      await writer.close();
+    })().catch(() => {}); // son parçada sıradaki nesnenin baytları da vardır; akış bunu hata sayar
+    while (filled < size) {
+      const { value, done } = await reader.read();
+      if (done) throw new Error('Git nesnesi eksik');
+      result.set(value.subarray(0, size - filled), filled);
+      filled += value.length;
+    }
+    reader.cancel().catch(() => {});
+    return result;
+  }
+
+  /** Paketteki fark kaydını temel nesneye uygular: ya temelden kopyala ya da yeni bayt ekle. */
+  function applyDelta(base, delta) {
+    let at = 0;
+    const size = () => {
+      let value = 0;
+      for (let scale = 1; ; scale *= 128) {
+        const byte = delta[at++];
+        value += (byte & 127) * scale;
+        if (byte < 128) return value;
+      }
+    };
+    size(); // temelin boyu
+    const result = new Uint8Array(size());
+    let filled = 0;
+    while (at < delta.length) {
+      const code = delta[at++];
+      let part;
+      if (code & 128) {
+        let from = 0;
+        let length = 0;
+        for (let i = 0; i < 4; i += 1) if (code & (1 << i)) from += delta[at++] * 256 ** i;
+        for (let i = 0; i < 3; i += 1) if (code & (16 << i)) length += delta[at++] * 256 ** i;
+        part = base.subarray(from, from + (length || 0x10000));
+      } else {
+        part = delta.subarray(at, at + code);
+        at += code;
+      }
+      result.set(part, filled);
+      filled += part.length;
+    }
+    return result;
+  }
+
+  async function openPack(directory, name) {
+    const [index, pack] = await Promise.all(['.idx', '.pack'].map(async (extension) => (await directory.getFileHandle(name + extension)).getFile()));
+    const head = new DataView((await bytesOf(index.slice(0, INDEX_HEAD))).buffer);
+    if (head.getUint32(0) !== 0xff744f63 || head.getUint32(4) !== 2) throw new Error(`Paket dizini tanınmıyor: ${name}`);
+    const before = (byte) => (byte < 0 ? 0 : head.getUint32(8 + byte * 4));
+    const total = before(255);
+
+    /** Nesnenin paketteki yeri; pakette yoksa null. */
+    async function offsetOf(hash) {
+      const wanted = toBytes(hash);
+      const width = wanted.length;
+      const first = before(wanted[0] - 1);
+      const names = await bytesOf(index.slice(INDEX_HEAD + first * width, INDEX_HEAD + before(wanted[0]) * width));
+      let row = 0;
+      while (row * width < names.length && !wanted.every((byte, i) => names[row * width + i] === byte)) row += 1;
+      if (row * width >= names.length) return null;
+      const number = async (at, length) => new DataView((await bytesOf(index.slice(at, at + length))).buffer);
+      const offsets = INDEX_HEAD + total * (width + 4); // özetler ve denetim toplamlarından sonra
+      const offset = (await number(offsets + (first + row) * 4, 4)).getUint32(0);
+      if (offset < 0x80000000) return offset;
+      return Number((await number(offsets + total * 4 + (offset - 0x80000000) * 8, 8)).getBigUint64(0)); // 2 GB'den büyük paket
+    }
+
+    async function read(offset, width) {
+      const start = await bytesOf(pack.slice(offset, offset + 64));
+      let at = 0;
+      let byte = start[at++];
+      const type = (byte >> 4) & 7;
+      let size = byte & 15;
+      for (let scale = 16; byte & 128; scale *= 128) {
+        byte = start[at++];
+        size += (byte & 127) * scale;
+      }
+      let base = null;
+      if (type === OFS_DELTA) {
+        byte = start[at++];
+        let distance = byte & 127;
+        while (byte & 128) {
+          byte = start[at++];
+          distance = (distance + 1) * 128 + (byte & 127);
+        }
+        base = await read(offset - distance, width);
+      } else if (type === REF_DELTA) {
+        base = await read(await offsetOf(toHash(start.subarray(at, at + width))), width);
+        at += width;
+      }
+      const data = await inflate(pack.slice(offset + at), size);
+      return base ? applyDelta(base, data) : data;
+    }
+
+    return async (hash) => {
+      const offset = await offsetOf(hash);
+      return offset === null ? null : read(offset, hash.length / 2);
+    };
+  }
+
+  /** Commit okuyucu: commit(özet) → { at, parents }; nesne bu kopyada yoksa (ör. sığ klon) null. */
+  function open(git) {
+    const { optional } = WN.files;
+    let packs = null;
+
+    async function openPacks() {
+      const directory = await optional(WN.files.directoryAt(git, ['objects', 'pack']));
+      const names = directory ? (await WN.files.list(directory)).map((entry) => entry.name).filter((name) => name.endsWith('.idx')) : [];
+      return Promise.all(names.map((name) => openPack(directory, name.slice(0, -4))));
+    }
+
+    async function read(hash) {
+      const single = await optional(WN.files.fileAt(git, ['objects', hash.slice(0, 2), hash.slice(2)]));
+      if (single) {
+        const stream = (await single.getFile()).stream().pipeThrough(new DecompressionStream('deflate'));
+        const bytes = await bytesOf(new Response(stream));
+        return bytes.subarray(bytes.indexOf(0) + 1); // "commit 234\0"
+      }
+      packs ??= openPacks();
+      for (const find of await packs) {
+        const bytes = await find(hash);
+        if (bytes) return bytes;
+      }
+      return null;
+    }
+
+    async function commit(hash) {
+      if (known.has(hash)) return known.get(hash);
+      const bytes = await read(hash);
+      if (!bytes) return null;
+      const [head] = new TextDecoder().decode(bytes).split('\n\n', 1);
+      const result = {
+        at: Number(/^committer .*> (\d+)/m.exec(head)?.[1] ?? 0) * 1000,
+        parents: [...head.matchAll(/^parent ([0-9a-f]+)$/gm)].map(([, parent]) => parent),
+      };
+      known.set(hash, result);
+      return result;
+    }
+
+    return { commit };
+  }
+
+  WN.gitObjects = { open };
+})(window.WN);
+
+/*
+ * Projelerin git geçmişi ve push edilmemiş commit'leri. git çalıştırılmaz, hiçbir şey yazılmaz; yalnızca .git klasörü okunur.
+ * Geçmiş HEAD günlüğünden (logs/HEAD) gelir. Bu günlük, klasörün bu bilgisayardaki kopyasında yapılanları tutar: pull ile gelen,
+ * başkasına ait commit'ler içinde yoktur. git eski satırları zamanla siler (varsayılan 90 gün).
  */
 (function (WN) {
   'use strict';
@@ -3555,6 +3742,10 @@ window.WN = window.WN || {};
       throw error;
     }
   }
+
+  const DAY = 24 * 60 * 60 * 1000;
+  const RECENT_DAYS = 30; // etkin olmayan dal, bu süredir commit almadıysa bırakılmış sayılır
+  const WALK_LIMIT = 5000;
 
   /** Klasörün kendisindeki ve bir alt düzeyindeki depolar: [{ name, git }]. name, depo alt klasördeyse onun adıdır. */
   async function repositories(directory, ignored) {
@@ -3590,7 +3781,105 @@ window.WN = window.WN || {};
     return /^ref: refs\/heads\/(.+)$/.exec(head)?.[1] ?? head.slice(0, 7);
   }
 
-  WN.git = { parseLog, repositories, commits, allCommits, branch };
+  // ---- Push edilmemiş commit'ler
+  /** Dallar ve uzak dallar: "refs/heads/main" → özet. Tek dosyadaki kayıt, packed-refs'tekinden yenidir. */
+  async function references(git) {
+    const found = new Map();
+    for (const [, hash, name] of (await read(git, ['packed-refs'])).matchAll(/^([0-9a-f]{40,64}) (refs\/(?:heads|remotes)\/.+)$/gm)) found.set(name, hash);
+    async function visit(directory, path) {
+      for (const entry of await WN.files.list(directory)) {
+        if (entry.kind === 'directory') await visit(entry, [...path, entry.name]);
+        else {
+          const hash = (await read(directory, [entry.name])).trim();
+          if (/^[0-9a-f]{40,64}$/.test(hash)) found.set([...path, entry.name].join('/'), hash); // origin/HEAD başka bir dalı gösterir, alınmaz
+        }
+      }
+    }
+    for (const kind of ['heads', 'remotes']) {
+      const directory = await WN.files.optional(WN.files.directoryAt(git, ['refs', kind]));
+      if (directory) await visit(directory, ['refs', kind]);
+    }
+    return found;
+  }
+
+  /** .git/config: uzak depo tanımlı mı ve hangi dal nereye gönderiliyor ("main" → "refs/remotes/origin/main"). */
+  function parseConfig(text) {
+    const branches = new Map();
+    let remote = false;
+    let current = null;
+    for (const line of text.split(/\r?\n/)) {
+      const [, section, name] = /^\s*\[(\w+)(?:\s+"(.*)")?\]/.exec(line) ?? [];
+      if (section) {
+        current = section.toLowerCase() === 'branch' && name ? {} : null;
+        if (current) branches.set(name.replace(/\\(.)/g, '$1'), current);
+        remote ||= section.toLowerCase() === 'remote' && !!name;
+      }
+      const [, key, value] = /^\s*(remote|merge)\s*=\s*"?([^"]*?)"?\s*$/i.exec(line) ?? [];
+      if (current && key) current[key.toLowerCase()] = value;
+    }
+    const upstreams = new Map([...branches].filter(([, { remote: target, merge }]) => target && target !== '.' && merge)
+      .map(([name, { remote: target, merge }]) => [name, `refs/remotes/${target}/${merge.replace('refs/heads/', '')}`]));
+    return { remote, upstreams };
+  }
+
+  /**
+   * Hiçbir uzak dalda olmayan commit'ler: { count, branches }, etkin dal başta. git'teki karşılığı: git log --branches --not --remotes.
+   * Uzak depo tanımlı değilse null. Uzak dalların son bilinen hali esas alınır; sunucuya bağlanılmaz.
+   * Sayılmayan dallar: sunucuda silinmiş olanlar (birleştirilmiştir) ve etkin olmayıp RECENT_DAYS gündür commit almayanlar.
+   */
+  async function unpushed(git, now = Date.now()) {
+    const { remote, upstreams } = parseConfig(await read(git, ['config']));
+    if (!remote) return null;
+    const found = await references(git);
+    const named = (prefix) => [...found].filter(([name]) => name.startsWith(prefix)).map(([name, hash]) => [name.slice(prefix.length), hash]);
+    const pushed = new Set(named('refs/remotes/').map(([, hash]) => hash));
+    const active = await branch(git);
+    const objects = WN.gitObjects.open(git);
+
+    const candidates = [];
+    for (const [name, hash] of named('refs/heads/')) {
+      const upstream = upstreams.get(name);
+      if (pushed.has(hash)) continue;
+      if (upstream && pushed.size && !found.has(upstream)) continue;
+      // Sunucuda yeni commit varsa dal geride kalır; ucu daha önce gönderilmişse geçmişi gezmeye gerek yoktur.
+      if (upstream && (await read(git, ['logs', ...upstream.split('/')])).includes(hash)) continue;
+      if (name !== active && ((await objects.commit(hash))?.at ?? 0) < now - RECENT_DAYS * DAY) continue;
+      candidates.push({ name, hash });
+    }
+    if (!candidates.length) return { count: 0, branches: [] };
+
+    // Yeniden eskiye doğru gezilir. Uzak dallardan ulaşılan commit push edilmiştir; geride yalnızca onlar kalınca durulur.
+    const nodes = new Map();
+    const queue = new Set();
+    async function reach(hash, isPushed) {
+      let node = nodes.get(hash);
+      if (!node) {
+        if (nodes.size >= WALK_LIMIT) throw new Error('Geçmiş çok uzun; push durumu hesaplanmadı');
+        const commit = await objects.commit(hash);
+        node = { at: commit?.at ?? 0, parents: commit?.parents ?? [], pushed: isPushed || !commit }; // bu kopyada olmayan commit sunucudadır
+        nodes.set(hash, node);
+        queue.add(node);
+      } else if (isPushed && !node.pushed) {
+        node.pushed = true;
+        queue.add(node);
+      }
+    }
+    const open = () => [...nodes.values()].filter((node) => !node.pushed);
+    const newest = () => [...queue].reduce((a, b) => (b.at > a.at ? b : a));
+    for (const hash of pushed) await reach(hash, true);
+    for (const { hash } of candidates) await reach(hash, false);
+    while (queue.size) {
+      const node = newest();
+      // Bilgisayarların saati biraz kayabilir; bir günlük pay bırakılır.
+      if (node.at < Math.min(...open().map(({ at }) => at)) - DAY) break;
+      queue.delete(node);
+      for (const parent of node.parents) await reach(parent, node.pushed);
+    }
+    const branches = candidates.filter(({ hash }) => !nodes.get(hash).pushed).map(({ name }) => name);
+    return { count: open().length, branches: branches.sort((a, b) => (b === active) - (a === active) || a.localeCompare(b, WN.locale)) };
+  }
+
+  WN.git = { parseLog, repositories, commits, allCommits, branch, unpushed };
 })(window.WN);
 
 /*
@@ -3849,30 +4138,45 @@ window.WN = window.WN || {};
     }
 
     /**
-     * Kaynak klasörü seçilmiş projelerin commit'lerini okuyup history'ye koyar; saklanmaz.
-     * waiting: tarayıcının yeniden izin istediği projeler, failed: klasörü okunamayanlar. Biri diğerlerini etkilemez.
+     * Projelerden kaynak klasörü seçilmiş olanların depolarını read(depolar, proje) ile okur; rows, dönen satırların hepsidir.
+     * sources: klasörü seçilmiş proje sayısı, waiting: tarayıcının yeniden izin istediği projeler, failed: klasörü okunamayanlar.
+     * Biri diğerlerini etkilemez.
      */
-    async readHistory() {
+    async #readSources(projects, read) {
       const sources = await WN.sources.all();
-      const projects = this.repo.projects().filter((project) => sources.has(project.id));
-      const history = { loaded: true, commits: [], sources: projects.length, waiting: [], failed: [] };
-      const lists = await Promise.all(projects.map(async (project) => {
+      const chosen = projects.filter((project) => sources.has(project.id));
+      const waiting = [];
+      const failed = [];
+      const rows = await Promise.all(chosen.map(async (project) => {
         const handle = sources.get(project.id);
         try {
-          if (!(await WN.files.hasPermission(handle, 'read'))) { history.waiting.push({ project, handle }); return []; }
-          const repositories = await WN.git.repositories(handle, this.repo.ignoredFolders());
-          return (await WN.git.allCommits(repositories)).map((commit) => ({ ...commit, project_id: project.id }));
+          if (!(await WN.files.hasPermission(handle, 'read'))) { waiting.push({ project, handle }); return []; }
+          return await read(await WN.git.repositories(handle, this.repo.ignoredFolders()), project);
         } catch (error) {
           console.warn(`Kaynak klasörü okunamadı: ${project.name}`, error);
-          history.failed.push({ project, error });
+          failed.push({ project, error });
           return [];
         }
       }));
+      return { sources: chosen.length, waiting, failed, rows: rows.flat() };
+    }
+
+    /** Commit'leri okuyup history'ye koyar; saklanmaz. */
+    async readHistory() {
+      const { rows, ...state } = await this.#readSources(this.repo.projects(), async (repositories, project) =>
+        (await WN.git.allCommits(repositories)).map((commit) => ({ ...commit, project_id: project.id })));
       // Aynı depoyu iki proje gösteriyorsa commit ilk projede sayılır.
       const seen = new Set();
-      history.commits = lists.flat().filter(({ hash }) => !seen.has(hash) && seen.add(hash));
-      this.history = history;
-      return history;
+      this.history = { loaded: true, ...state, commits: rows.filter(({ hash }) => !seen.has(hash) && seen.add(hash)) };
+      return this.history;
+    }
+
+    /** Arşivdekiler dışındaki projelerde push edilmemiş commit'i olan depolar. rows: { project, repository, count, branches }. */
+    readUnpushed() {
+      return this.#readSources(this.repo.projects().filter((project) => !project.archived), async (repositories, project) => {
+        const rows = await Promise.all(repositories.map(async ({ name, git }) => ({ project, repository: name, ...await WN.git.unpushed(git) })));
+        return rows.filter(({ count }) => count);
+      });
     }
 
     // ---- Dosya adı indeksi
@@ -6018,11 +6322,11 @@ window.WN = window.WN || {};
 })(window.WN);
 
 /* Bugün sayfası: arşivdekiler dışında bütün projelerin açık işleri ve bugün bitenler. Her iş, uyduğu ilk grupta bir kez görünür. */
-(function (WN) {
+(function (WN, $) {
   'use strict';
 
   const { t } = WN;
-  const { el, button, reveal, empty } = WN.ui;
+  const { el, icon, button, reveal, empty, reportError } = WN.ui;
 
   const GROUPS = [
     ['late', t('Geciken')], ['today', t('Bugün')], ['doing', t('Devam eden')], ['waiting', t('Bekleyen')], ['later', t('Sonraki')], ['undated', t('Tarihi olmayan')], ['done', t('Bugün biten')],
@@ -6039,7 +6343,7 @@ window.WN = window.WN || {};
     return task.due ? 'later' : 'undated';
   }
 
-  function render($host, { ws }) {
+  function render($host, { ws, isCurrent }) {
     const add = () => WN.shell.newTask();
     const $line = el('p.page-line');
     const $focus = el('ul.card.focus', { 'aria-label': t('İş sayıları') });
@@ -6055,6 +6359,32 @@ window.WN = window.WN || {};
           type: 'button', disabled: !count(key), on: { click: () => reveal($host.find(`[data-group="${key}"]`)[0]) },
         }, stat(title, count(key).toLocaleString(WN.locale))))),
         el('li', {}, el('div.stat.done', { title: t('Geciken ve bugünkü işlerle birlikte') }, stat(t('Bugün biten'), `${count('done')}/${total}`))));
+    }
+
+    const $push = el('div.push-notice');
+    let shownPush = null;
+
+    /** Push edilmemiş commit'i olan projeler. Saklanmaz; sayfa açılırken ve pencereye dönülünce okunur. */
+    async function readPush() {
+      const { rows, waiting, failed } = await ws.readUnpushed();
+      const signature = JSON.stringify([rows, waiting, failed]);
+      if (!isCurrent() || signature === shownPush) return;
+      shownPush = signature;
+      const names = (list) => list.map(({ project }) => project.name).join(', ');
+      const projects = [...Map.groupBy(rows, ({ project }) => project.id).values()];
+      $push.empty().append(
+        projects.length > 0 && el('p.notice.quiet', {}, icon('commit'), el('span', {}, `${t('Push edilmemiş commit\'ler:')} `, projects.map((repositories, index) => [
+          index > 0 && ', ',
+          el('button.link', {
+            type: 'button', text: `${repositories[0].project.name} (${repositories.reduce((total, { count }) => total + count, 0)})`,
+            title: repositories.map(({ repository, count, branches }) => `${[repository, branches.join(', ')].filter(Boolean).join(' · ')} (${count})`).join('\n'),
+            on: { click: () => WN.shell.open(repositories[0].project.id, 'overview') },
+          }),
+        ]))),
+        waiting.length > 0 && el('p.notice.quiet', {}, icon('info'),
+          el('span', { text: t('Push durumu okunamadı, tarayıcı kaynak klasörleri için yeniden izin istiyor: {names}', { names: names(waiting) }) }),
+          button(t('İzin ver'), { small: true, click: () => WN.source.allow(waiting).then(readPush).catch(reportError) })),
+        failed.length > 0 && el('p.notice.quiet', {}, icon('info'), el('span', { text: t('Push durumu okunamadı: {names}', { names: names(failed) }) })));
     }
 
     const { $card } = WN.tasks.board(ws, {
@@ -6075,11 +6405,17 @@ window.WN = window.WN || {};
         title: t('Bugün'), hint: el('p.hint', { text: WN.formatLongDay(new Date()) }), line: $line,
         actions: button(t('Yeni iş'), { icon: 'plus', variant: 'primary', title: t('Son tarihi bugün olan iş ekle'), click: add }),
       }),
-      $focus, $card);
+      $focus, $push, $card);
+
+    readPush().catch(reportError);
+    $(document).off('wn:focus.today').on('wn:focus.today', () => {
+      if (isCurrent()) readPush().catch(reportError);
+      else $(document).off('wn:focus.today');
+    });
   }
 
   WN.views.today = { render };
-})(window.WN);
+})(window.WN, window.jQuery);
 
 /* Günlük sayfası: haftanın günleri; yayınlar, biten işler, elle eklenen kayıtlar, notlar ve commit'ler. Kopyalanacak raporlar da buradan açılır. */
 (function (WN, $) {
@@ -6197,21 +6533,11 @@ window.WN = window.WN || {};
       $notice.empty().append(
         waiting.length > 0 && el('p.notice', {}, icon('alert'),
           el('span', { text: t('Tarayıcı kaynak klasörleri için yeniden izin istiyor; commit\'leri eksik: {names}', { names: names(waiting) }) }),
-          button(t('İzin ver'), { small: true, click: () => allow(waiting).catch(reportError) })),
+          button(t('İzin ver'), { small: true, click: () => WN.source.allow(waiting).then(read).catch(reportError) })),
         failed.length > 0 && el('p.notice', {}, icon('alert'),
           el('span', { text: t('Kaynak klasörü okunamadı: {names}. Projenin Özet sekmesinden yeniden seçin.', { names: names(failed) }) })),
         loaded && sources === 0 && el('p.notice.quiet', {}, icon('info'),
           el('span', { text: t('Commit\'ler yalnızca kaynak klasörü seçilen projelerden okunur. Seçmek için projenin Özet sekmesindeki Kaynak kod kartını kullanın.') })));
-    }
-
-    async function allow(waiting) {
-      try {
-        for (const { handle } of waiting) if (!(await WN.files.ensurePermission(handle, 'read'))) break;
-      } catch (error) {
-        // Tarayıcı bir tıklamada tek izin penceresi açabilir; kalanlar uyarıda durur, düğmeye yeniden basılır.
-        if (error.name !== 'SecurityError') throw error;
-      }
-      await read();
     }
 
     /** Commit'ler saklanmadığı için sayfa açılırken ve pencereye dönülünce okunur; değişmediyse liste olduğu gibi kalır. */
@@ -6398,6 +6724,16 @@ window.WN = window.WN || {};
     return `vscode://file${slashes.startsWith('/') ? '' : '/'}${encodeURI(slashes).replace(/[#?]/g, encodeURIComponent)}`;
   }
 
+  /** Tarayıcının yeniden izin istediği klasörler için izin ister. Tıklama içinden çağrılır. waiting: [{ handle }]. */
+  async function allow(waiting) {
+    try {
+      for (const { handle } of waiting) if (!(await WN.files.ensurePermission(handle, 'read'))) break;
+    } catch (error) {
+      // Tarayıcı bir tıklamada tek izin penceresi açabilir; kalanlar uyarıda durur, düğmeye yeniden basılır.
+      if (error.name !== 'SecurityError') throw error;
+    }
+  }
+
   /** Seçim alanı. save(projectId) yalnızca seçim değiştiyse yazar; yeni projede kimlik ancak kayıttan sonra bellidir. */
   function field(projectId = null) {
     let saved = null;
@@ -6449,6 +6785,10 @@ window.WN = window.WN || {};
       if (!source.allowed) return { state: 'waiting', folder: source.handle.name, handle: source.handle, path };
       const repositories = await Promise.all(source.found.map(async ({ name, git }) => ({
         name, branch: await WN.git.branch(git), last: (await WN.git.commits(git)).at(-1) ?? null,
+        unpushed: await WN.git.unpushed(git).catch((error) => {
+          console.warn('Push durumu okunamadı', error);
+          return { failed: true };
+        }),
       })));
       return { state: 'ready', folder: source.handle.name, path, repositories: repositories.sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0)) };
     }
@@ -6496,6 +6836,17 @@ window.WN = window.WN || {};
       return el(`button.${spec}`, { type: 'button', title: label, 'aria-label': label, on: { click: () => askPath({ folder, path }, t('Kaydet ve aç'), openLink) } }, content);
     }
 
+    /** Dal adları yalnızca etkin daldan başkası da varsa yazılır; etkin dal zaten satırın başındadır. */
+    function pushState(unpushed, active) {
+      if (unpushed?.failed) return el('small', { text: t('Push durumu okunamadı') });
+      if (!unpushed?.count) return null;
+      const { count, branches } = unpushed;
+      return el('span.unpushed', {
+        text: branches.join() === active ? t('{count} commit push edilmedi', { count }) : t('{count} commit push edilmedi: {branches}', { count, branches: branches.join(', ') }),
+        title: t('Dallar: {branches}. Uzak deponun son bilinen hâline göre hesaplanır.', { branches: branches.join(', ') }),
+      });
+    }
+
     function draw({ state, folder, path, handle, repositories = [], text }) {
       $card.prop('hidden', false);
       const message = {
@@ -6515,8 +6866,8 @@ window.WN = window.WN || {};
           state === 'waiting' && button(t('İzin ver'), { small: true, click: () => WN.files.ensurePermission(handle, 'read').then(load).catch(reportError) }),
           folder && opener({ folder, path }),
           state !== 'loading' && button(state === 'none' ? t('Kaynak klasörü seç') : t('Klasörü değiştir'), { small: true, click: choose })),
-        repositories.length ? el('ul.repositories', {}, repositories.map(({ name, branch, last }) => el('li', {},
-          icon('branch'), el('strong', { text: branch || t('dal yok'), title: t('Etkin dal') }), name && el('span.repository', { text: name }),
+        repositories.length ? el('ul.repositories', {}, repositories.map(({ name, branch, last, unpushed }) => el('li', {},
+          icon('branch'), el('strong', { text: branch || t('dal yok'), title: t('Etkin dal') }), name && el('span.repository', { text: name }), pushState(unpushed, branch),
           el('span.last-commit', { text: last?.title ?? t('Bu kopyada commit yapılmamış'), title: last && t('Bu kopyada yapılan son commit') }),
           last && el('small', { text: WN.formatRelative(last.at), title: WN.formatDate(last.at) }),
           name && opener({ folder, path }, name))))
@@ -6537,7 +6888,7 @@ window.WN = window.WN || {};
     return $card;
   }
 
-  WN.source = { field, card };
+  WN.source = { field, card, allow };
 })(window.WN, window.jQuery);
 
 /* Projenin ortamları (Test, Canlı…) ve yayın kaydı: proje özetindeki kart, yayın penceresi ve yayın geçmişi. */

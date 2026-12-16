@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { deflateSync } from 'node:zlib';
 import { launch } from './browser.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1042,6 +1043,43 @@ try {
     await js("T.set(document.getElementById('global-search'), '')");
     await openJournal();
     assert.equal(await js("T.button('Bu hafta').disabled"), true, 'menüden açınca bu hafta gelmeli');
+  });
+
+  await test('push edilmemiş commit\'ler kartta ve Bugün\'de görünür, push edilince gider', async () => {
+    const hash = (mark) => mark.repeat(40);
+    const putCommit = async (mark, ...parents) => {
+      const at = `${Math.floor(Date.now() / 1000)} +0300`;
+      const body = `tree ${hash('0')}\n${parents.map((parent) => `parent ${hash(parent)}\n`).join('')}author A <a@ornek.com> ${at}\ncommitter A <a@ornek.com> ${at}\n\nBaşlık\n`;
+      const bytes = deflateSync(Buffer.from(`commit ${Buffer.byteLength(body)}\0${body}`));
+      await js(`T.put('Kaynak', ${str(`api/.git/objects/${mark}${mark}/${mark.repeat(38)}`)}, ${JSON.stringify([...bytes])})`);
+    };
+    const putRef = (name, mark) => js(`T.put('Kaynak', ${str(`api/.git/refs/${name}`)}, ${str(`${hash(mark)}\n`)})`);
+    await openProject('Alfa Portal', 'Özet');
+    await until("/Son iş/.test(T.text('.repositories'))");
+    assert.equal(await js("!!document.querySelector('.unpushed')"), false, 'uzak depo tanımlı değilse uyarı çıkmaz');
+
+    // a ← b (uzakta) ← c ← d: etkin dal; b ← e: gönderilmiş dalın yeni commit'i
+    await putCommit('a');
+    for (const [mark, parent] of [['b', 'a'], ['c', 'b'], ['d', 'c'], ['e', 'b']]) await putCommit(mark, parent);
+    await putRef('heads/ozellik/rapor', 'd');
+    await putRef('heads/duzeltme', 'e');
+    await putRef('heads/silinmis', 'c');
+    await putRef('remotes/origin/main', 'b');
+    await js(`T.put('Kaynak', 'api/.git/config', ${str('[remote "origin"]\n\turl = x\n[branch "silinmis"]\n\tremote = origin\n\tmerge = refs/heads/silinmis\n')})`);
+    await js("window.dispatchEvent(new Event('focus'))");
+    await until("T.text('.unpushed') === '3 commit push edilmedi: ozellik/rapor, duzeltme'");
+    await js("T.click('Bugün')");
+    await until("T.text('.push-notice') === 'Push edilmemiş commit\\'ler: Alfa Portal (3)'");
+
+    await putRef('remotes/origin/ozellik/rapor', 'c');
+    await putRef('remotes/origin/duzeltme', 'e');
+    await js("window.dispatchEvent(new Event('focus'))");
+    await until("T.text('.push-notice') === 'Push edilmemiş commit\\'ler: Alfa Portal (1)'");
+    await js("T.click('Alfa Portal (1)')");
+    await until("T.text('.unpushed') === '1 commit push edilmedi'");
+    await putRef('remotes/origin/ozellik/rapor', 'd');
+    await js("window.dispatchEvent(new Event('focus'))");
+    await until("document.querySelector('.repositories') && !document.querySelector('.unpushed')");
   });
 
   await test('kaynak klasörü yeni projede seçilir, Düzenle\'den kaldırılınca commit\'ler gider', async () => {

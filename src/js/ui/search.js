@@ -1,8 +1,8 @@
-/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, ortamlar, komutlar, notlar, günlük ve yayın kayıtları, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
+/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, ortamlar, komutlar, notlar, günlük ve yayın kayıtları, bilgi kayıtlarının başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, projectIcon, fileIcon } = WN.ui;
+  const { el, icon, button, fileIcon } = WN.ui;
 
   /** Eşleşmenin çevresinden kısa bir parça. */
   function snippet(text, query) {
@@ -37,9 +37,10 @@
       WN.shell.open(...target);
     }
 
-    function result(iconName, title, detail, target) {
+    /** mark: simge adı ya da hazır öğe (proje logosu). */
+    function result(mark, title, detail, target) {
       return el('li', {}, el('button.result', { type: 'button', on: { click: () => go(...target) } },
-        icon(iconName), el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
+        typeof mark === 'string' ? icon(mark) : mark, el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
     }
 
     /** Link, projeye gitmeden doğrudan yeni sekmede açılır. */
@@ -59,7 +60,7 @@
       const found = ws.repo.search(query);
       const files = ws.searchFiles(query);
       const groups = [
-        group('Projeler', found.projects.map((row) => result(projectIcon(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id]))),
+        group('Projeler', found.projects.map((row) => result(WN.logo.projectMark(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id]))),
         group('İşler', found.tasks.map((row) => result('task', row.title,
           [row.project, WN.tasks.statusOf(row.status)[1], row.waiting_for || row.detail.slice(0, 140)].filter(Boolean).join(' · '), [row.project_id, 'tasks', { taskId: row.id }]))),
         group('Linkler', found.links.map(linkResult)),
@@ -70,7 +71,7 @@
         group('Günlük', found.entries.map((row) => result('entry', snippet(row.text, query), `${row.project} · ${WN.formatLongDay(WN.fromDayKey(row.day))}`, [null, 'journal', { day: row.day, entryId: row.id }]))),
         group('Yayınlar', found.releases.map((row) => result('release', `${row.version} · ${row.environment}`,
           [row.project, WN.formatLongDay(WN.fromDayKey(row.day)), row.detail.slice(0, 140)].filter(Boolean).join(' · '), [null, 'journal', { day: row.day, entryId: row.id }]))),
-        group('Şifreler', found.secrets.map((row) => result('key', row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
+        group('Bilgiler', found.secrets.map((row) => result(WN.views.secrets.kindOf(row.kind)[2], row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
         group('Dosya adları', files.map(({ project, path }) => result(fileIcon(path), path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
       ].filter(Boolean);
 

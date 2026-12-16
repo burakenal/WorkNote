@@ -1,13 +1,13 @@
 /*
- * Çalışma alanı logosu. Seçilen görsel küçültülüp PNG'ye çevrilir ve veritabanının ayarlarında saklanır;
+ * Çalışma alanı ve proje logoları. Seçilen görsel küçültülüp PNG'ye çevrilir ve veritabanında saklanır;
  * özgün dosyaya bağlı kalmaz, çalışma alanıyla ve yedeklerle birlikte taşınır.
  */
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, reportError } = WN.ui;
+  const { el, icon, button, projectIcon, reportError } = WN.ui;
 
-  // Menüde en çok 92×38 px görünür; yüksek çözünürlüklü ekranlar için yaklaşık dört katı saklanır.
+  // Ekranda en çok 92×38 px görünür; yüksek çözünürlüklü ekranlar için yaklaşık dört katı saklanır.
   const MAX_WIDTH = 368;
   const MAX_HEIGHT = 144;
   const MAX_FILE = 10 * 1024 * 1024;
@@ -37,20 +37,27 @@
     }
   }
 
-  /** Logo varsa beyaz zeminli görsel, yoksa WorkNote simgesi. Veritabanından gelen değer PNG değilse kullanılmaz. */
-  function mark(value) {
-    return value?.startsWith(PNG) ? el('span.logo-tile', {}, el('img', { src: value, alt: '' })) : icon('logo');
+  /** Beyaz zeminli logo; yoksa null. small: satır içinde, simge boyunda. Veritabanından gelen değer PNG değilse kullanılmaz. */
+  function tile(value, { small = false } = {}) {
+    return value?.startsWith(PNG) ? el(`span.logo-tile${small ? '.small' : ''}`, {}, el('img', { src: value, alt: '' })) : null;
   }
 
-  /** Ayarlar'daki logo alanı. value(): seçili logo ya da ''. */
-  function field(initial) {
+  /** Çalışma alanının işareti: logosu, yoksa WorkNote simgesi. */
+  const mark = (value) => tile(value) ?? icon('logo');
+
+  /** Menüde ve aramada projenin işareti: logosu, yoksa klasör simgesi. Klasör bulunamadıysa uyarı simgesi logonun yerine geçer. */
+  const projectMark = (project, missing) => (missing ? null : tile(project.logo, { small: true })) ?? icon(projectIcon(project, missing));
+
+  /** Logo seçme alanı. fallback: logo yokken önizlemede duran simge. value(): seçili logo ya da ''. */
+  function field(initial, { id, hint, fallback = null }) {
     let value = initial;
-    const $input = el('input', { type: 'file', id: 'workspace-logo', accept: 'image/png,image/jpeg,image/webp,image/svg+xml' }).prop('hidden', true);
+    const $input = el('input', { type: 'file', id, accept: 'image/png,image/jpeg,image/webp,image/svg+xml' }).prop('hidden', true);
     const $row = el('div.logo-field');
 
     function draw() {
+      const preview = tile(value) ?? fallback;
       $row.empty().append(
-        el('span.logo-preview', {}, mark(value)),
+        preview && el('span.logo-preview', {}, preview),
         button(value ? 'Logoyu değiştir' : 'Logo seç', { click: () => $input[0].click() }),
         value && button('Logoyu kaldır', { click: () => { value = ''; draw(); } }));
     }
@@ -70,10 +77,18 @@
     return {
       value: () => value,
       $node: el('div.field', {},
-        el('label.form-label', { for: 'workspace-logo', text: 'Logo' }), $row, $input,
-        el('p.form-text', { text: 'Menünün üstünde ve son çalışma alanları listesinde görünür. PNG, JPG, WebP veya SVG.' })),
+        el('label.form-label', { for: id, text: 'Logo' }), $row, $input,
+        el('p.form-text', { text: `${hint} PNG, JPG, WebP veya SVG.` })),
     };
   }
 
-  WN.logo = { fromFile, mark, field };
+  const workspaceField = (initial) => field(initial, {
+    id: 'workspace-logo', hint: 'Menünün üstünde ve son çalışma alanları listesinde görünür.', fallback: icon('logo'),
+  });
+
+  const projectField = (initial = '') => field(initial, {
+    id: 'project-logo', hint: 'Proje adının yanında, menüde ve Özet\'te görünür; kare logo küçükken daha iyi okunur.',
+  });
+
+  WN.logo = { tile, mark, projectMark, workspaceField, projectField };
 })(window.WN);

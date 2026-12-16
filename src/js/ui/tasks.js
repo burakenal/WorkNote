@@ -140,7 +140,7 @@
         $waitingField,
         el('div.field-row', {}, field('Son tarih', $due), field('Talep linki', $url)),
         priority.$node,
-        field('Ayrıntı', $detail, 'Şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'),
+        field('Ayrıntı', $detail, 'Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.'),
       ],
       extra: task.id && button('İşi sil', {
         variant: 'danger', icon: 'trash', click: async () => {

@@ -2,12 +2,12 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wY+ITfw6Q1ybNnTZzR4XPrjLRVvZ8XhkjX8FonM0BRM=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-ton/UOJBauiWZTcTb0s+5Bd+ffefsno0R3FRjihPob4=' 'wasm-unsafe-eval'; style-src 'sha256-hFPDrhChgMOnYA0FLqNgnRLVGFTYHpLSFvcvx98MQKI='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wY+ITfw6Q1ybNnTZzR4XPrjLRVvZ8XhkjX8FonM0BRM=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-TgUaMNQfhNejbhY8nYAPVx0DP9Bjdd9Bae8kU0QMxJI=' 'wasm-unsafe-eval'; style-src 'sha256-LQWesFvr31wLbZNg4ezhgGnbM9/X6T4K570If3UhByU='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>WorkNote</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23da0d16'/%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23cb3636'/%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>/* figtree-latin-ext-wght-normal */
 @font-face {
   font-family: 'Figtree Variable';
@@ -38,7 +38,7 @@
 
 /* ---------- Değişkenler ----------
    light-dark(açık, koyu) değeri, kullanıldığı öğenin color-scheme'ine göre seçilir.
-   Zemin ve yazı gridir; kırmızı (#da0d16) Kızılay logosundan gelir, yazı rengi logodaki #231e20'nin yumuşatılmış halidir.
+   Zemin ve yazı gridir; kırmızı (#cb3636) iki temada da aynıdır ve TRCollect'in menü kırmızısıdır; yazı rengi Kızılay logosundaki #231e20'nin yumuşatılmış halidir.
    Ekranlar sadedir: beyaz kart, gri yazı, ince çizgi. Dolu kırmızı yalnızca ana düğmede, menüde seçili satırda ve açılış ekranının sol alanındadır; onun dışında
    kırmızı tek bir şeyi gösterir (seçili sekme, geciken iş, canlı ortam, bugünün sütunu). Kart, satır ve başlıklara renkli zemin verilmez.
    Simge, satırları birbirinden ayırmıyorsa ya da tek başına düğme değilse konmaz.
@@ -47,14 +47,14 @@
    oradaki oklch ve saydam renkler burada, kart zeminine düştükleri hex karşılıklarıyla yazılıdır.
    Bizim eklediklerimiz: --brand-ink (TRCollect'in kırmızıları soluk kırmızı zeminde yazı olarak okunmuyor) ve --raised. */
 :root {
-  --brand: light-dark(#da0d16, #cb3636);
-  --brand-hover: light-dark(#bd0a12, #d84a4a);
-  --brand-active: light-dark(#a3070e, #b42d2d);
+  --brand: #cb3636;                                /* ana düğme, logo, seçili menü satırı, açılış ekranının sol alanı; sekme simgesi index.template.html'de */
+  --brand-hover: light-dark(#b42d2d, #d84a4a);
+  --brand-active: light-dark(#9c2626, #b42d2d);
 
   --brand-soft: light-dark(#fdeeee, #391c1f);
   --brand-ink: light-dark(#c0222a, #ff9d98);
-  --nav-current: #cb3636;                          /* yan menüde ve Ayarlar'da seçili satır; iki temada da TRCollect'in menü kırmızısı */
-  --accent: light-dark(#da0d16, #ef4444);          /* yalnızca simge; yazıda --brand-ink */
+  --nav-current: var(--brand);                     /* yan menüde ve Ayarlar'da seçili satır */
+  --accent: light-dark(#cb3636, #ef4444);          /* yalnızca simge; yazıda --brand-ink */
   --bg: light-dark(#f5f5f6, #0e0f11);
   --chrome: light-dark(#ffffff, #080809);          /* yan menü ve üst çubuk */
   --surface: light-dark(#ffffff, #151619);
@@ -146,8 +146,11 @@ a:is(.btn, .icon-btn) { text-decoration: none; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .logo-bg { fill: var(--logo-ground, var(--brand)); stroke: none; }
 .logo-line { stroke: var(--logo-ink, #fff); stroke-width: 2.6; }
-.logo-tile { flex: none; display: grid; place-items: center; min-width: 44px; max-width: 98px; height: 44px; padding: 3px; background: #fff; border-radius: 11px; box-shadow: 0 0 0 1px var(--line-mid); }
+.logo-tile { flex: none; display: grid; place-items: center; min-width: 44px; max-width: 98px; height: 44px; padding: 3px; background: #fff; border-radius: 11px; } /* kenarlıksız: açık temada beyaz zemine karışır, koyu temada koyu yazılı logoyu okutur */
 .logo-tile img { display: block; max-width: 100%; max-height: 38px; }
+.logo-tile.small { min-width: 0; width: 22px; height: 22px; margin: -2px; padding: 1px; border-radius: 6px; } /* satırda 18 px'lik simgenin yerini tutar */
+.logo-tile.small img { width: 20px; height: 20px; object-fit: contain; }
+:is(.project-card, .projects) .logo-tile { margin: -2px 2px -2px 0; } /* başka simge yok; altındaki yazıyla hizalı başlar */
 .spacer { flex: 1; }
 .hint { font-size: 13.5px; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -290,12 +293,11 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .brand-text > *, .brand > span:not(.logo-tile) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand span { font-size: 17px; font-weight: var(--weight-title); letter-spacing: -.015em; }
 .start { min-height: 100%; display: grid; grid-template-columns: minmax(360px, 5fr) minmax(0, 8fr); background: var(--surface); }
-/* Geniş kırmızı alan karanlıkta göz almasın diye koyu temada daha kısıktır; üzerinde logodaki W'nin silik izi durur. */
+/* Düz kırmızı, iki temada da aynı. Üzerinde logodaki W'nin silik izi durur. */
 .start-side {
   --logo-ground: #fff; --logo-ink: var(--brand);
   --watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 7 22 18'%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-opacity='.1' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --field: linear-gradient(140deg, light-dark(#dc1d25, #b53131) 0%, light-dark(#c2141c, #952525) 100%);
-  display: flex; flex-direction: column; gap: 24px; padding: 32px; color: #fff; background: var(--watermark) no-repeat right -110px top 110px / 460px, var(--field);
+  display: flex; flex-direction: column; gap: 24px; padding: 32px; color: #fff; background: var(--brand) var(--watermark) no-repeat right -110px top 110px / 460px;
 }
 .start-side .brand span { font-size: 19px; }
 .start-lead { max-width: 19ch; margin-top: auto; font-size: 28px; font-weight: var(--weight-title); line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
@@ -334,7 +336,7 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 /* ---------- Ana yerleşim ---------- */
 .shell { height: 100%; display: grid; grid-template: 56px minmax(0, 1fr) / 244px minmax(0, 1fr); }
 .side { grid-row: 1 / -1; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--chrome); border-right: 1px solid var(--line); }
-.side-head { flex: none; display: flex; align-items: center; height: 56px; padding: 0 14px; }
+.side-head { flex: none; display: flex; align-items: center; height: 56px; padding: 0 10px 0 15px; } /* logo, altındaki başlık ve simgelerle aynı hizada başlar */
 .side-head > .brand { flex: 1; }
 :is(.side-head > .icon-btn, .menu-button) { display: none; } /* yalnızca dar pencerede */
 .sidebar { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 8px 8px 0; }
@@ -699,7 +701,7 @@ textarea.code { font-family: var(--mono); font-size: 14px; line-height: 1.55; ta
 
 .template-list .records { margin: 0 -10px; padding: 0; }
 
-/* ---------- Şifreler ---------- */
+/* ---------- Bilgiler ---------- */
 .secrets { gap: 10px; }
 .vault-form { display: grid; gap: 13px; max-width: 560px; padding: 20px; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .vault-form h3 { font-size: 18px; letter-spacing: -.015em; }
@@ -941,7 +943,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .topbar { gap: 8px; }
   .save-state[data-kind="saved"] { display: none; }
   .start { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .start-side { gap: 12px; padding: 18px 24px; background-size: 220px, auto; background-position: right -40px top -20px, 0 0; }
+  .start-side { gap: 12px; padding: 18px 24px; background-size: 220px; background-position: right -40px top -20px; }
   .start-lead { max-width: none; margin: 0; font-size: 20px; }
   .facts { display: none; }
   .start-main { align-items: start; padding: 22px 24px; }
@@ -2184,6 +2186,10 @@ window.WN = window.WN || {};
     ${TEMPLATES.map(([id, title, lines]) => `INSERT INTO templates VALUES ('${id}', '${title}', '${lines.join('\n')}',
       strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));`).join('\n')}
     `,
+    // Küçültülmüş PNG, data: adresi olarak; '' = logo yok.
+    `
+    ALTER TABLE projects ADD COLUMN logo TEXT NOT NULL DEFAULT '';
+    `,
   ];
 
   let engine = null;
@@ -2372,9 +2378,12 @@ window.WN = window.WN || {};
       });
     }
 
+    /** logo: WN.logo'nun küçülttüğü PNG ya da ''. */
+    setProjectLogo(id, logo) { this.db.run('UPDATE projects SET logo = ?, updated_at = ? WHERE id = ?', [logo, now(), id]); }
+
     deleteProject(id) { this.db.run('DELETE FROM projects WHERE id = ?', [id]); }
 
-    /** Projedeki not, şifre kaydı, link, iş, günlük kaydı, ortam, yayın ve komut sayısı. */
+    /** Projedeki not, bilgi kaydı, link, iş, günlük kaydı, ortam, yayın ve komut sayısı. */
     counts(projectId) {
       return this.db.get(
         `SELECT (SELECT COUNT(*) FROM notes WHERE project_id = ?1) AS notes, (SELECT COUNT(*) FROM secrets WHERE project_id = ?1) AS secrets,
@@ -2434,7 +2443,7 @@ window.WN = window.WN || {};
     deleteLink(id) { this.db.run('DELETE FROM links WHERE id = ?', [id]); }
 
     // ---- Ortamlar ve yayınlar
-    /** Projenin ortamları sırasıyla; secrets: bağlı şifre kayıtlarının kimliği, başlığı ve türü. */
+    /** Projenin ortamları sırasıyla; secrets: bağlı bilgi kayıtlarının kimliği, başlığı ve türü. */
     environments(projectId) {
       const secrets = Map.groupBy(this.db.all(
         `SELECT l.environment_id, s.id, s.title, s.kind FROM environment_secrets l JOIN secrets s ON s.id = l.secret_id
@@ -2443,7 +2452,7 @@ window.WN = window.WN || {};
         .map((row) => ({ ...row, secrets: secrets.get(row.id) ?? [] }));
     }
 
-    /** secrets: bağlanacak şifre kayıtlarının kimlikleri. position: 0'dan başlayan sıra; verilmezse sona eklenir. */
+    /** secrets: bağlanacak bilgi kayıtlarının kimlikleri. position: 0'dan başlayan sıra; verilmezse sona eklenir. */
     saveEnvironment({ id, project_id: projectId, name, url, server, secrets, position }) {
       const key = id ?? newId();
       this.db.transaction(() => {
@@ -2635,7 +2644,7 @@ window.WN = window.WN || {};
     deleteSecret(id) { this.db.run('DELETE FROM secrets WHERE id = ?', [id]); }
 
     // ---- Özet sayfası (arşivdeki projeler sayılmaz)
-    /** createdSince: grafiğin başlangıcı; oldBefore: bundan beri güncellenmeyen şifre kayıtları listelenir. İkisi de ISO tarih. */
+    /** createdSince: grafiğin başlangıcı; oldBefore: bundan beri güncellenmeyen bilgi kayıtları listelenir. İkisi de ISO tarih. */
     overview({ createdSince, oldBefore, recentLimit = 6 }) {
       const totals = (table) => new Map(this.db.all(
         `SELECT project_id, COUNT(*) AS count, MAX(updated_at) AS last FROM ${table} GROUP BY project_id`)
@@ -2683,7 +2692,7 @@ window.WN = window.WN || {};
       };
       return {
         projects: select(
-          `SELECT p.id, p.name, p.folder, p.status, p.archived FROM
+          `SELECT p.id, p.name, p.folder, p.status, p.archived, p.logo FROM
              (SELECT p.*, COALESCE((SELECT group_concat(tag, ' ') FROM project_tags t WHERE t.project_id = p.id), '') AS tags
               FROM projects p) p`,
           "p.name || ' ' || COALESCE(p.folder, '') || ' ' || p.description || ' ' || p.tags", 'p.name'),
@@ -2710,7 +2719,7 @@ window.WN = window.WN || {};
           `SELECT r.*, p.name AS project FROM (${RELEASES}) r JOIN projects p ON p.id = r.project_id`,
           "r.version || ' ' || r.detail", 'r.day DESC, r.created_at DESC'),
         secrets: select(
-          'SELECT s.id, s.project_id, s.title, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
+          'SELECT s.id, s.project_id, s.title, s.kind, s.url, p.name AS project FROM secrets s JOIN projects p ON p.id = s.project_id',
           "s.title || ' ' || s.url", 's.title'),
       };
     }
@@ -3606,15 +3615,15 @@ window.WN = window.WN || {};
 })(window.WN);
 
 /*
- * Çalışma alanı logosu. Seçilen görsel küçültülüp PNG'ye çevrilir ve veritabanının ayarlarında saklanır;
+ * Çalışma alanı ve proje logoları. Seçilen görsel küçültülüp PNG'ye çevrilir ve veritabanında saklanır;
  * özgün dosyaya bağlı kalmaz, çalışma alanıyla ve yedeklerle birlikte taşınır.
  */
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, reportError } = WN.ui;
+  const { el, icon, button, projectIcon, reportError } = WN.ui;
 
-  // Menüde en çok 92×38 px görünür; yüksek çözünürlüklü ekranlar için yaklaşık dört katı saklanır.
+  // Ekranda en çok 92×38 px görünür; yüksek çözünürlüklü ekranlar için yaklaşık dört katı saklanır.
   const MAX_WIDTH = 368;
   const MAX_HEIGHT = 144;
   const MAX_FILE = 10 * 1024 * 1024;
@@ -3644,20 +3653,27 @@ window.WN = window.WN || {};
     }
   }
 
-  /** Logo varsa beyaz zeminli görsel, yoksa WorkNote simgesi. Veritabanından gelen değer PNG değilse kullanılmaz. */
-  function mark(value) {
-    return value?.startsWith(PNG) ? el('span.logo-tile', {}, el('img', { src: value, alt: '' })) : icon('logo');
+  /** Beyaz zeminli logo; yoksa null. small: satır içinde, simge boyunda. Veritabanından gelen değer PNG değilse kullanılmaz. */
+  function tile(value, { small = false } = {}) {
+    return value?.startsWith(PNG) ? el(`span.logo-tile${small ? '.small' : ''}`, {}, el('img', { src: value, alt: '' })) : null;
   }
 
-  /** Ayarlar'daki logo alanı. value(): seçili logo ya da ''. */
-  function field(initial) {
+  /** Çalışma alanının işareti: logosu, yoksa WorkNote simgesi. */
+  const mark = (value) => tile(value) ?? icon('logo');
+
+  /** Menüde ve aramada projenin işareti: logosu, yoksa klasör simgesi. Klasör bulunamadıysa uyarı simgesi logonun yerine geçer. */
+  const projectMark = (project, missing) => (missing ? null : tile(project.logo, { small: true })) ?? icon(projectIcon(project, missing));
+
+  /** Logo seçme alanı. fallback: logo yokken önizlemede duran simge. value(): seçili logo ya da ''. */
+  function field(initial, { id, hint, fallback = null }) {
     let value = initial;
-    const $input = el('input', { type: 'file', id: 'workspace-logo', accept: 'image/png,image/jpeg,image/webp,image/svg+xml' }).prop('hidden', true);
+    const $input = el('input', { type: 'file', id, accept: 'image/png,image/jpeg,image/webp,image/svg+xml' }).prop('hidden', true);
     const $row = el('div.logo-field');
 
     function draw() {
+      const preview = tile(value) ?? fallback;
       $row.empty().append(
-        el('span.logo-preview', {}, mark(value)),
+        preview && el('span.logo-preview', {}, preview),
         button(value ? 'Logoyu değiştir' : 'Logo seç', { click: () => $input[0].click() }),
         value && button('Logoyu kaldır', { click: () => { value = ''; draw(); } }));
     }
@@ -3677,12 +3693,20 @@ window.WN = window.WN || {};
     return {
       value: () => value,
       $node: el('div.field', {},
-        el('label.form-label', { for: 'workspace-logo', text: 'Logo' }), $row, $input,
-        el('p.form-text', { text: 'Menünün üstünde ve son çalışma alanları listesinde görünür. PNG, JPG, WebP veya SVG.' })),
+        el('label.form-label', { for: id, text: 'Logo' }), $row, $input,
+        el('p.form-text', { text: `${hint} PNG, JPG, WebP veya SVG.` })),
     };
   }
 
-  WN.logo = { fromFile, mark, field };
+  const workspaceField = (initial) => field(initial, {
+    id: 'workspace-logo', hint: 'Menünün üstünde ve son çalışma alanları listesinde görünür.', fallback: icon('logo'),
+  });
+
+  const projectField = (initial = '') => field(initial, {
+    id: 'project-logo', hint: 'Proje adının yanında, menüde ve Özet\'te görünür; kare logo küçükken daha iyi okunur.',
+  });
+
+  WN.logo = { tile, mark, projectMark, workspaceField, projectField };
 })(window.WN);
 
 /* Açılış ekranı: klasör seçme, son çalışma alanları ve yeni çalışma alanı kurulumu. */
@@ -3853,9 +3877,9 @@ window.WN = window.WN || {};
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, checkbox, select, status, projectIcon, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, status, toast, reportError, modal, confirm } = WN.ui;
 
-  const TABS = [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Şifreler'], ['files', 'Dosyalar']];
+  const TABS = [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Bilgiler'], ['files', 'Dosyalar']];
   const PAGES = { today: 'Bugün', journal: 'Günlük', overview: 'Özet' };
   const STATUSES = [
     ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
@@ -4141,23 +4165,25 @@ window.WN = window.WN || {};
       title: missing ? 'Klasörü bulunamadı' : label,
       on: { click: () => open(project.id) },
     },
-    icon(projectIcon(project, missing)),
+    WN.logo.projectMark(project, missing),
     el('span.project-name', { text: project.name }),
     !!project.pinned && icon('pin'), !!project.archived && el('small', { text: 'arşiv' })));
   }
 
   function newProject() {
     const $name = el('input', { type: 'text', maxlength: 120 });
+    const logo = WN.logo.projectField();
     const source = WN.source.field();
     modal({
       title: 'Yeni proje',
-      body: [field('Proje adı', $name, 'Kök klasörde bu adla yeni bir klasör açılır.'), source.$node],
+      body: [field('Proje adı', $name, 'Kök klasörde bu adla yeni bir klasör açılır.'), logo.$node, source.$node],
       submit: 'Projeyi oluştur',
       onSubmit: async () => {
         const name = $name.val().trim();
         if (!name) throw new WN.UserError('Proje adını yazın.');
         if (!(await canLeave())) return;
         const id = await ws.createProjectFolder(name);
+        ws.repo.setProjectLogo(id, logo.value());
         await source.save(id);
         await ws.save();
         renderSidebar();
@@ -4179,6 +4205,7 @@ window.WN = window.WN || {};
     const $tags = el('input', { type: 'text', val: project.tags.join(', ') });
     const $description = el('textarea', { rows: 3, val: project.description });
     const $folder = select(folders, project.folder);
+    const logo = WN.logo.projectField(project.logo);
     const source = WN.source.field(project.id);
     const pinned = checkbox('Listenin başına sabitle', project.pinned);
     const archived = checkbox('Arşivle (listede gizlenir, kayıtlar kalır)', project.archived);
@@ -4187,6 +4214,7 @@ window.WN = window.WN || {};
       title: 'Projeyi düzenle',
       body: [
         field('Proje adı', $name),
+        logo.$node,
         el('div.field-row', {}, field('Durum', $status), field('Etiketler', $tags, 'Virgülle ayırın.')),
         field('Açıklama', $description),
         !isGeneral && field('Klasör', $folder, 'Klasörün adını Windows\'ta değiştirdiyseniz yeni adı buradan seçin; kayıtlar ona bağlanır.'),
@@ -4197,7 +4225,7 @@ window.WN = window.WN || {};
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
             title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, şifreleri, linkleri, komutları ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
+            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, bilgi kayıtları, linkleri, komutları ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
             submit: 'Kayıtları sil',
           });
           if (!accepted) return;
@@ -4224,6 +4252,7 @@ window.WN = window.WN || {};
           pinned: pinned.$input.prop('checked'),
           archived: archived.$input.prop('checked'),
         });
+        ws.repo.setProjectLogo(project.id, logo.value());
         await source.save(project.id);
         await ws.syncFolders();
         await ws.save();
@@ -4362,7 +4391,7 @@ window.WN = window.WN || {};
     const missing = ws.missing.has(project.id);
     const label = STATUSES.find(([key]) => key === project.status)[1];
     $main.find('.project-head').empty().append(
-      el('div.project-title', {},
+      el('div.project-title', {}, WN.logo.tile(project.logo),
         el('div.project-identity', {},
           el('div.project-line', {},
             el('h1', { text: project.name }),
@@ -4438,7 +4467,7 @@ window.WN = window.WN || {};
   const QUIET_DAYS = 90;
   const OLD_SECRET_DAYS = 365;
   const ONGOING = ['active', 'testing']; // uzun süre kayıt girilmemesi yalnızca bu durumlarda dikkat ister
-  const SERIES = [['notes', 'Not'], ['secrets', 'Şifre']];
+  const SERIES = [['notes', 'Not'], ['secrets', 'Bilgi']];
 
   // Sayfa her açıldığında sıfırlanmasın diye burada tutulan görünüm tercihleri
   let sort = { key: 'last', desc: true };
@@ -4523,7 +4552,7 @@ window.WN = window.WN || {};
       stat('Proje', folders.length, ongoing ? `${number(ongoing)} proje geliştirme ya da testte` : 'Süren proje yok'),
       stat('Açık iş', sum(projects, 'tasks'), done ? `${number(done)} iş bitti` : 'Biten iş yok'),
       stat('Not', sum(projects, 'notes'), spread('notes')),
-      stat('Şifre kaydı', sum(projects, 'secrets'), spread('secrets')),
+      stat('Bilgi kaydı', sum(projects, 'secrets'), spread('secrets')),
       stat('Dosya', sum(projects, 'files'), ws.scanning ? 'Taranıyor…' : 'Adları aranabilir'));
   }
 
@@ -4564,7 +4593,7 @@ window.WN = window.WN || {};
           el('span.spacer'),
           total > 0 && !chartAsTable && el('ul.legend', {}, SERIES.map(([key, label]) => el('li', {}, el(`span.swatch.series-${key}`), label))),
           total > 0 && toggle),
-        total === 0 ? el('p.card-empty', { text: `Son ${WEEKS} haftada eklenen not veya şifre yok. Ekledikçe haftalık dağılımı burada görünür.` })
+        total === 0 ? el('p.card-empty', { text: `Son ${WEEKS} haftada eklenen not veya bilgi yok. Ekledikçe haftalık dağılımı burada görünür.` })
           : chartAsTable ? weekTable(weeks) : plot(weeks));
     }
     draw();
@@ -4593,7 +4622,7 @@ window.WN = window.WN || {};
 
     return el('div.plot-wrap', {},
       el('div.plot', {
-        tabindex: '0', role: 'group', 'aria-label': 'Haftalara göre eklenen not ve şifre kayıtları. Haftalar arasında sol ve sağ ok tuşlarıyla gezinin.',
+        tabindex: '0', role: 'group', 'aria-label': 'Haftalara göre eklenen not ve bilgi kayıtları. Haftalar arasında sol ve sağ ok tuşlarıyla gezinin.',
         on: {
           pointerleave: () => activate(-1),
           blur: () => activate(-1),
@@ -4620,7 +4649,7 @@ window.WN = window.WN || {};
 
   // ---- Projeler
   // Alan (açılacak sekme de odur) ve birim
-  const COUNTS = [['tasks', 'açık iş'], ['notes', 'not'], ['secrets', 'şifre'], ['files', 'dosya']];
+  const COUNTS = [['tasks', 'açık iş'], ['notes', 'not'], ['secrets', 'bilgi'], ['files', 'dosya']];
 
   /** Kartlar ya da sıralanabilir tablo; ikisi de aynı sırayı ve aynı satır sınırını kullanır. */
   function projectList({ ws, statuses }, projects) {
@@ -4631,7 +4660,7 @@ window.WN = window.WN || {};
       ['status', 'Durum', (a, b) => order(a) - order(b)],
       ['tasks', 'Açık iş', (a, b) => a.tasks - b.tasks],
       ['notes', 'Not', (a, b) => a.notes - b.notes],
-      ['secrets', 'Şifre', (a, b) => a.secrets - b.secrets],
+      ['secrets', 'Bilgi', (a, b) => a.secrets - b.secrets],
       ['files', 'Dosya', (a, b) => (a.files ?? -1) - (b.files ?? -1)],
       ['last', 'Son kayıt', (a, b) => (a.last ?? '').localeCompare(b.last ?? '')],
     ];
@@ -4674,7 +4703,7 @@ window.WN = window.WN || {};
       const missing = ws.missing.has(project.id);
       return el('tr', { on: open(project) },
         el('td.name', {},
-          el('p', {}, link(project), !!project.pinned && icon('pin')),
+          el('p', {}, WN.logo.tile(project.logo, { small: true }), link(project), !!project.pinned && icon('pin')),
           project.tags.length > 0 && el('small', { text: project.tags.join(', ') })),
         el('td', {}, badge(project, missing)),
         COUNTS.map((column) => el('td.num', { 'data-key': column[0], 'data-label': column[1] }, count(project, column))),
@@ -4685,7 +4714,7 @@ window.WN = window.WN || {};
     function projectCard(project) {
       const total = project.tasks + project.doneTasks;
       return el('li.project-card', { on: open(project) },
-        el('header', {}, link(project), !!project.pinned && icon('pin'), el('span.spacer'), badge(project, ws.missing.has(project.id))),
+        el('header', {}, WN.logo.tile(project.logo, { small: true }), link(project), !!project.pinned && icon('pin'), el('span.spacer'), badge(project, ws.missing.has(project.id))),
         el('small.project-about', { text: project.tags.join(', ') || project.description || (project.folder === '' ? 'Projeye bağlı olmayan kayıtlar' : 'Etiket yok') }),
         el('div.project-progress', {}, total > 0 && meter(project.doneTasks, total),
           el('small', { text: total ? `${number(project.doneTasks)}/${number(total)} iş bitti` : 'Henüz iş yok' })),
@@ -4734,14 +4763,14 @@ window.WN = window.WN || {};
       },
       !ws.repo.vaultParams() && {
         title: 'Şifre kasası kurulmadı',
-        text: 'Şifre kaydetmek için önce ana parola belirleyin.', links: [['Ana parola belirle', [general.id, 'secrets']]],
+        text: 'Bilgi kaydetmek için önce ana parola belirleyin.', links: [['Ana parola belirle', [general.id, 'secrets']]],
       },
       late.length && {
         title: `${late.length} işin son tarihi geçti`,
         links: late.map((task) => [task.title, [task.project_id, 'tasks', { taskId: task.id }], task.project]),
       },
       oldSecrets.length && {
-        title: `${oldSecrets.length} şifre kaydı bir yıldır güncellenmedi`,
+        title: `${oldSecrets.length} bilgi kaydı bir yıldır güncellenmedi`,
         links: oldSecrets.map((row) => [row.title, [row.project_id, 'secrets', { secretId: row.id }], row.project]),
       },
       quiet.length && {
@@ -4935,7 +4964,7 @@ window.WN = window.WN || {};
         $waitingField,
         el('div.field-row', {}, field('Son tarih', $due), field('Talep linki', $url)),
         priority.$node,
-        field('Ayrıntı', $detail, 'Şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'),
+        field('Ayrıntı', $detail, 'Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.'),
       ],
       extra: task.id && button('İşi sil', {
         variant: 'danger', icon: 'trash', click: async () => {
@@ -5553,7 +5582,7 @@ window.WN = window.WN || {};
             button('Ortam ekle', { small: true, click: () => edit(null, environments) }))),
         environments.length
           ? el('ul.environment-list', {}, environments.map((environment) => item(environment, environments, releases.find((release) => release.environment_id === environment.id))))
-          : el('p.card-empty', { text: 'Test ve canlı ortamı ekleyin: adresi, sunucusu, şifre kayıtları ve yayındaki sürümü burada durur.' }));
+          : el('p.card-empty', { text: 'Test ve canlı ortamı ekleyin: adresi, sunucusu, bilgi kayıtları ve yayındaki sürümü burada durur.' }));
     }
 
     /** last: ortamdaki son yayın; yayındaki sürüm odur. */
@@ -5569,8 +5598,8 @@ window.WN = window.WN || {};
           iconButton(`${name} ortamını düzenle`, 'edit', () => edit(environment, environments))),
         url && line('Adres', el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: WN.shortUrl(url), title: url })),
         server && line('Sunucu', el('span.environment-server', { text: server }), iconButton('Sunucuyu kopyala', 'copy', () => copy(server, 'Sunucu kopyalandı.'))),
-        secrets.length > 0 && line('Şifreler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
-          type: 'button', text: secret.title, title: 'Şifre kaydını aç', on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
+        secrets.length > 0 && line('Bilgiler', el('span.environment-secrets', {}, secrets.map((secret) => el('button.link', {
+          type: 'button', text: secret.title, title: 'Bilgi kaydını aç', on: { click: () => WN.shell.open(project.id, 'secrets', { secretId: secret.id }) },
         })))),
         el('footer', {},
           el('small', { text: last ? `Son yayın: ${WN.formatPastDay(WN.fromDayKey(last.day))}` : 'Yayın kaydı yok', title: last && WN.formatLongDay(WN.fromDayKey(last.day)) }),
@@ -5597,17 +5626,17 @@ window.WN = window.WN || {};
           others.length ? el('div.field-row', {}, $nameField, field('Sıra', $place)) : $nameField,
           suggest($name, NAMES.filter((name) => !others.some((other) => WN.fold(other.name) === WN.fold(name)))),
           field('Adres', $url),
-          field('Sunucu', $server, 'Şifrelenmez. Parolaları Şifreler sekmesine kaydedin.'),
-          el('div.field', { role: 'group', 'aria-label': 'Şifre kayıtları' },
-            el('span.form-label', { text: 'Şifre kayıtları' }),
+          field('Sunucu', $server, 'Şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.'),
+          el('div.field', { role: 'group', 'aria-label': 'Bilgi kayıtları' },
+            el('span.form-label', { text: 'Bilgi kayıtları' }),
             secrets.length ? el('ul.pick-list', {}, secrets.map(({ $input, title, kind, url }) => el('li', {}, el('label.form-check', {}, $input,
               el('span', {}, el('strong', { text: title }), el('small', { text: [WN.views.secrets.kindOf(kind)[1], url].filter(Boolean).join(' · ') })))))) : null,
-            el('p.form-text', { text: secrets.length ? 'Seçtikleriniz ortamın kartında görünür; şifre yine kasada kalır.' : 'Bu projede şifre kaydı yok. Şifreler sekmesinde ekledikten sonra burada seçebilirsiniz.' })),
+            el('p.form-text', { text: secrets.length ? 'Seçtikleriniz ortamın kartında görünür; şifre yine kasada kalır.' : 'Bu projede bilgi kaydı yok. Bilgiler sekmesinde ekledikten sonra burada seçebilirsiniz.' })),
         ],
         extra: environment && button('Ortamı sil', {
           variant: 'danger', icon: 'trash', click: async () => {
             const accepted = await confirm({
-              title: 'Ortam silinsin mi?', text: `"${environment.name}" ortamı silinir. Yayın geçmişi ve şifre kayıtları kalır.`, submit: 'Ortamı sil',
+              title: 'Ortam silinsin mi?', text: `"${environment.name}" ortamı silinir. Yayın geçmişi ve bilgi kayıtları kalır.`, submit: 'Ortamı sil',
             });
             if (!accepted) return;
             dialog.close();
@@ -5759,7 +5788,7 @@ window.WN = window.WN || {};
         wide: true,
         body: [
           el('div.field-row', {}, field('Ad', $title, 'Boş bırakırsanız ilk satır görünür.'), field('Tür', $kind)),
-          field('Metin', $body, 'Şifrelenmez. Parola geçen bağlantı cümlelerini Şifreler sekmesine kaydedin.'),
+          field('Metin', $body, 'Şifrelenmez. Parola geçen bağlantı cümlelerini Bilgiler sekmesine kaydedin.'),
         ],
         extra: snippet && button('Komutu sil', {
           variant: 'danger', icon: 'trash', click: async () => {
@@ -5794,7 +5823,7 @@ window.WN = window.WN || {};
   WN.snippets = { card, iconOf };
 })(window.WN);
 
-/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar, komutlar ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar, komutlar ve kaynak kod, altında projenin açık işleri, notları, bilgi kayıtları ve dosyaları. */
 (function (WN) {
   'use strict';
 
@@ -5840,13 +5869,13 @@ window.WN = window.WN || {};
           empty: 'Bu projede henüz not yok.',
         })), el('div.overview-column', {},
         card({
-          title: 'Şifreler',
+          title: 'Bilgiler',
           rows: secrets.map((row) => ({
             title: row.title, detail: [WN.views.secrets.kindOf(row.kind)[1], row.url].filter(Boolean).join(' · '), click: () => go('secrets', { secretId: row.id }),
           })),
           more: secrets.length > ROWS && `Tümünü göster (${secrets.length})`,
           showMore: () => go('secrets'),
-          empty: 'Bu projede kayıtlı şifre yok.',
+          empty: 'Bu projede kayıtlı bilgi yok.',
         }),
         fileCard(context, go))));
     $host.find('.highlight')[0]?.scrollIntoView({ block: 'nearest' });
@@ -5880,11 +5909,11 @@ window.WN = window.WN || {};
   }
 
   // ---- Linkler
-  /** Projenin şifre kayıtlarında ve notlarında geçen, henüz link olarak eklenmemiş adresler. */
+  /** Projenin bilgi kayıtlarında ve notlarında geçen, henüz link olarak eklenmemiş adresler. */
   function foundAddresses(ws, project, links) {
     const seen = new Set(links.map((link) => link.url));
     const all = [
-      ...ws.repo.secrets(project.id).map((row) => ({ title: row.title, url: WN.safeUrl(row.url), source: 'Şifreler' })),
+      ...ws.repo.secrets(project.id).map((row) => ({ title: row.title, url: WN.safeUrl(row.url), source: 'Bilgiler' })),
       ...ws.repo.notes(project.id).flatMap((note) => WN.findUrls(note.body).map((found) => ({ ...found, source: `Not: ${note.title}` }))),
     ];
     return all.filter(({ url }) => url && !seen.has(url) && seen.add(url)).map((row) => ({ ...row, title: row.title || WN.shortUrl(row.url) }));
@@ -5908,7 +5937,7 @@ window.WN = window.WN || {};
           links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
           el('span.spacer'),
           found.length > 0 && button(`Kayıtlardan seç (${found.length})`, {
-            small: true, title: 'Şifre kayıtlarında ve notlarda geçen adresler', click: () => pick(found),
+            small: true, title: 'Bilgi kayıtlarında ve notlarda geçen adresler', click: () => pick(found),
           }),
           button('Link ekle', { small: true, variant: links.length ? '' : 'primary', click: () => edit(null) })),
         links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
@@ -5970,7 +5999,7 @@ window.WN = window.WN || {};
       modal({
         title: 'Kayıtlardaki adresler',
         body: [
-          el('p.hint', { text: 'Şifre kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.' }),
+          el('p.hint', { text: 'Bilgi kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.' }),
           rows.length > 1 && el('label.form-check', {}, $all, el('strong', { text: 'Tümünü seç' })),
           el('ul.pick-list', { on: { change: sync } }, rows.map(({ $node }) => $node)),
         ],
@@ -6448,7 +6477,7 @@ window.WN = window.WN || {};
           iconButton('Şablon olarak kaydet', 'template-add', saveAsTemplate)),
         $body,
         $links,
-        el('p.hint.note-foot', { text: 'Notlar şifrelenmez. Parolaları Şifreler sekmesine kaydedin.' }));
+        el('p.hint.note-foot', { text: 'Notlar şifrelenmez. Parolaları Bilgiler sekmesine kaydedin.' }));
       renderActions();
       renderList();
       update();
@@ -6484,7 +6513,7 @@ window.WN = window.WN || {};
   WN.views.notes = { render, importText };
 })(window.WN);
 
-/* Şifreler sekmesi. Başlık, tür ve adres açık; kullanıcı adı, şifre ve ek bilgi kasa açılmadan okunamaz. */
+/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre ve ek bilgi kasa açılmadan okunamaz. */
 (function (WN) {
   'use strict';
 
@@ -6556,7 +6585,7 @@ window.WN = window.WN || {};
         },
       },
     },
-    el('div', {}, el('strong', { text: 'Kasa kilitli' }), el('p.hint', { text: 'Şifreleri görmek ve eklemek için açın.' })),
+    el('div', {}, el('strong', { text: 'Kasa kilitli' }), el('p.hint', { text: 'Kullanıcı adı ve şifreleri görmek, kayıt eklemek için açın.' })),
     $password, $submit, $error);
   }
 
@@ -6582,12 +6611,12 @@ window.WN = window.WN || {};
     $host.empty();
     if (!unlocked) $host.append(unlockBar());
     else {
-      $host.append(el('div.secrets-bar', {}, el('h2', { text: rows.length ? `${rows.length} kayıt` : 'Şifreler' }), el('span.spacer'),
+      $host.append(el('div.secrets-bar', {}, el('h2', { text: rows.length ? `${rows.length} kayıt` : 'Bilgiler' }), el('span.spacer'),
         button('Yeni kayıt', { icon: 'plus', variant: 'primary', click: () => edit(context, null) })));
     }
 
     if (!rows.length) {
-      $host.append(el('div.card', {}, empty('vault', 'Bu projede kayıtlı şifre yok', unlocked
+      $host.append(el('div.card', {}, empty('vault', 'Bu projede kayıtlı bilgi yok', unlocked
         ? 'Web girişi, veritabanı, sunucu ya da API anahtarı ekleyebilirsiniz.'
         : 'Kayıt eklemek için önce kasayı açın.')));
       return;
@@ -6862,11 +6891,11 @@ window.WN = window.WN || {};
   WN.views.files = { render, entries };
 })(window.WN);
 
-/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, ortamlar, komutlar, notlar, günlük ve yayın kayıtları, şifre başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
+/* Üst çubuktaki genel arama (Ctrl+K): projeler, işler, linkler, ortamlar, komutlar, notlar, günlük ve yayın kayıtları, bilgi kayıtlarının başlıkları, dosya adları ve isteğe bağlı dosya içeriği. */
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, projectIcon, fileIcon } = WN.ui;
+  const { el, icon, button, fileIcon } = WN.ui;
 
   /** Eşleşmenin çevresinden kısa bir parça. */
   function snippet(text, query) {
@@ -6901,9 +6930,10 @@ window.WN = window.WN || {};
       WN.shell.open(...target);
     }
 
-    function result(iconName, title, detail, target) {
+    /** mark: simge adı ya da hazır öğe (proje logosu). */
+    function result(mark, title, detail, target) {
       return el('li', {}, el('button.result', { type: 'button', on: { click: () => go(...target) } },
-        icon(iconName), el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
+        typeof mark === 'string' ? icon(mark) : mark, el('span.result-text', {}, el('strong', { text: title }), detail && el('small', { text: detail }))));
     }
 
     /** Link, projeye gitmeden doğrudan yeni sekmede açılır. */
@@ -6923,7 +6953,7 @@ window.WN = window.WN || {};
       const found = ws.repo.search(query);
       const files = ws.searchFiles(query);
       const groups = [
-        group('Projeler', found.projects.map((row) => result(projectIcon(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id]))),
+        group('Projeler', found.projects.map((row) => result(WN.logo.projectMark(row, ws.missing.has(row.id)), row.name, row.archived ? 'Arşivde' : '', [row.id]))),
         group('İşler', found.tasks.map((row) => result('task', row.title,
           [row.project, WN.tasks.statusOf(row.status)[1], row.waiting_for || row.detail.slice(0, 140)].filter(Boolean).join(' · '), [row.project_id, 'tasks', { taskId: row.id }]))),
         group('Linkler', found.links.map(linkResult)),
@@ -6934,7 +6964,7 @@ window.WN = window.WN || {};
         group('Günlük', found.entries.map((row) => result('entry', snippet(row.text, query), `${row.project} · ${WN.formatLongDay(WN.fromDayKey(row.day))}`, [null, 'journal', { day: row.day, entryId: row.id }]))),
         group('Yayınlar', found.releases.map((row) => result('release', `${row.version} · ${row.environment}`,
           [row.project, WN.formatLongDay(WN.fromDayKey(row.day)), row.detail.slice(0, 140)].filter(Boolean).join(' · '), [null, 'journal', { day: row.day, entryId: row.id }]))),
-        group('Şifreler', found.secrets.map((row) => result('key', row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
+        group('Bilgiler', found.secrets.map((row) => result(WN.views.secrets.kindOf(row.kind)[2], row.title, [row.project, row.url].filter(Boolean).join(' · '), [row.project_id, 'secrets', { secretId: row.id }]))),
         group('Dosya adları', files.map(({ project, path }) => result(fileIcon(path), path.split('/').at(-1), `${project.name} · ${path}`, [project.id, 'files', { path }]))),
       ].filter(Boolean);
 
@@ -7018,7 +7048,7 @@ window.WN = window.WN || {};
     const { repo } = ws;
     const hasVault = !!repo.vaultParams();
     const $name = el('input', { type: 'text', val: repo.setting('name'), maxlength: 80 });
-    const logo = WN.logo.field(repo.setting('logo'));
+    const logo = WN.logo.workspaceField(repo.setting('logo'));
     const $path = el('input', { type: 'text', val: repo.setting('rootPath'), placeholder: `C:\\...\\${ws.root.name}`, spellcheck: 'false' });
     const $autoLock = select(LOCK_OPTIONS, repo.setting('autoLockMinutes')).attr('id', 'auto-lock');
     const $ignored = el('textarea', { rows: 2, val: repo.setting('ignored'), spellcheck: 'false' });
@@ -7065,9 +7095,9 @@ window.WN = window.WN || {};
           hasVault ? [
             line(el('strong', { text: 'Ana parola' }), 'Bütün projelerdeki şifreler bu parolayla açılır.',
               button('Ana parolayı değiştir', { click: () => changePassword(ws) })),
-            line(el('strong', { text: 'Parolayı unuttuysanız' }), 'Sıfırlamak bütün şifre kayıtlarını siler. Notlara ve dosyalara dokunmaz.',
+            line(el('strong', { text: 'Parolayı unuttuysanız' }), 'Sıfırlamak bütün projelerin Bilgiler sekmesindeki kayıtları siler. Notlara ve dosyalara dokunmaz.',
               button('Kasayı sıfırla', { variant: 'danger', click: () => resetVault(ws, dialog) })),
-          ] : el('p.hint', { text: 'Kasa henüz kurulmadı. Herhangi bir projenin Şifreler sekmesinden kurabilirsiniz.' })],
+          ] : el('p.hint', { text: 'Kasa henüz kurulmadı. Herhangi bir projenin Bilgiler sekmesinden kurabilirsiniz.' })],
         ['Dosya taraması', 'search',
           field('Yok sayılan klasörler', $ignored, 'Virgülle ayırın. Nokta veya $ ile başlayan klasörler her zaman atlanır.'),
           $scan],
@@ -7113,7 +7143,7 @@ window.WN = window.WN || {};
   async function restore(ws, backup, dialog) {
     const accepted = await confirm({
       title: 'Yedek geri yüklensin mi?',
-      text: `Tüm işler, günlük kayıtları, notlar, şifreler, linkler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
+      text: `Tüm işler, günlük kayıtları, notlar, bilgi kayıtları, linkler ve ayarlar ${WN.formatDate(backup.date)} tarihindeki haline döner. Şu anki durum önce yedeklenir. Ana parola da o tarihteki parola olur.`,
       submit: 'Geri yükle',
     });
     if (!accepted) return;
@@ -7154,7 +7184,7 @@ window.WN = window.WN || {};
     const count = ws.repo.secretCount();
     const accepted = await confirm({
       title: 'Kasa sıfırlansın mı?',
-      text: `Bütün projelerdeki ${count} şifre kaydı silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.`,
+      text: `Bütün projelerin Bilgiler sekmesindeki ${count} kayıt silinir ve yeni ana parola belirleyebilirsiniz. Bunu yalnızca ana parolayı unuttuysanız kullanın. Notlara ve dosyalara dokunulmaz.`,
       submit: `${count} kaydı sil ve sıfırla`,
     });
     if (!accepted) return;

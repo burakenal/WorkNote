@@ -2,9 +2,9 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, checkbox, select, status, projectIcon, toast, reportError, modal, confirm } = WN.ui;
+  const { el, icon, button, iconButton, field, checkbox, select, status, toast, reportError, modal, confirm } = WN.ui;
 
-  const TABS = [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Şifreler'], ['files', 'Dosyalar']];
+  const TABS = [['overview', 'Özet'], ['tasks', 'İşler'], ['notes', 'Notlar'], ['secrets', 'Bilgiler'], ['files', 'Dosyalar']];
   const PAGES = { today: 'Bugün', journal: 'Günlük', overview: 'Özet' };
   const STATUSES = [
     ['planned', 'Planlandı'], ['active', 'Geliştirmede'], ['testing', 'Testte'], ['live', 'Canlıda'], ['waiting', 'Beklemede'], ['done', 'Tamamlandı'],
@@ -290,23 +290,25 @@
       title: missing ? 'Klasörü bulunamadı' : label,
       on: { click: () => open(project.id) },
     },
-    icon(projectIcon(project, missing)),
+    WN.logo.projectMark(project, missing),
     el('span.project-name', { text: project.name }),
     !!project.pinned && icon('pin'), !!project.archived && el('small', { text: 'arşiv' })));
   }
 
   function newProject() {
     const $name = el('input', { type: 'text', maxlength: 120 });
+    const logo = WN.logo.projectField();
     const source = WN.source.field();
     modal({
       title: 'Yeni proje',
-      body: [field('Proje adı', $name, 'Kök klasörde bu adla yeni bir klasör açılır.'), source.$node],
+      body: [field('Proje adı', $name, 'Kök klasörde bu adla yeni bir klasör açılır.'), logo.$node, source.$node],
       submit: 'Projeyi oluştur',
       onSubmit: async () => {
         const name = $name.val().trim();
         if (!name) throw new WN.UserError('Proje adını yazın.');
         if (!(await canLeave())) return;
         const id = await ws.createProjectFolder(name);
+        ws.repo.setProjectLogo(id, logo.value());
         await source.save(id);
         await ws.save();
         renderSidebar();
@@ -328,6 +330,7 @@
     const $tags = el('input', { type: 'text', val: project.tags.join(', ') });
     const $description = el('textarea', { rows: 3, val: project.description });
     const $folder = select(folders, project.folder);
+    const logo = WN.logo.projectField(project.logo);
     const source = WN.source.field(project.id);
     const pinned = checkbox('Listenin başına sabitle', project.pinned);
     const archived = checkbox('Arşivle (listede gizlenir, kayıtlar kalır)', project.archived);
@@ -336,6 +339,7 @@
       title: 'Projeyi düzenle',
       body: [
         field('Proje adı', $name),
+        logo.$node,
         el('div.field-row', {}, field('Durum', $status), field('Etiketler', $tags, 'Virgülle ayırın.')),
         field('Açıklama', $description),
         !isGeneral && field('Klasör', $folder, 'Klasörün adını Windows\'ta değiştirdiyseniz yeni adı buradan seçin; kayıtlar ona bağlanır.'),
@@ -346,7 +350,7 @@
         variant: 'danger', icon: 'trash', click: async () => {
           const accepted = await confirm({
             title: 'Proje kayıtları silinsin mi?',
-            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, şifreleri, linkleri, komutları ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
+            text: `"${project.name}" projesinin tüm işleri, günlük ve yayın kayıtları, notları, bilgi kayıtları, linkleri, komutları ve ortamları silinir. Klasörü zaten diskte olmadığı için dosyalara dokunulmaz.`,
             submit: 'Kayıtları sil',
           });
           if (!accepted) return;
@@ -373,6 +377,7 @@
           pinned: pinned.$input.prop('checked'),
           archived: archived.$input.prop('checked'),
         });
+        ws.repo.setProjectLogo(project.id, logo.value());
         await source.save(project.id);
         await ws.syncFolders();
         await ws.save();
@@ -511,7 +516,7 @@
     const missing = ws.missing.has(project.id);
     const label = STATUSES.find(([key]) => key === project.status)[1];
     $main.find('.project-head').empty().append(
-      el('div.project-title', {},
+      el('div.project-title', {}, WN.logo.tile(project.logo),
         el('div.project-identity', {},
           el('div.project-line', {},
             el('h1', { text: project.name }),

@@ -166,6 +166,10 @@
     ${TEMPLATES.map(([id, title, lines]) => `INSERT INTO templates VALUES ('${id}', '${title}', '${lines.join('\n')}',
       strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));`).join('\n')}
     `,
+    // Küçültülmüş PNG, data: adresi olarak; '' = logo yok.
+    `
+    ALTER TABLE projects ADD COLUMN logo TEXT NOT NULL DEFAULT '';
+    `,
   ];
 
   let engine = null;

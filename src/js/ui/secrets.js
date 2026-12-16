@@ -1,4 +1,4 @@
-/* Şifreler sekmesi. Başlık, tür ve adres açık; kullanıcı adı, şifre ve ek bilgi kasa açılmadan okunamaz. */
+/* Bilgiler sekmesi: giriş, sunucu, veritabanı, adres gibi kayıtlar. Başlık, tür ve adres açık; kullanıcı adı, şifre ve ek bilgi kasa açılmadan okunamaz. */
 (function (WN) {
   'use strict';
 
@@ -70,7 +70,7 @@
         },
       },
     },
-    el('div', {}, el('strong', { text: 'Kasa kilitli' }), el('p.hint', { text: 'Şifreleri görmek ve eklemek için açın.' })),
+    el('div', {}, el('strong', { text: 'Kasa kilitli' }), el('p.hint', { text: 'Kullanıcı adı ve şifreleri görmek, kayıt eklemek için açın.' })),
     $password, $submit, $error);
   }
 
@@ -96,12 +96,12 @@
     $host.empty();
     if (!unlocked) $host.append(unlockBar());
     else {
-      $host.append(el('div.secrets-bar', {}, el('h2', { text: rows.length ? `${rows.length} kayıt` : 'Şifreler' }), el('span.spacer'),
+      $host.append(el('div.secrets-bar', {}, el('h2', { text: rows.length ? `${rows.length} kayıt` : 'Bilgiler' }), el('span.spacer'),
         button('Yeni kayıt', { icon: 'plus', variant: 'primary', click: () => edit(context, null) })));
     }
 
     if (!rows.length) {
-      $host.append(el('div.card', {}, empty('vault', 'Bu projede kayıtlı şifre yok', unlocked
+      $host.append(el('div.card', {}, empty('vault', 'Bu projede kayıtlı bilgi yok', unlocked
         ? 'Web girişi, veritabanı, sunucu ya da API anahtarı ekleyebilirsiniz.'
         : 'Kayıt eklemek için önce kasayı açın.')));
       return;

@@ -3,7 +3,7 @@
 
 /* ---------- Değişkenler ----------
    light-dark(açık, koyu) değeri, kullanıldığı öğenin color-scheme'ine göre seçilir.
-   Zemin ve yazı gridir; kırmızı (#da0d16) Kızılay logosundan gelir, yazı rengi logodaki #231e20'nin yumuşatılmış halidir.
+   Zemin ve yazı gridir; kırmızı (#cb3636) iki temada da aynıdır ve TRCollect'in menü kırmızısıdır; yazı rengi Kızılay logosundaki #231e20'nin yumuşatılmış halidir.
    Ekranlar sadedir: beyaz kart, gri yazı, ince çizgi. Dolu kırmızı yalnızca ana düğmede, menüde seçili satırda ve açılış ekranının sol alanındadır; onun dışında
    kırmızı tek bir şeyi gösterir (seçili sekme, geciken iş, canlı ortam, bugünün sütunu). Kart, satır ve başlıklara renkli zemin verilmez.
    Simge, satırları birbirinden ayırmıyorsa ya da tek başına düğme değilse konmaz.
@@ -12,14 +12,14 @@
    oradaki oklch ve saydam renkler burada, kart zeminine düştükleri hex karşılıklarıyla yazılıdır.
    Bizim eklediklerimiz: --brand-ink (TRCollect'in kırmızıları soluk kırmızı zeminde yazı olarak okunmuyor) ve --raised. */
 :root {
-  --brand: light-dark(#da0d16, #cb3636);
-  --brand-hover: light-dark(#bd0a12, #d84a4a);
-  --brand-active: light-dark(#a3070e, #b42d2d);
+  --brand: #cb3636;                                /* ana düğme, logo, seçili menü satırı, açılış ekranının sol alanı; sekme simgesi index.template.html'de */
+  --brand-hover: light-dark(#b42d2d, #d84a4a);
+  --brand-active: light-dark(#9c2626, #b42d2d);
 
   --brand-soft: light-dark(#fdeeee, #391c1f);
   --brand-ink: light-dark(#c0222a, #ff9d98);
-  --nav-current: #cb3636;                          /* yan menüde ve Ayarlar'da seçili satır; iki temada da TRCollect'in menü kırmızısı */
-  --accent: light-dark(#da0d16, #ef4444);          /* yalnızca simge; yazıda --brand-ink */
+  --nav-current: var(--brand);                     /* yan menüde ve Ayarlar'da seçili satır */
+  --accent: light-dark(#cb3636, #ef4444);          /* yalnızca simge; yazıda --brand-ink */
   --bg: light-dark(#f5f5f6, #0e0f11);
   --chrome: light-dark(#ffffff, #080809);          /* yan menü ve üst çubuk */
   --surface: light-dark(#ffffff, #151619);
@@ -111,8 +111,11 @@ a:is(.btn, .icon-btn) { text-decoration: none; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .logo-bg { fill: var(--logo-ground, var(--brand)); stroke: none; }
 .logo-line { stroke: var(--logo-ink, #fff); stroke-width: 2.6; }
-.logo-tile { flex: none; display: grid; place-items: center; min-width: 44px; max-width: 98px; height: 44px; padding: 3px; background: #fff; border-radius: 11px; box-shadow: 0 0 0 1px var(--line-mid); }
+.logo-tile { flex: none; display: grid; place-items: center; min-width: 44px; max-width: 98px; height: 44px; padding: 3px; background: #fff; border-radius: 11px; } /* kenarlıksız: açık temada beyaz zemine karışır, koyu temada koyu yazılı logoyu okutur */
 .logo-tile img { display: block; max-width: 100%; max-height: 38px; }
+.logo-tile.small { min-width: 0; width: 22px; height: 22px; margin: -2px; padding: 1px; border-radius: 6px; } /* satırda 18 px'lik simgenin yerini tutar */
+.logo-tile.small img { width: 20px; height: 20px; object-fit: contain; }
+:is(.project-card, .projects) .logo-tile { margin: -2px 2px -2px 0; } /* başka simge yok; altındaki yazıyla hizalı başlar */
 .spacer { flex: 1; }
 .hint { font-size: 13.5px; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -255,12 +258,11 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 .brand-text > *, .brand > span:not(.logo-tile) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand span { font-size: 17px; font-weight: var(--weight-title); letter-spacing: -.015em; }
 .start { min-height: 100%; display: grid; grid-template-columns: minmax(360px, 5fr) minmax(0, 8fr); background: var(--surface); }
-/* Geniş kırmızı alan karanlıkta göz almasın diye koyu temada daha kısıktır; üzerinde logodaki W'nin silik izi durur. */
+/* Düz kırmızı, iki temada da aynı. Üzerinde logodaki W'nin silik izi durur. */
 .start-side {
   --logo-ground: #fff; --logo-ink: var(--brand);
   --watermark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 7 22 18'%3E%3Cpath d='M8 10l4 12 4-9 4 9 4-12' fill='none' stroke='%23fff' stroke-opacity='.1' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --field: linear-gradient(140deg, light-dark(#dc1d25, #b53131) 0%, light-dark(#c2141c, #952525) 100%);
-  display: flex; flex-direction: column; gap: 24px; padding: 32px; color: #fff; background: var(--watermark) no-repeat right -110px top 110px / 460px, var(--field);
+  display: flex; flex-direction: column; gap: 24px; padding: 32px; color: #fff; background: var(--brand) var(--watermark) no-repeat right -110px top 110px / 460px;
 }
 .start-side .brand span { font-size: 19px; }
 .start-lead { max-width: 19ch; margin-top: auto; font-size: 28px; font-weight: var(--weight-title); line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
@@ -299,7 +301,7 @@ legend { float: left; display: flex; align-items: center; gap: 8px; margin: 0; f
 /* ---------- Ana yerleşim ---------- */
 .shell { height: 100%; display: grid; grid-template: 56px minmax(0, 1fr) / 244px minmax(0, 1fr); }
 .side { grid-row: 1 / -1; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--chrome); border-right: 1px solid var(--line); }
-.side-head { flex: none; display: flex; align-items: center; height: 56px; padding: 0 14px; }
+.side-head { flex: none; display: flex; align-items: center; height: 56px; padding: 0 10px 0 15px; } /* logo, altındaki başlık ve simgelerle aynı hizada başlar */
 .side-head > .brand { flex: 1; }
 :is(.side-head > .icon-btn, .menu-button) { display: none; } /* yalnızca dar pencerede */
 .sidebar { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 8px 8px 0; }
@@ -664,7 +666,7 @@ textarea.code { font-family: var(--mono); font-size: 14px; line-height: 1.55; ta
 
 .template-list .records { margin: 0 -10px; padding: 0; }
 
-/* ---------- Şifreler ---------- */
+/* ---------- Bilgiler ---------- */
 .secrets { gap: 10px; }
 .vault-form { display: grid; gap: 13px; max-width: 560px; padding: 20px; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .vault-form h3 { font-size: 18px; letter-spacing: -.015em; }
@@ -906,7 +908,7 @@ dialog footer { flex-wrap: wrap; padding: 10px 20px 16px; }
   .topbar { gap: 8px; }
   .save-state[data-kind="saved"] { display: none; }
   .start { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .start-side { gap: 12px; padding: 18px 24px; background-size: 220px, auto; background-position: right -40px top -20px, 0 0; }
+  .start-side { gap: 12px; padding: 18px 24px; background-size: 220px; background-position: right -40px top -20px; }
   .start-lead { max-width: none; margin: 0; font-size: 20px; }
   .facts { display: none; }
   .start-main { align-items: start; padding: 22px 24px; }

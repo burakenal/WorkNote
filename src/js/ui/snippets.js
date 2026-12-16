@@ -46,7 +46,7 @@
         wide: true,
         body: [
           el('div.field-row', {}, field('Ad', $title, 'Boş bırakırsanız ilk satır görünür.'), field('Tür', $kind)),
-          field('Metin', $body, 'Şifrelenmez. Parola geçen bağlantı cümlelerini Şifreler sekmesine kaydedin.'),
+          field('Metin', $body, 'Şifrelenmez. Parola geçen bağlantı cümlelerini Bilgiler sekmesine kaydedin.'),
         ],
         extra: snippet && button('Komutu sil', {
           variant: 'danger', icon: 'trash', click: async () => {

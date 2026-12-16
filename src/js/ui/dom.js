@@ -67,6 +67,27 @@
     return { $input, $node: el('label.form-check', {}, $input, el('span', { text: label })) };
   }
 
+  /** Onay kutulu seçim listesi; birden çok satır varsa üstünde "Tümünü seç" durur. rows: { title, detail }, count: satır sayısı, chosen(): seçilen satırlar. */
+  function pickList(rows) {
+    const items = rows.map((row) => ({ row, $input: el('input.form-check-input', { type: 'checkbox' }) }));
+    const $all = el('input.form-check-input', { type: 'checkbox' });
+    const checked = () => items.filter(({ $input }) => $input.prop('checked'));
+    const sync = () => {
+      const { length } = checked();
+      $all.prop({ checked: length === items.length, indeterminate: length > 0 && length < items.length });
+    };
+    $all.on('change', () => items.forEach(({ $input }) => $input.prop('checked', $all.prop('checked'))));
+    return {
+      $nodes: [
+        items.length > 1 && el('label.form-check', {}, $all, el('strong', { text: t('Tümünü seç') })),
+        el('ul.pick-list', { on: { change: sync } }, items.map(({ row, $input }) => el('li', {}, el('label.form-check', {}, $input,
+          el('span', {}, el('strong', { text: row.title }), el('small', { text: row.detail })))))),
+      ],
+      count: items.length,
+      chosen: () => checked().map(({ row }) => row),
+    };
+  }
+
   function select(options, value) {
     return el('select.form-select', {}, options.map(([key, text]) => el('option', { value: key, text, prop: { selected: key === value } })));
   }
@@ -193,7 +214,7 @@
   }
 
   WN.ui = {
-    el, svg, icon, scene, button, iconButton, field, checkbox, select, status,
+    el, svg, icon, scene, button, iconButton, field, checkbox, pickList, select, status,
     projectIcon, fileIcon, records, cardHead, reveal, empty, toast, reportError, modal, confirm, copy,
   };
 })(window.WN, window.jQuery);

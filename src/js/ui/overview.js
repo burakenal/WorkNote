@@ -3,7 +3,7 @@
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton, field, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, pickList, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
 
   const ROWS = 6;
   const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
@@ -158,30 +158,16 @@
     }
 
     function pick(found) {
-      const rows = found.map((row) => {
-        const $input = el('input.form-check-input', { type: 'checkbox' });
-        return {
-          ...row, $input,
-          $node: el('li', {}, el('label.form-check', {}, $input,
-            el('span', {}, el('strong', { text: row.title }), el('small', { text: `${WN.shortUrl(row.url)} · ${row.source}` })))),
-        };
-      });
-      const $all = el('input.form-check-input', { type: 'checkbox' });
-      const sync = () => {
-        const count = rows.filter(({ $input }) => $input.prop('checked')).length;
-        $all.prop({ checked: count === rows.length, indeterminate: count > 0 && count < rows.length });
-      };
-      $all.on('change', () => rows.forEach(({ $input }) => $input.prop('checked', $all.prop('checked'))));
+      const list = pickList(found.map((row) => ({ ...row, detail: `${WN.shortUrl(row.url)} · ${row.source}` })));
       modal({
         title: t('Kayıtlardaki adresler'),
         body: [
           el('p.hint', { text: t('Bilgi kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.') }),
-          rows.length > 1 && el('label.form-check', {}, $all, el('strong', { text: t('Tümünü seç') })),
-          el('ul.pick-list', { on: { change: sync } }, rows.map(({ $node }) => $node)),
+          list.$nodes,
         ],
         submit: t('Seçilenleri ekle'),
         onSubmit: async () => {
-          const chosen = rows.filter(({ $input }) => $input.prop('checked'));
+          const chosen = list.chosen();
           if (!chosen.length) throw new WN.UserError(t('En az bir adres seçin.'));
           await apply(() => ws.repo.addLinks(project.id, chosen));
         },

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-CEASxO5ETTlbwJ+rKIhjWAcoAKbYZcIJR5XzWur3J/Q=' 'wasm-unsafe-eval'; style-src 'sha256-UnLBd/Eu4D4/p3+PzNASXflRoFQTJWv7zZiE6dZZxqg='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bSukrfLepg6v59+oNN8wuQ8cWE9Dep+lXYXkh38mr8s=' 'sha256-hjRvPkFLO1JGZFMXGrzdpG6TlsHDyjp4PQeqLWRcMzk=' 'sha256-1qnMI07xEExJ1cN1a8XIXjEiE+nQcv3NtFIwiaUdD80=' 'sha256-DR9NVvQzUr0mYiMKqAozlAy7CRMqPPUAQfHzw8iQnoU=' 'wasm-unsafe-eval'; style-src 'sha256-Dge1Rmj6SAn9s29HCSbriDa9ymx+orZnys8wmi2acA4='; img-src data: blob:; font-src data:; frame-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
@@ -646,6 +646,7 @@ button.stat:focus-visible { outline-offset: -3px; }
 .releases > * > * > :first-child { padding-left: 0; }
 .releases > * > * > :last-child { padding-right: 0; }
 .releases .link { padding: 0; }
+.release-note { field-sizing: content; min-height: 6.5em; max-height: 36vh; } /* eklenen satırlar kaydırmadan görünsün */
 .release-day { white-space: nowrap; color: var(--muted); }
 .release-detail { width: 60%; white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -2025,6 +2026,17 @@ window.WN.english = {
   'Yayını düzenle': 'Edit release',
   'Neler değişti?': 'What changed?',
   'İsteğe bağlı. Yayın, bu notla birlikte Günlük\'te ve haftalık raporda görünür.': 'Optional. The release appears with this note in the Journal and the weekly report.',
+  'Yapılanlardan seç': 'Pick from completed work',
+  'Önceki yayından beri biten işler ve commit\'ler': 'Tasks done and commits since the previous release',
+  '{environment} ortamında önceki yayın: {version}, {day}. Seçtikleriniz yayın notuna satır satır eklenir.': 'Previous release in {environment}: {version}, {day}. The ones you select are added to the release note, one per line.',
+  '{environment} ortamında önceki yayın yok; bugüne kadar yapılanlar listelenir. Seçtikleriniz yayın notuna satır satır eklenir.': 'There is no previous release in {environment}, so everything done so far is listed. The ones you select are added to the release note, one per line.',
+  'Kaynak klasörü okunamadı; commit\'ler listede yok. Projenin Özet sekmesinden yeniden seçin.': 'Source folder could not be read, so commits are not listed. Select it again in the project\'s Overview tab.',
+  'Tarayıcı kaynak klasörü için yeniden izin istiyor; commit\'ler listede yok.': 'The browser needs permission again for the source folder, so commits are not listed.',
+  'Commit\'leri de görmek için projenin Özet sekmesindeki Kaynak kod kartından klasör seçin.': 'To see commits too, choose a folder from the Source code card in the project\'s Overview tab.',
+  'Yapılanların hepsi notta var.': 'Everything done is already in the note.',
+  'Bu aralıkta biten iş ya da commit yok.': 'No tasks done or commits in this period.',
+  'En az bir satır seçin.': 'Select at least one line.',
+  'Not en çok {limit} karakter olabilir. Daha az satır seçin.': 'The note can have at most {limit} characters. Select fewer lines.',
   'Yayını sil': 'Delete release',
   'Yayın kaydı silinsin mi?': 'Delete this release?',
   '"{version}" yayını geçmişten ve Günlük\'ten silinir. Yalnızca yedekten geri getirilebilir.': 'The release "{version}" will be deleted from the history and the Journal. It can only be recovered from a backup.',
@@ -3544,13 +3556,18 @@ window.WN = window.WN || {};
     return texts.flatMap(parseLog).sort((a, b) => a.at - b.at);
   }
 
+  /** repositories() ile bulunan depoların commit'leri; repository, deponun adıdır. */
+  async function allCommits(found) {
+    return (await Promise.all(found.map(async ({ name, git }) => (await commits(git)).map((commit) => ({ ...commit, repository: name }))))).flat();
+  }
+
   /** Etkin dalın adı; dal dışında bir commit açıksa kısa özeti. */
   async function branch(git) {
     const head = (await read(git, ['HEAD'])).trim();
     return /^ref: refs\/heads\/(.+)$/.exec(head)?.[1] ?? head.slice(0, 7);
   }
 
-  WN.git = { parseLog, repositories, commits, branch };
+  WN.git = { parseLog, repositories, commits, allCommits, branch };
 })(window.WN);
 
 /*
@@ -3821,9 +3838,7 @@ window.WN = window.WN || {};
         try {
           if (!(await WN.files.hasPermission(handle, 'read'))) { history.waiting.push({ project, handle }); return []; }
           const repositories = await WN.git.repositories(handle, this.repo.ignoredFolders());
-          const commits = await Promise.all(repositories.map(async ({ name, git }) =>
-            (await WN.git.commits(git)).map((commit) => ({ ...commit, project_id: project.id, repository: name }))));
-          return commits.flat();
+          return (await WN.git.allCommits(repositories)).map((commit) => ({ ...commit, project_id: project.id }));
         } catch (error) {
           console.warn(`Kaynak klasörü okunamadı: ${project.name}`, error);
           history.failed.push({ project, error });
@@ -4060,14 +4075,42 @@ window.WN = window.WN || {};
         KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.at - b.at);
   }
 
+  const linesOf = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
+  /**
+   * Yayın notuna girebilecekler: aynı ortamdaki önceki yayından release.day gününün sonuna kadar biten işler ve commit'ler.
+   * İşler önce, sonra commit'ler, ikisi de yeniden eskiye; aynı başlık bir kez. previous: önceki yayın, yoksa null.
+   * release: { id, project_id, environment_id, environment, day, created_at }; yeni yayında id ve created_at yoktur.
+   */
+  function sinceRelease(repo, commits, release) {
+    const sameEnvironment = (row) => (release.environment_id ? row.environment_id === release.environment_id : !row.environment_id && row.environment === release.environment);
+    const earlier = (row) => row.day < release.day || (row.day === release.day && (!release.created_at || row.created_at < release.created_at));
+    const previous = repo.releases(release.project_id).find((row) => row.id !== release.id && sameEnvironment(row) && earlier(row)) ?? null;
+    const until = WN.fromDayKey(addDays(release.day, 1)).getTime();
+    const rows = [
+      ...repo.tasks(release.project_id).filter((task) => task.status === 'done').map((task) => ({ kind: 'task', title: task.title, at: Date.parse(task.done_at) })),
+      ...commits.map(({ title, at, repository }) => ({ kind: 'commit', title, at, detail: repository })),
+    ].filter((row) => row.at > (previous ? releasedAt(previous) : 0) && row.at < until)
+      .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || b.at - a.at);
+    const seen = new Set();
+    return { previous, rows: rows.filter(({ title }) => !seen.has(title) && seen.add(title)) };
+  }
+
+  /** Yayının saati tutulmaz. Kayıt yayın günü girildiyse o andır; sonradan girildiyse gün başıdır, o günün işleri listede eksik kalmasın. */
+  function releasedAt({ day, created_at: recorded }) {
+    return WN.dayKey(new Date(recorded)) === day ? Date.parse(recorded) : WN.fromDayKey(day).getTime();
+  }
+
   const bullet = (text) => `- ${text.trim().replace(/\s*\n\s*/g, '\n  ')}`;
 
-  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; yayınlar ve biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır. */
-  function byProject(repo, rows, separator) {
-    const groups = Map.groupBy(rows, (row) => row.project_id);
+  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; yayınlar ve biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır; yayın notunda geçen iş ve commit ayrıca yazılmaz. */
+  function byProject(repo, all, separator) {
+    const groups = Map.groupBy(all, (row) => row.project_id);
     const rank = ({ kind }) => (kind ? KINDS.indexOf(kind) : KINDS.length);
     return repo.projects().filter((project) => groups.has(project.id)).map((project) => {
-      const list = groups.get(project.id).toSorted((a, b) => rank(a) - rank(b));
+      const rows = groups.get(project.id);
+      const released = new Set(rows.flatMap((row) => (row.release ? linesOf(row.release.detail) : [])));
+      const list = rows.filter((row) => !['task', 'commit'].includes(row.kind) || !released.has(row.title.trim())).sort((a, b) => rank(a) - rank(b));
       return [`${project.name}:`, ...new Set(list.map((row) => bullet(row.title)))].join('\n');
     }).join(separator);
   }
@@ -4109,7 +4152,7 @@ window.WN = window.WN || {};
     ].filter(Boolean).join('\n\n');
   }
 
-  WN.journal = { addDays, items, standup, weekly };
+  WN.journal = { addDays, items, linesOf, sinceRelease, standup, weekly };
 })(window.WN);
 
 /*
@@ -4179,6 +4222,27 @@ window.WN = window.WN || {};
   function checkbox(label, checked) {
     const $input = el('input.form-check-input', { type: 'checkbox', prop: { checked: !!checked } });
     return { $input, $node: el('label.form-check', {}, $input, el('span', { text: label })) };
+  }
+
+  /** Onay kutulu seçim listesi; birden çok satır varsa üstünde "Tümünü seç" durur. rows: { title, detail }, count: satır sayısı, chosen(): seçilen satırlar. */
+  function pickList(rows) {
+    const items = rows.map((row) => ({ row, $input: el('input.form-check-input', { type: 'checkbox' }) }));
+    const $all = el('input.form-check-input', { type: 'checkbox' });
+    const checked = () => items.filter(({ $input }) => $input.prop('checked'));
+    const sync = () => {
+      const { length } = checked();
+      $all.prop({ checked: length === items.length, indeterminate: length > 0 && length < items.length });
+    };
+    $all.on('change', () => items.forEach(({ $input }) => $input.prop('checked', $all.prop('checked'))));
+    return {
+      $nodes: [
+        items.length > 1 && el('label.form-check', {}, $all, el('strong', { text: t('Tümünü seç') })),
+        el('ul.pick-list', { on: { change: sync } }, items.map(({ row, $input }) => el('li', {}, el('label.form-check', {}, $input,
+          el('span', {}, el('strong', { text: row.title }), el('small', { text: row.detail })))))),
+      ],
+      count: items.length,
+      chosen: () => checked().map(({ row }) => row),
+    };
   }
 
   function select(options, value) {
@@ -4307,7 +4371,7 @@ window.WN = window.WN || {};
   }
 
   WN.ui = {
-    el, svg, icon, scene, button, iconButton, field, checkbox, select, status,
+    el, svg, icon, scene, button, iconButton, field, checkbox, pickList, select, status,
     projectIcon, fileIcon, records, cardHead, reveal, empty, toast, reportError, modal, confirm, copy,
   };
 })(window.WN, window.jQuery);
@@ -6352,11 +6416,12 @@ window.WN = window.WN || {};
   'use strict';
 
   const { t } = WN;
-  const { el, button, iconButton, field, select, cardHead, modal, confirm, copy, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, pickList, select, cardHead, modal, confirm, copy, reportError } = WN.ui;
 
   const NAMES = [t('Geliştirme'), 'Test', t('Ön canlı'), t('Canlı')];
   const LIVE = ['canli', 'production']; // önerilen son adın bütün dillerdeki hali (fold); ortamın adı dil değişince çevrilmez
   const VERSION_HINTS = 10;
+  const NOTE_LENGTH = 2000;
 
   const isLive = (name) => LIVE.includes(WN.fold(name)); // diğerleriyle karışmasın diye kırmızı noktayla ayrılır
 
@@ -6479,10 +6544,16 @@ window.WN = window.WN || {};
     const $version = el('input', { type: 'text', val: release.version ?? '', maxlength: 60, spellcheck: 'false' });
     const $environment = select(environments, release.environment_id ?? '');
     const $day = el('input', { type: 'date', val: release.day ?? WN.dayKey(), max: WN.dayKey() });
-    const $detail = el('textarea', { rows: 4, val: release.detail ?? '', maxlength: 2000 });
+    const $detail = el('textarea.release-note', { rows: 4, val: release.detail ?? '', maxlength: NOTE_LENGTH });
     const $versionField = field(t('Sürüm'), $version);
     const versions = [...new Set(ws.repo.releases(release.project_id).map((row) => row.version))].slice(0, VERSION_HINTS);
     let changed = false;
+
+    function chosenDay() {
+      if ($day[0].validity.badInput || !$day.val()) throw new WN.UserError(t('Günü seçin.'));
+      if ($day.val() > WN.dayKey()) throw new WN.UserError(t('İleri tarihli yayın kaydedilemez. Planlanan yayın için iş ekleyin.'));
+      return $day.val();
+    }
 
     const dialog = modal({
       title: release.id ? t('Yayını düzenle') : t('Yayın ekle'),
@@ -6490,6 +6561,18 @@ window.WN = window.WN || {};
         $versionField, suggest($version, versions),
         el('div.field-row', {}, field(t('Ortam'), $environment), field(t('Gün'), $day)),
         field(t('Neler değişti?'), $detail, t('İsteğe bağlı. Yayın, bu notla birlikte Günlük\'te ve haftalık raporda görünür.')),
+        el('div.actions', {}, button(t('Yapılanlardan seç'), {
+          small: true, title: t('Önceki yayından beri biten işler ve commit\'ler'),
+          click: async () => {
+            try {
+              const id = $environment.val() || null;
+              const environment = id ? $environment[0].selectedOptions[0].text : release.environment;
+              await pickChanges(ws, { ...release, environment_id: id, environment, day: chosenDay() }, $detail);
+            } catch (error) {
+              reportError(error);
+            }
+          },
+        })),
       ],
       extra: release.id && button(t('Yayını sil'), {
         variant: 'danger', icon: 'trash', click: async () => {
@@ -6507,16 +6590,71 @@ window.WN = window.WN || {};
       onSubmit: async () => {
         const version = $version.val().trim();
         if (!version) throw new WN.UserError(t('Sürümü yazın. Sürüm numaranız yoksa kısa bir ad verin.'));
-        if ($day[0].validity.badInput || !$day.val()) throw new WN.UserError(t('Günü seçin.'));
-        if ($day.val() > WN.dayKey()) throw new WN.UserError(t('İleri tarihli yayın kaydedilemez. Planlanan yayın için iş ekleyin.'));
+        const day = chosenDay();
         ws.repo.saveRelease({
           id: release.id, project_id: release.project_id, environment_id: $environment.val() || null, environment_name: release.environment,
-          version, day: $day.val(), detail: $detail.val().trim(),
+          version, day, detail: $detail.val().trim(),
         });
         changed = true;
         await ws.save();
       },
       onClose: () => { if (changed) onDone(); },
+    });
+  }
+
+  /** Önceki yayından beri biten işleri ve commit'leri seçtirip yayın notuna satır satır ekler; notta olanlar listelenmez. */
+  async function pickChanges(ws, release, $detail) {
+    let source = null;
+    let commits = [];
+    let failed = false;
+    try {
+      source = await ws.repositories(release.project_id);
+      commits = await WN.git.allCommits(source?.found ?? []);
+    } catch (error) {
+      console.warn('Kaynak klasörü okunamadı', error);
+      failed = true; // biten işler yine seçilebilir
+    }
+    const { environment } = release;
+    const { previous, rows } = WN.journal.sinceRelease(ws.repo, commits, release);
+    const noted = new Set(WN.journal.linesOf($detail.val()));
+    const list = pickList(rows.filter(({ title }) => !noted.has(title.trim())).map(({ kind, title, at, detail }) => (
+      { title, detail: [kind === 'task' ? t('Biten iş') : 'Commit', detail, WN.formatRelative(at)].filter(Boolean).join(' · ') })));
+
+    /** İzin penceresi yalnızca tıklamayla açılabilir; izin gelince liste commit'lerle yeniden açılır. */
+    async function allow() {
+      try {
+        if (!(await WN.files.ensurePermission(source.handle, 'read'))) return;
+        dialog.close();
+        await pickChanges(ws, release, $detail);
+      } catch (error) {
+        reportError(error);
+      }
+    }
+
+    const dialog = modal({
+      title: t('Yapılanlardan seç'),
+      body: [
+        el('p.hint', {
+          text: previous
+            ? t('{environment} ortamında önceki yayın: {version}, {day}. Seçtikleriniz yayın notuna satır satır eklenir.', { environment, version: previous.version, day: WN.formatLongDay(WN.fromDayKey(previous.day)) })
+            : t('{environment} ortamında önceki yayın yok; bugüne kadar yapılanlar listelenir. Seçtikleriniz yayın notuna satır satır eklenir.', { environment }),
+        }),
+        failed && el('p.notice', {}, icon('alert'), el('span', { text: t('Kaynak klasörü okunamadı; commit\'ler listede yok. Projenin Özet sekmesinden yeniden seçin.') })),
+        source && !source.allowed && el('p.notice', {}, icon('alert'),
+          el('span', { text: t('Tarayıcı kaynak klasörü için yeniden izin istiyor; commit\'ler listede yok.') }), button(t('İzin ver'), { small: true, click: allow })),
+        !source && !failed && el('p.notice.quiet', {}, icon('info'),
+          el('span', { text: t('Commit\'leri de görmek için projenin Özet sekmesindeki Kaynak kod kartından klasör seçin.') })),
+        list.count ? list.$nodes : el('p', { text: rows.length ? t('Yapılanların hepsi notta var.') : t('Bu aralıkta biten iş ya da commit yok.') }),
+      ],
+      cancel: list.count ? t('Vazgeç') : t('Kapat'),
+      submit: list.count ? t('Seçilenleri ekle') : null,
+      onSubmit: () => {
+        const chosen = list.chosen();
+        if (!chosen.length) throw new WN.UserError(t('En az bir satır seçin.'));
+        const note = [$detail.val().trimEnd(), ...chosen.map(({ title }) => title.trim())].filter(Boolean).join('\n');
+        if (note.length > NOTE_LENGTH) throw new WN.UserError(t('Not en çok {limit} karakter olabilir. Daha az satır seçin.', { limit: NOTE_LENGTH }));
+        $detail.val(note);
+      },
     });
   }
 
@@ -6632,7 +6770,7 @@ window.WN = window.WN || {};
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton, field, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, pickList, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
 
   const ROWS = 6;
   const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
@@ -6787,30 +6925,16 @@ window.WN = window.WN || {};
     }
 
     function pick(found) {
-      const rows = found.map((row) => {
-        const $input = el('input.form-check-input', { type: 'checkbox' });
-        return {
-          ...row, $input,
-          $node: el('li', {}, el('label.form-check', {}, $input,
-            el('span', {}, el('strong', { text: row.title }), el('small', { text: `${WN.shortUrl(row.url)} · ${row.source}` })))),
-        };
-      });
-      const $all = el('input.form-check-input', { type: 'checkbox' });
-      const sync = () => {
-        const count = rows.filter(({ $input }) => $input.prop('checked')).length;
-        $all.prop({ checked: count === rows.length, indeterminate: count > 0 && count < rows.length });
-      };
-      $all.on('change', () => rows.forEach(({ $input }) => $input.prop('checked', $all.prop('checked'))));
+      const list = pickList(found.map((row) => ({ ...row, detail: `${WN.shortUrl(row.url)} · ${row.source}` })));
       modal({
         title: t('Kayıtlardaki adresler'),
         body: [
           el('p.hint', { text: t('Bilgi kayıtlarında ve notlarda geçen adresler. Seçtikleriniz linklere kopyalanır, kayıtlar değişmez.') }),
-          rows.length > 1 && el('label.form-check', {}, $all, el('strong', { text: t('Tümünü seç') })),
-          el('ul.pick-list', { on: { change: sync } }, rows.map(({ $node }) => $node)),
+          list.$nodes,
         ],
         submit: t('Seçilenleri ekle'),
         onSubmit: async () => {
-          const chosen = rows.filter(({ $input }) => $input.prop('checked'));
+          const chosen = list.chosen();
           if (!chosen.length) throw new WN.UserError(t('En az bir adres seçin.'));
           await apply(() => ws.repo.addLinks(project.id, chosen));
         },

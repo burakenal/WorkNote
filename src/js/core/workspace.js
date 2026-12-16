@@ -266,9 +266,7 @@
         try {
           if (!(await WN.files.hasPermission(handle, 'read'))) { history.waiting.push({ project, handle }); return []; }
           const repositories = await WN.git.repositories(handle, this.repo.ignoredFolders());
-          const commits = await Promise.all(repositories.map(async ({ name, git }) =>
-            (await WN.git.commits(git)).map((commit) => ({ ...commit, project_id: project.id, repository: name }))));
-          return commits.flat();
+          return (await WN.git.allCommits(repositories)).map((commit) => ({ ...commit, project_id: project.id }));
         } catch (error) {
           console.warn(`Kaynak klasörü okunamadı: ${project.name}`, error);
           history.failed.push({ project, error });

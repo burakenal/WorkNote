@@ -1179,6 +1179,50 @@ try {
     await shot('15-ortamlar');
   });
 
+  await test('yayın notu önceki yayından beri biten işler ve commit\'lerden doldurulur', async () => {
+    const picks = () => js("[...T.scope().querySelectorAll('.pick-list li')].map((n) => n.querySelector('strong').textContent)");
+    const pick = (title) => js(`[...T.scope().querySelectorAll('.pick-list li')].find((n) => n.querySelector('strong').textContent === ${str(title)}).querySelector('input').click()`);
+    const openPicker = async () => {
+      await js("T.click('Yapılanlardan seç')");
+      await until("document.querySelectorAll('dialog').length === 2");
+    };
+    await js(`${environmentButton('Canlı', 'Yayın ekle')}.click()`);
+    await openPicker();
+    assert.match(await js("T.scope().querySelector('.notice').textContent"), /Commit'leri de görmek için/);
+    assert.equal((await picks()).includes('Son iş'), false);
+    await js("T.scope().querySelector('header .icon-btn').click()");
+    await js("T.click('Vazgeç')");
+    await dialogClosed();
+
+    await js("window.pickName = 'Kaynak'; T.click('Kaynak klasörü seç')");
+    await until("/Son iş/.test(T.text('.repositories'))");
+    await js(`${environmentButton('Canlı', 'Yayın ekle')}.click(); T.fill('Neler değişti?', 'Elle yazılan')`);
+    await openPicker();
+    assert.match(await js("T.scope().querySelector('.hint').textContent"), /^Canlı ortamında önceki yayın: 2\.4\.1, /);
+    const listed = await picks();
+    assert.equal(listed.filter((title) => title === 'Aynı mesaj').length, 1, 'aynı başlık bir kez listelenir');
+    assert.ok(listed.includes('Durum toplantısı') && listed.indexOf('Durum toplantısı') < listed.indexOf('Son iş'), 'biten işler commit\'lerden önce gelir');
+    await js("T.click('Seçilenleri ekle')");
+    await until("/En az bir satır/.test(T.scope().querySelector('.form-error')?.textContent)");
+    await pick('Son iş');
+    await pick('Doğru başlık');
+    await js("T.click('Seçilenleri ekle')");
+    await until("document.querySelectorAll('dialog').length === 1");
+    assert.equal(await js("T.field('Neler değişti?').value"), 'Elle yazılan\nSon iş\nDoğru başlık');
+    await openPicker();
+    assert.equal((await picks()).includes('Son iş'), false, 'notta olan yeniden önerilmez');
+    await js("T.scope().querySelector('header .icon-btn').click()");
+    await js("T.click('Vazgeç')");
+    await dialogClosed();
+
+    // Sonraki testler kaynak klasörü seçilmemiş projeyle başlar.
+    await js("T.click('Düzenle')");
+    await until("T.text('dialog[open] .source-name') === 'Kaynak'");
+    await js("T.click('Kaldır'); T.click('Kaydet'); window.pickName = undefined");
+    await dialogClosed();
+    await until("/Seçilmedi/.test(T.text('.source'))");
+  });
+
   await test('yayın günlükte, raporda ve aramada görünür', async () => {
     await openJournal();
     assert.deepEqual((await journal()).filter(([kind]) => kind === 'release'), [['release', '2.5 yayınlandı (Test)']]);

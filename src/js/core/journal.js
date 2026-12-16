@@ -42,14 +42,42 @@
         KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.at - b.at);
   }
 
+  const linesOf = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
+  /**
+   * Yayın notuna girebilecekler: aynı ortamdaki önceki yayından release.day gününün sonuna kadar biten işler ve commit'ler.
+   * İşler önce, sonra commit'ler, ikisi de yeniden eskiye; aynı başlık bir kez. previous: önceki yayın, yoksa null.
+   * release: { id, project_id, environment_id, environment, day, created_at }; yeni yayında id ve created_at yoktur.
+   */
+  function sinceRelease(repo, commits, release) {
+    const sameEnvironment = (row) => (release.environment_id ? row.environment_id === release.environment_id : !row.environment_id && row.environment === release.environment);
+    const earlier = (row) => row.day < release.day || (row.day === release.day && (!release.created_at || row.created_at < release.created_at));
+    const previous = repo.releases(release.project_id).find((row) => row.id !== release.id && sameEnvironment(row) && earlier(row)) ?? null;
+    const until = WN.fromDayKey(addDays(release.day, 1)).getTime();
+    const rows = [
+      ...repo.tasks(release.project_id).filter((task) => task.status === 'done').map((task) => ({ kind: 'task', title: task.title, at: Date.parse(task.done_at) })),
+      ...commits.map(({ title, at, repository }) => ({ kind: 'commit', title, at, detail: repository })),
+    ].filter((row) => row.at > (previous ? releasedAt(previous) : 0) && row.at < until)
+      .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || b.at - a.at);
+    const seen = new Set();
+    return { previous, rows: rows.filter(({ title }) => !seen.has(title) && seen.add(title)) };
+  }
+
+  /** Yayının saati tutulmaz. Kayıt yayın günü girildiyse o andır; sonradan girildiyse gün başıdır, o günün işleri listede eksik kalmasın. */
+  function releasedAt({ day, created_at: recorded }) {
+    return WN.dayKey(new Date(recorded)) === day ? Date.parse(recorded) : WN.fromDayKey(day).getTime();
+  }
+
   const bullet = (text) => `- ${text.trim().replace(/\s*\n\s*/g, '\n  ')}`;
 
-  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; yayınlar ve biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır. */
-  function byProject(repo, rows, separator) {
-    const groups = Map.groupBy(rows, (row) => row.project_id);
+  /** "Proje:" satırı ve altında maddeler: projeler menüdeki sırada; yayınlar ve biten işler önce, planlananlar (kind yok) sonda. Aynı madde bir projede bir kez yazılır; yayın notunda geçen iş ve commit ayrıca yazılmaz. */
+  function byProject(repo, all, separator) {
+    const groups = Map.groupBy(all, (row) => row.project_id);
     const rank = ({ kind }) => (kind ? KINDS.indexOf(kind) : KINDS.length);
     return repo.projects().filter((project) => groups.has(project.id)).map((project) => {
-      const list = groups.get(project.id).toSorted((a, b) => rank(a) - rank(b));
+      const rows = groups.get(project.id);
+      const released = new Set(rows.flatMap((row) => (row.release ? linesOf(row.release.detail) : [])));
+      const list = rows.filter((row) => !['task', 'commit'].includes(row.kind) || !released.has(row.title.trim())).sort((a, b) => rank(a) - rank(b));
       return [`${project.name}:`, ...new Set(list.map((row) => bullet(row.title)))].join('\n');
     }).join(separator);
   }
@@ -91,5 +119,5 @@
     ].filter(Boolean).join('\n\n');
   }
 
-  WN.journal = { addDays, items, standup, weekly };
+  WN.journal = { addDays, items, linesOf, sinceRelease, standup, weekly };
 })(window.WN);

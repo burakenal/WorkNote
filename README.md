@@ -56,6 +56,8 @@ Projenin **Özet** sekmesindeki **Ortamlar** kartında test, canlı gibi ortamla
 
 - **Ortam ekle** ile yeni ortam açın. Bilgi kayıtları **Bilgiler** sekmesindekilerden seçilir; kaydın kendi penceresindeki **Ortam** alanından da bağlanabilir, yeni ortam da oradan eklenebilir. Karttaki ada basınca o kayıt açılır. Kullanıcı adı ve şifre yalnızca kasada durur.
 - Yeni sürümü yayınlayınca ortamın kartında **Yayın ekle**'ye basın: sürüm, gün ve isterseniz neler değiştiği. Yayın, Günlük'e ve raporlara kendiliğinden girer. Yayını WorkNote yapmaz, yalnızca kaydını tutar.
+- Yayın penceresindeki **Yapılanlardan seç**, aynı ortamdaki önceki yayından beri biten işleri ve commit'leri listeler; seçtikleriniz "Neler değişti?" alanına satır satır eklenir. Commit'ler [kaynak klasörü](#kaynak-klasörü) seçilmişse görünür ve yalnızca bu bilgisayarda yapılanlardır; henüz yayınlanmamış dallardakiler de listeye girer, onları seçmeyin.
+- Yayın notunda geçen iş ve commit, raporda aynı projenin altında ayrıca yazılmaz.
 - **Yayın geçmişi** bütün ortamların yayınlarını listeler; düzeltmek ya da silmek için sürüme tıklayın. Ortam silinse de yayınları geçmişte ve Günlük'te kalır.
 - Ortamlar ve yayınlar Ctrl+K aramasında da çıkar.
 

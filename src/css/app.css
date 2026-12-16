@@ -611,6 +611,7 @@ button.stat:focus-visible { outline-offset: -3px; }
 .releases > * > * > :first-child { padding-left: 0; }
 .releases > * > * > :last-child { padding-right: 0; }
 .releases .link { padding: 0; }
+.release-note { field-sizing: content; min-height: 6.5em; max-height: 36vh; } /* eklenen satırlar kaydırmadan görünsün */
 .release-day { white-space: nowrap; color: var(--muted); }
 .release-detail { width: 60%; white-space: pre-line; overflow-wrap: anywhere; }
 

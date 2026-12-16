@@ -58,11 +58,16 @@
     return texts.flatMap(parseLog).sort((a, b) => a.at - b.at);
   }
 
+  /** repositories() ile bulunan depoların commit'leri; repository, deponun adıdır. */
+  async function allCommits(found) {
+    return (await Promise.all(found.map(async ({ name, git }) => (await commits(git)).map((commit) => ({ ...commit, repository: name }))))).flat();
+  }
+
   /** Etkin dalın adı; dal dışında bir commit açıksa kısa özeti. */
   async function branch(git) {
     const head = (await read(git, ['HEAD'])).trim();
     return /^ref: refs\/heads\/(.+)$/.exec(head)?.[1] ?? head.slice(0, 7);
   }
 
-  WN.git = { parseLog, repositories, commits, branch };
+  WN.git = { parseLog, repositories, commits, allCommits, branch };
 })(window.WN);

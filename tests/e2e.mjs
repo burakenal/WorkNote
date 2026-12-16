@@ -535,7 +535,7 @@ try {
     await js("T.field('Durum').value = 'testing'; T.click('Kaydet')");
     await until("!document.querySelector('dialog[open]') && T.saved() && T.text('.project-head .status') === 'Testte'");
     assert.deepEqual([await icons('.project[aria-current] use'), await js("document.querySelector('.project-head .status .dot').className")], ['#i-folder', 'dot testing'], 'menüde simge aynı kalır, durumu başlıktaki nokta gösterir');
-    assert.equal(await js("document.querySelector('.project[aria-current]').title"), 'Testte');
+    assert.equal(await js("document.querySelector('.project[aria-current]').title.split('\\n')[0]"), 'Testte');
     assert.equal((await readDatabase()).db.prepare("SELECT status FROM projects WHERE name = 'Alfa Portal'").get().status, 'testing');
     await js("T.click('Özet')");
     await until("!!document.querySelector('.split-legend')");
@@ -689,6 +689,28 @@ try {
     await js("T.set(document.getElementById('global-search'), '')");
   });
 
+  await test('sabitlenenler kendi içinde sıralanır; görünmeyen projelerin yeri korunur, yeni ve grup değiştiren proje sona gelir', async () => {
+    assert.deepEqual(await js(`(async () => {
+      const repo = new WN.Repository(await WN.Database.open(null));
+      const ids = Object.fromEntries(['', 'A', 'B', 'C', 'D', 'E'].map((name) => [name, repo.addProject(name, name || 'Genel')]));
+      const set = (name, values) => repo.updateProject(ids[name], { ...repo.project(ids[name]), ...values });
+      const move = (name, ...shown) => repo.moveProject(ids[name], shown.map((other) => ids[other]));
+      const order = () => repo.projects().map((project) => project.folder || '-').join('');
+      const result = [order()];
+      set('D', { pinned: true }); set('E', { pinned: true });
+      move('E', 'E', 'D');
+      result.push(order());
+      move('C', 'C', 'A');           // B listede görünmüyor
+      result.push(order());
+      repo.addProject('AA', 'AA');   // sıralanmış listede yeni proje
+      result.push(order());
+      set('E', { pinned: false });
+      set('C', { status: 'live' });  // başka bir düzenleme sırayı bozmaz
+      result.push(order());
+      return result;
+    })()`), ['-ABCDE', '-EDABC', '-EDCAB', '-EDCABAA', '-DCABAAE']);
+  });
+
   await test('eski veritabanı kayıtları korunarak yükselir; linki olan proje boş sayılmaz', async () => {
     assert.deepEqual(await js(`(async () => {
       const old = await WN.Database.open(null);
@@ -699,6 +721,7 @@ try {
       old.run('DROP TABLE journal');
       for (const table of ['snippets', 'templates', 'environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
       old.run('ALTER TABLE projects DROP COLUMN logo');
+      old.run('ALTER TABLE projects DROP COLUMN position');
       old.run('PRAGMA user_version = 1');
       const db = await WN.Database.open(old.export());
       const repo = new WN.Repository(db);
@@ -708,7 +731,7 @@ try {
       const result = [db.value('PRAGMA user_version'), repo.notes(id)[0].title, before, repo.isEmpty(other)];
       repo.deleteProject(other);
       return [...result, db.value('SELECT COUNT(*) FROM links')];
-    })()`), [8, 'Eski not', true, false, 0]);
+    })()`), [9, 'Eski not', true, false, 0]);
   });
 
   await test('üç durumlu eski veritabanı altı duruma geçer; durum, not, şifre ve etiketler kalır', async () => {
@@ -721,6 +744,7 @@ try {
       old.run('DROP TABLE journal');
       for (const table of ['snippets', 'templates', 'environment_secrets', 'releases', 'environments']) old.run('DROP TABLE ' + table);
       old.run('ALTER TABLE projects DROP COLUMN logo');
+      old.run('ALTER TABLE projects DROP COLUMN position');
       old.run('PRAGMA user_version = 2');
       for (const status of ['active', 'waiting', 'done']) {
         const id = repo.addProject(status, status);
@@ -1637,6 +1661,46 @@ try {
     await js("T.project('Alfa Portal')");
   });
 
+  // Sıra burada değişir: önceki günlük ve rapor testleri ada göre sıraya dayanır.
+  const order = () => js("[...document.querySelectorAll('.project-list .project-name')].map((n) => n.textContent)");
+  const projectCenter = (name) => js(`(() => { const box = [...document.querySelectorAll('.project-list li')].find((n) => n.querySelector('.project-name').textContent === ${str(name)}).getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; })()`);
+  const dragProject = async (name, over, release = true) => {
+    const [from, to] = [await projectCenter(name), await projectCenter(over)];
+    await mouse('mousePressed', from);
+    await mouse('mouseMoved', { x: from.x, y: from.y - 8 });
+    await mouse('mouseMoved', to);
+    if (release) await mouse('mouseReleased', to);
+    return to;
+  };
+  const altArrow = (key) => js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${str(key)}, altKey: true, bubbles: true, cancelable: true }))`);
+
+  await test('projeler menüde sürüklenerek sıralanır; Esc geri alır, Alt+ok taşır, proje açılmaz', async () => {
+    const before = await order();
+    const opened = await js("T.text('.project-head h1')");
+    await dragProject(before.at(-1), before[0]);
+    const moved = [before.at(-1), ...before.slice(0, -1)];
+    assert.deepEqual(await order(), moved);
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+    assert.equal(await js("T.text('.project-head h1')"), opened, 'bırakınca proje açılmamalı');
+    const to = await dragProject(moved.at(-1), moved[0], false);
+    assert.equal((await order())[0], moved.at(-1));
+    await page.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await mouse('mouseReleased', to);
+    assert.deepEqual(await order(), moved);
+    await js("document.querySelector('.project-list .project').focus()");
+    await altArrow('ArrowUp'); // zaten ilk sırada
+    await altArrow('ArrowDown');
+    const expected = [moved[1], moved[0], ...moved.slice(2)];
+    assert.deepEqual(await order(), expected);
+    assert.equal(await js("document.activeElement.querySelector('.project-name')?.textContent"), moved[0], 'taşınan proje odakta kalır');
+    await until('T.saved()');
+    const { db } = await readDatabase();
+    assert.deepEqual(db.prepare("SELECT name FROM projects WHERE folder <> '' ORDER BY position").all().map((row) => row.name), expected);
+    await page.goto(url);
+    await until("document.querySelectorAll('.project-list .project').length > 1");
+    assert.deepEqual(await order(), expected);
+  });
+
   await test('kasa oturumu yeni sekmeye geçmez, çalışma alanından çıkınca biter', async () => {
     await js("T.click('Bilgiler')");
     await until("!!document.querySelector('.unlock-bar')");
@@ -1688,7 +1752,7 @@ try {
       const sealed = await vault.encrypt('kayit', { password: 'ş' });
       const moved = await vault.decrypt('baska-kayit', sealed).then(() => 'çözüldü', () => 'reddedildi');
       return [db.value('PRAGMA user_version'), db.value("SELECT fold('ŞIĞ')"), (await vault.decrypt('kayit', sealed)).password, moved].join('|');
-    })()`), '8|sig|ş|reddedildi');
+    })()`), '9|sig|ş|reddedildi');
     await local.evaluate(`(async () => {
       const vault = new WN.Vault();
       const { wrappedKey } = await vault.create('uzun-bir-parola');

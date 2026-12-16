@@ -213,8 +213,104 @@
     }
   }
 
+  const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
+
+  /**
+   * Kullanıcının sıraladığı liste; öğeler data-id taşır. Fareyle her yerinden, dokunmatik ekranda tutamaçtan (.grip) sürüklenir;
+   * tutamaç odaktayken ok tuşları da taşır. Esc sürüklemeyi geri alır.
+   * column: tek sütunlu, tutamaçsız liste. Yalnızca işaretçinin yüksekliğine bakılır, klavyede Alt+↑/↓ taşır.
+   * onChange yalnızca sıra gerçekten değişince, yeni kimlik sırası ve taşınanın kimliğiyle çağrılır.
+   */
+  function sortable($list, onChange, { column = false } = {}) {
+    const list = $list[0];
+    const items = () => [...list.children];
+    const order = () => items().map((item) => item.dataset.id);
+
+    function label() {
+      items().forEach((item, index, { length }) => {
+        const grip = item.querySelector('.grip');
+        grip?.setAttribute('aria-label', t('{name}: sırasını değiştir ({position}/{count})', { name: grip.dataset.name, position: index + 1, count: length }));
+      });
+    }
+
+    function move(item, index) {
+      list.insertBefore(item, items().filter((other) => other !== item)[index] ?? null);
+      if (column) item.scrollIntoView({ block: 'nearest' }); // uzun liste, kenarına sürükledikçe kayar
+      label();
+    }
+
+    function stepOf({ key, altKey, target }) {
+      if (column) return altKey && { ArrowUp: -1, ArrowDown: 1 }[key];
+      return target.closest('.grip') && { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[key];
+    }
+
+    /** İşaretçinin altındaki öğe. Sütunda işaretçi yana kaçabilir; listenin üstünde ilk, altında son öğe sayılır. */
+    function itemAt({ clientX, clientY }) {
+      if (!column) return items().find((item) => item.contains(document.elementFromPoint(clientX, clientY)));
+      return items().find((item) => clientY < item.getBoundingClientRect().bottom) ?? items().at(-1);
+    }
+
+    $list.on('keydown', (event) => {
+      const step = stepOf(event);
+      if (!step) return;
+      event.preventDefault();
+      const item = event.target.closest('li');
+      const index = items().indexOf(item) + step;
+      if (index < 0 || index >= items().length) return;
+      move(item, index);
+      event.target.focus(); // taşınan öğe odağı yitirir
+      onChange(order(), item.dataset.id);
+    });
+
+    $list.on('pointerdown', ({ originalEvent: down, target }) => {
+      const item = target.closest('li');
+      const onGrip = !!target.closest('.grip');
+      if (!item || down.button !== 0 || (!onGrip && (down.pointerType !== 'mouse' || target.closest('.icon-btn')))) return;
+      const before = order();
+      const start = items().indexOf(item);
+      const listeners = new AbortController();
+      const on = (type, handler) => document.addEventListener(type, handler, { signal: listeners.signal });
+      let state = 'waiting'; // waiting → dragging → (Esc) cancelled
+
+      function finish() {
+        listeners.abort();
+        if (state === 'waiting') return;
+        item.classList.remove('dragging');
+        // Bırakınca gelen tıklama linki ya da projeyi açmasın.
+        const swallow = (event) => { event.preventDefault(); event.stopPropagation(); };
+        document.addEventListener('click', swallow, { capture: true });
+        setTimeout(() => document.removeEventListener('click', swallow, { capture: true }));
+        if (order().join() !== before.join()) onChange(order(), item.dataset.id);
+      }
+
+      function cancel() {
+        if (state !== 'dragging') return;
+        state = 'cancelled';
+        item.classList.remove('dragging');
+        move(item, start);
+      }
+
+      on('pointermove', (event) => {
+        if (event.pointerId !== down.pointerId || state === 'cancelled') return;
+        if (state === 'waiting') {
+          if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < DRAG_START) return;
+          state = 'dragging';
+          item.classList.add('dragging');
+        }
+        const over = itemAt(event);
+        if (over && over !== item) move(item, items().indexOf(over));
+      });
+      on('pointerup', finish);
+      on('pointercancel', () => { cancel(); finish(); });
+      on('keydown', (event) => { if (event.key === 'Escape') cancel(); });
+    });
+
+    label();
+    return $list;
+  }
+
   WN.ui = {
     el, svg, icon, scene, button, iconButton, field, checkbox, pickList, select, status,
-    projectIcon, fileIcon, records, cardHead, reveal, empty, toast, reportError, modal, confirm, copy,
+    projectIcon, fileIcon, records, cardHead, reveal, empty, toast, reportError, modal, confirm, copy, sortable,
   };
 })(window.WN, window.jQuery);

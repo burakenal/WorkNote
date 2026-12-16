@@ -211,6 +211,7 @@ window.WN.english = {
   '{count} geciken': '{count} overdue',
   '{count} bugün': '{count} due today',
   'Klasörü bulunamadı': 'Folder not found',
+  'Sıralamak için sürükleyin ya da Alt+↑/↓ kullanın': 'Drag to reorder, or use Alt+↑/↓',
   'arşiv': 'archived',
   'Proje adı': 'Project name',
   'Kök klasörde bu adla yeni bir klasör açılır.': 'A new folder with this name is created in the root folder.',

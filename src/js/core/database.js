@@ -174,6 +174,10 @@
     `
     ALTER TABLE projects ADD COLUMN logo TEXT NOT NULL DEFAULT '';
     `,
+    // Menüdeki sıra, sabitlenenlerde ve diğerlerinde ayrı ayrı; NULL = kullanıcı henüz sıralamadı.
+    `
+    ALTER TABLE projects ADD COLUMN position INTEGER;
+    `,
   ];
 
   let engine = null;

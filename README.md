@@ -102,6 +102,11 @@ Kaynak kod, çalışma alanından başka bir yerde durabilir. Her projenin klas�
 
 Dar pencerede yan menü gizlenir; sol üstteki **Menü** düğmesiyle açılır. Notlar ve Dosyalar sekmelerinde önce liste görünür; seçtiğiniz not ya da dosya listenin yerini alır, geri okuyla listeye dönülür.
 
+Menüdeki projeleri sürükleyerek istediğiniz sıraya koyun (Esc geri alır). Klavyede projeye gelip Alt+↑ ya da Alt+↓ tuşlarına basın.
+
+- Sabitlenen projeler üstte kalır ve kendi içinde sıralanır; sürüklenen proje öbür gruba geçmez. Sabitlemek için **Düzenle > Listenin başına sabitle** seçeneğini kullanın.
+- Sıra çalışma alanına kaydedilir. Yeni projeler ve sabitlemesi değişenler, sıraladığınız listenin sonuna eklenir; hiç sıralamadığınız liste ada göre dizilir.
+
 Bir projeye tıklayınca o projenin kendi **Özet** sekmesi açılır. En üstte linkler, ortamlar, komutlar ve kaynak kod, altında açık işler, notlar, bilgi kayıtları ve klasördeki son değişen dosyalar durur.
 
 - **Link ekle** ile adres ve isterseniz başlık girin. Link yeni sekmede açılır; Ctrl+K aramasında da çıkar.
@@ -123,6 +128,7 @@ Her projenin de kendi logosu olabilir: projede **Düzenle > Logo** alanından ya
 | Ctrl+I | Yeni iş |
 | Ctrl+S | Açık notu kaydet |
 | Ctrl+Enter | Notta bulunulan satırın onay kutusunu işaretle |
+| Alt+↑ / Alt+↓ | Menüde seçili projeyi yukarı ya da aşağı taşı |
 
 ## Başkasına vermek
 
@@ -143,7 +149,7 @@ Kendi ana klasörünüzü paylaşırken içindeki `.worknote` klasörünü gönd
 ```
 
 - Proje dosyalarınız yalnızca okunur. WorkNote sadece `.worknote` içine yazar ve **Yeni proje** dediğinizde bir klasör açar.
-- Her kayıttan önce yedek alınır. İş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir alınır; yoksa sık işaretleme eski yedekleri siler. Silmeden önce her zaman alınır.
+- Her kayıttan önce yedek alınır. İş ve günlük kaydı ekleyip güncellerken ve projeleri sıralarken en çok yarım saatte bir alınır; yoksa sık kayıt eski yedekleri siler. Silmeden önce her zaman alınır.
 - Son 20 yedek ile son 30 günün en yeni yedekleri saklanır. Geri yükleme: **Ayarlar > Yedekler**.
 - Bir klasörün adını Windows'ta değiştirirseniz projede **Düzenle > Klasör** alanından yeni adı seçin.
 

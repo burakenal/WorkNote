@@ -3,10 +3,9 @@
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, iconButton, field, pickList, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, pickList, records, cardHead, fileIcon, modal, confirm, sortable, reportError } = WN.ui;
 
   const ROWS = 6;
-  const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
 
   function render($host, context) {
     const { ws, project } = context;
@@ -176,86 +175,6 @@
 
     draw();
     return $card;
-  }
-
-  /**
-   * Öğeler fareyle her yerinden, dokunmatik ekranda tutamaçtan sürüklenir; tutamaç odaktayken ok tuşları da taşır.
-   * Esc sürüklemeyi geri alır. onChange yalnızca sıra gerçekten değişince, yeni kimlik sırasıyla çağrılır.
-   */
-  function sortable($list, onChange) {
-    const list = $list[0];
-    const items = () => [...list.children];
-    const order = () => items().map((item) => item.dataset.id);
-
-    function label() {
-      items().forEach((item, index, { length }) => {
-        const grip = item.querySelector('.grip');
-        grip.setAttribute('aria-label', t('{name}: sırasını değiştir ({position}/{count})', { name: grip.dataset.name, position: index + 1, count: length }));
-      });
-    }
-
-    function move(item, index) {
-      list.insertBefore(item, items().filter((other) => other !== item)[index] ?? null);
-      label();
-    }
-
-    $list.on('keydown', '.grip', (event) => {
-      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
-      if (!step) return;
-      event.preventDefault();
-      const item = event.currentTarget.closest('li');
-      const index = items().indexOf(item) + step;
-      if (index < 0 || index >= items().length) return;
-      move(item, index);
-      event.currentTarget.focus(); // taşınan öğe odağı yitirir
-      onChange(order());
-    });
-
-    $list.on('pointerdown', ({ originalEvent: down, target }) => {
-      const item = target.closest('li');
-      const onGrip = !!target.closest('.grip');
-      if (!item || down.button !== 0 || (!onGrip && (down.pointerType !== 'mouse' || target.closest('button')))) return;
-      const before = order();
-      const start = items().indexOf(item);
-      const listeners = new AbortController();
-      const on = (type, handler) => document.addEventListener(type, handler, { signal: listeners.signal });
-      let state = 'waiting'; // waiting → dragging → (Esc) cancelled
-
-      function finish() {
-        listeners.abort();
-        if (state === 'waiting') return;
-        item.classList.remove('dragging');
-        // Bırakınca gelen tıklama linki açmasın.
-        const swallow = (event) => { event.preventDefault(); event.stopPropagation(); };
-        document.addEventListener('click', swallow, { capture: true });
-        setTimeout(() => document.removeEventListener('click', swallow, { capture: true }));
-        if (order().join() !== before.join()) onChange(order());
-      }
-
-      function cancel() {
-        if (state !== 'dragging') return;
-        state = 'cancelled';
-        item.classList.remove('dragging');
-        move(item, start);
-      }
-
-      on('pointermove', (event) => {
-        if (event.pointerId !== down.pointerId || state === 'cancelled') return;
-        if (state === 'waiting') {
-          if (Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < DRAG_START) return;
-          state = 'dragging';
-          item.classList.add('dragging');
-        }
-        const over = items().find((other) => other !== item && other.contains(document.elementFromPoint(event.clientX, event.clientY)));
-        if (over) move(item, items().indexOf(over));
-      });
-      on('pointerup', finish);
-      on('pointercancel', () => { cancel(); finish(); });
-      on('keydown', (event) => { if (event.key === 'Escape') cancel(); });
-    });
-
-    label();
-    return $list;
   }
 
   WN.views.overview = { render };

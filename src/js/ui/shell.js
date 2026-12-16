@@ -591,5 +591,5 @@
   }
 
   WN.views = {};
-  WN.shell = { mount, open, refresh, changeLanguage, newTask, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed };
+  WN.shell = { mount, open, refresh, canLeave, changeLanguage, newTask, bindGlobals, unlock, unlockWith, vaultChanged, identityChanged, renderSidebar, scanFailed };
 })(window.WN, window.jQuery);

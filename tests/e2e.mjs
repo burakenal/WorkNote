@@ -1930,6 +1930,18 @@ try {
     assert.deepEqual(other.problems, []);
   });
 
+  // Düğmeye basılmaz: worknote: bağlantısı bu bilgisayardaki gerçek WorkNote.cmd'yi çalıştırabilir.
+  await test('güncellemeden sonra yenilenen sayfa sonucu bir kez söyler', async () => {
+    const other = await browser.newPage(url, HELPERS);
+    for (const [before, message] of [['WN.BUILT', /^Sürüm değişmedi/], ["'2026-01-01T00:00:00.000Z'", /^WorkNote güncellendi/]]) {
+      await other.evaluate(`sessionStorage.setItem('worknote.updating', ${before})`);
+      await other.goto(url);
+      await other.waitFor(`${message}.test(T.text('#toasts .notification:not(.update)'))`);
+      assert.equal(await other.evaluate("sessionStorage.getItem('worknote.updating')"), null);
+    }
+    assert.deepEqual(other.problems, []);
+  });
+
   await test('sayfa ağa bağlanamaz', async () => {
     assert.equal(await js(`fetch(${str(`${url}sizinti`)}).then(() => 'bağlandı', () => 'engellendi')`), 'engellendi');
   });

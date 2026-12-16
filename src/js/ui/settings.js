@@ -112,7 +112,8 @@
           el('p.hint', { text: t('Her kayıttan önce bir yedek alınır; iş ve günlük kaydı ekleyip güncellerken en çok yarım saatte bir. Son 20 yedek ve son 30 günün en yeni yedekleri saklanır.') }), $backups],
         [t('Hakkında'), 'info',
           el('p.hint', { text: t('WorkNote {version}, {date} tarihli. Verileriniz {path} dosyasında durur.', { version: WN.VERSION, date: WN.formatDate(WN.BUILT), path: `${ws.root.name}\\${WN.Workspace.DATA_DIR}\\worknote.db` }) }),
-          el('p.hint', { text: t('Sayfa internete bağlanmadığı için yeni sürümü kendisi denetlemez. WorkNote\'u GitHub\'dan aldıysanız klasöründeki WorkNote.cmd ile açın; her açılışta son sürüme bakar ve indirir. Dosya size gönderildiyse yenisini gönderenden isteyin.') })],
+          line(el('strong', { text: t('Güncelleme') }), t('GitHub\'daki son sürüme WorkNote.cmd bakar; düğme onu çalıştırır, bitince sayfa yenilenir. Bunun için WorkNote\'u önce bir kez WorkNote.cmd ile açın. Dosya size gönderildiyse yenisini gönderenden isteyin.'),
+            button(t('Yeni sürüme bak'), { icon: 'refresh', click: () => WN.update.start().catch(reportError) }))],
       ]),
       submit: t('Kaydet'),
       onSubmit: async () => {

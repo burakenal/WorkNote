@@ -2,7 +2,7 @@
 (function (WN, $) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, tile, reportError } = WN.ui;
+  const { el, icon, scene, button, iconButton, field, tile, reportError } = WN.ui;
 
   const FACTS = [
     ['folder', 'Dosyalarınız yerinde kalır', 'Proje klasörleriniz yalnızca okunur; taşınmaz, değiştirilmez.'],
@@ -23,9 +23,10 @@
 
   function page(...content) {
     $('#app').empty().append(el('main.start', {},
-      el('div.start-side', {},
+      el('div.start-side.hue-red', {},
         el('div.brand', {}, icon('logo'), el('span', { text: 'WorkNote' })),
-        el('p.start-lead', { text: 'Proje klasörlerinizi tek ekranda toplayan not ve şifre defteri.' }),
+        scene('desk'),
+        el('p.start-lead', { text: 'Proje klasörlerinizi tek ekranda toplayan iş, not ve şifre defteri.' }),
         el('ul.facts', {}, FACTS.map(([iconName, title, text]) => el('li', {}, tile(iconName),
           el('div', {}, el('strong', { text: title }), el('p', { text })))))),
       el('div.start-main', {}, el('div.start-card', {}, content))));
@@ -114,7 +115,7 @@
       field('Çalışma alanı adı', $name),
       field('Klasörün tam yolu (isteğe bağlı)', $path, 'Tarayıcı tam yolu göremez. Yazarsanız "Yolu kopyala" düğmesi Windows\'ta doğrudan açılabilen yolu verir.'),
       el('fieldset', {},
-        el('legend', {}, icon('lock'), 'Şifre kasası'),
+        el('legend.hue-red', {}, icon('lock'), 'Şifre kasası'),
         el('p.hint', { text: 'Şifreler bu ana parolayla şifrelenir. Parola hiçbir yere kaydedilmez; unutulursa kayıtlı şifreler geri getirilemez. Boş bırakıp sonra da kurabilirsiniz.' }),
         field('Ana parola', $password, `En az ${WN.Vault.MIN_PASSWORD} karakter.`),
         field('Ana parola (tekrar)', $repeat)),

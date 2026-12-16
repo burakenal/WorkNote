@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+  <g class="hue-slate"><ellipse cx="100" cy="78" rx="82" ry="62" class="a-tint"/><circle cx="34" cy="34" r="6" class="a-soft"/><circle cx="172" cy="112" r="8" class="a-soft"/></g>
+  <g class="hue-red"><circle cx="168" cy="36" r="10" class="a-fill"/></g>
+  <g class="hue-slate"><rect x="58" y="26" width="84" height="106" rx="12" class="a-fill"/></g>
+  <rect x="66" y="36" width="68" height="88" rx="6" class="a-paper"/>
+  <g class="hue-red"><rect x="82" y="18" width="36" height="16" rx="8" class="a-mark"/></g>
+  <g class="hue-slate"><rect x="74" y="50" width="14" height="14" rx="4" class="a-fill"/><path d="M77.5 57l3 3 5-5.5" class="a-tick"/><rect x="74" y="72" width="14" height="14" rx="4" class="a-fill"/><path d="M77.5 79l3 3 5-5.5" class="a-tick"/></g>
+  <g class="hue-gray"><rect x="74" y="94" width="14" height="14" rx="4" class="a-soft"/><rect x="94" y="54" width="32" height="6" rx="3" class="a-soft"/><rect x="94" y="76" width="24" height="6" rx="3" class="a-soft"/><rect x="94" y="98" width="30" height="6" rx="3" class="a-soft"/></g>
+  <g class="hue-red" transform="rotate(38 152 96)"><rect x="147" y="62" width="11" height="50" rx="2" class="a-fill"/><path d="M147 112h11l-5.5 12z" class="a-soft"/><rect x="147" y="58" width="11" height="9" rx="3" class="a-mark"/></g>
+</svg>

@@ -55,6 +55,7 @@
       this.vault = new WN.Vault();
       this.missing = new Set();
       this.index = { scannedAt: 0, folders: {}, truncated: [] };
+      this.history = { loaded: false, commits: [], sources: 0, waiting: [], failed: [] };
       this.state = { kind: 'saved', at: null, error: null };
       this.onState = () => {};
       this.onIndex = () => {};
@@ -239,6 +240,44 @@
       await this.#resumeVault();
       await this.syncFolders();
       return this.save();
+    }
+
+    // ---- Kaynak kod (yalnızca okunur)
+    /** Projenin seçilmiş kaynak klasöründeki depolar. Klasör seçilmemişse null; hiçbir klasör kendiliğinden taranmaz. */
+    async repositories(projectId) {
+      const handle = (await WN.sources.all()).get(projectId);
+      if (!handle) return null;
+      const allowed = await WN.files.hasPermission(handle, 'read');
+      return { handle, allowed, found: allowed ? await WN.git.repositories(handle, this.repo.ignoredFolders()) : [] };
+    }
+
+    /**
+     * Kaynak klasörü seçilmiş projelerin commit'lerini okuyup history'ye koyar; saklanmaz.
+     * waiting: tarayıcının yeniden izin istediği projeler, failed: klasörü okunamayanlar. Biri diğerlerini etkilemez.
+     */
+    async readHistory() {
+      const sources = await WN.sources.all();
+      const projects = this.repo.projects().filter((project) => sources.has(project.id));
+      const history = { loaded: true, commits: [], sources: projects.length, waiting: [], failed: [] };
+      const lists = await Promise.all(projects.map(async (project) => {
+        const handle = sources.get(project.id);
+        try {
+          if (!(await WN.files.hasPermission(handle, 'read'))) { history.waiting.push({ project, handle }); return []; }
+          const repositories = await WN.git.repositories(handle, this.repo.ignoredFolders());
+          const commits = await Promise.all(repositories.map(async ({ name, git }) =>
+            (await WN.git.commits(git)).map((commit) => ({ ...commit, project_id: project.id, repository: name }))));
+          return commits.flat();
+        } catch (error) {
+          console.warn(`Kaynak klasörü okunamadı: ${project.name}`, error);
+          history.failed.push({ project, error });
+          return [];
+        }
+      }));
+      // Aynı depoyu iki proje gösteriyorsa commit ilk projede sayılır.
+      const seen = new Set();
+      history.commits = lists.flat().filter(({ hash }) => !seen.has(hash) && seen.add(hash));
+      this.history = history;
+      return history;
     }
 
     // ---- Dosya adı indeksi

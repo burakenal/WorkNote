@@ -26,15 +26,33 @@
     return $node;
   }
 
-  function icon(name) {
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'icon');
-    svg.setAttribute('aria-hidden', 'true');
-    const use = document.createElementNS(SVG, 'use');
-    use.setAttribute('href', `#i-${name}`);
-    svg.append(use);
-    return svg;
+  /** SVG öğesi; özellikler attribute olarak yazılır. */
+  function svg(tag, attrs = {}, ...children) {
+    const node = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    node.append(...children.flat(Infinity).filter(Boolean));
+    return node;
   }
+
+  const icon = (name) => svg('svg', { class: 'icon', 'aria-hidden': 'true' }, svg('use', { href: `#i-${name}` }));
+
+  /** Büyük çizim (src/art). */
+  const scene = (name) => svg('svg', { class: `scene scene-${name}`, 'aria-hidden': 'true' }, svg('use', { href: `#art-${name}` }));
+
+  // ---- Renkler
+  // Kızılay renkleri. Koyu gri (slate): iş, not, gün; kırmızı: proje, şifre, yayın ve dikkat isteyen; açık gri: kalan her şey (dosya, komut, biten).
+  const ICON_HUES = new Map(Object.entries({
+    slate: 'task task-add note template today journal doing check chart status globe server shield',
+    red: 'home folder key lock unlock release waiting alert',
+  }).flatMap(([hue, names]) => names.split(' ').map((name) => [name, hue])));
+
+  const hueOf = (iconName) => ICON_HUES.get(iconName) ?? 'gray';
+
+  const STATUS_HUES = { planned: 'slate', active: 'slate', testing: 'slate', live: 'red', waiting: 'red', done: 'gray' };
+
+  /** Yazıdan türeyen, değişmeyen sayı: aynı proje hep aynı kapak desenini alır. */
+  const seedOf = (text) => [...text].reduce((hash, letter) => Math.imul(hash ^ letter.codePointAt(0), 16777619) >>> 0, 2166136261);
+
 
   const VARIANTS = { '': 'btn-light', primary: 'btn-primary', danger: 'btn-outline-danger', open: 'btn-open' };
 
@@ -68,16 +86,16 @@
 
   /** Durum rozeti; proje başlığı ve Özet aynı işareti kullanır. */
   function status(key, label) {
-    return el(`span.badge.status.${key}`, {}, el(`span.dot.${key}`), label);
+    return el(`span.badge.status.${key}.hue-${STATUS_HUES[key]}`, {}, el(`span.dot.${key}`), label);
   }
 
-  /** Simge karosu. red: ilgi isteyen ya da öne çıkan. */
-  function tile(iconName, red = false) {
-    return el(`span.tile${red ? '.red' : ''}`, {}, icon(iconName));
+  /** Simge karosu. Rengi simgeden gelir; projeye ya da türe bağlıysa hue ile verilir. */
+  function tile(iconName, hue = hueOf(iconName)) {
+    return el(`span.tile.hue-${hue}`, {}, icon(iconName));
   }
 
   const FILE_ICONS = new Map(Object.entries({
-    'file-text': 'pdf doc docx rtf odt txt md log ini conf config env', 'file-sheet': 'xls xlsx xlsm csv ods', 'file-slides': 'ppt pptx odp',
+    'file-text': 'doc docx rtf odt txt md log ini conf config env', 'file-pdf': 'pdf', 'file-sheet': 'xls xlsx xlsm csv ods', 'file-slides': 'ppt pptx odp',
     'file-zip': 'zip rar 7z gz tar', 'file-image': 'png jpg jpeg gif webp bmp ico avif svg',
     'file-code': 'json xml yml yaml sql cs js mjs ts tsx jsx css scss html cshtml csproj sln ps1 bat cmd sh py java',
   }).flatMap(([name, extensions]) => extensions.split(' ').map((extension) => [extension, name])));
@@ -95,22 +113,42 @@
     return archived ? 'archive' : PROJECT_ICONS[key];
   }
 
-  /** Kayıt listesi: simge, başlık, altında kısa bilgi ve tarih. rows: { icon, title, detail, at, click }; at yerine hazır yazı (when) verilebilir. */
-  function records(rows) {
-    return el('ul.records', {}, rows.map((row) => el('li', {}, el('button', { type: 'button', on: { click: row.click } },
-      tile(row.icon),
-      el('strong', { text: row.title }),
-      el('small', { text: row.detail }),
-      row.when && el('small.when', { text: row.when }),
-      row.at && el('small.when', { text: WN.formatRelative(row.at), title: WN.formatDate(row.at) })))));
+  /** Projenin rengi de durumundan gelir; menüde, kapakta ve listelerde aynıdır. Klasörü bulunamayan proje dikkat ister. */
+  function projectHue({ status: key, archived }, missing) {
+    if (missing) return 'red';
+    return archived ? 'gray' : STATUS_HUES[key];
   }
 
+  /**
+   * Kayıt listesi: simge, başlık, altında kısa bilgi ve tarih. rows: { icon, title, detail, at, click }.
+   * icon yerine durum noktası (dot), at yerine hazır yazı (when), detail yerine kod (code) verilebilir; late, yazıyı gecikmiş gösterir.
+   * hue, karonun simgeden gelen rengini değiştirir.
+   * action satırın sağındaki ayrı düğmedir; hint üzerine gelince görünür.
+   */
+  function records(rows) {
+    return el('ul.records', {}, rows.map((row) => el(`li${row.highlight ? '.highlight' : ''}`, {}, el('button.record', { type: 'button', title: row.hint, on: { click: row.click } },
+      row.dot ? el(`span.tile.hue-${STATUS_HUES[row.dot]}`, {}, el(`span.dot.${row.dot}`)) : tile(row.icon, row.hue),
+      el('strong', { text: row.title }),
+      row.code ? el('small.code', { text: row.code }) : el('small', { text: row.detail }),
+      row.when && el(`small.when${row.late ? '.late' : ''}`, { text: row.when }),
+      row.at && el('small.when', { text: WN.formatRelative(row.at), title: WN.formatDate(row.at) })), row.action)));
+  }
+
+  /** Kartın başlık satırı: renkli simge, ad ve sağındakiler. */
+  const cardHead = (iconName, title, ...rest) => el('header.card-head', {}, tile(iconName), el('h2', { text: title }), rest);
+
+  /** Sayfa içi kaydırma. .home'a CSS'te scroll-behavior verilmez: yenilenen sayfa eski yerine kayarak değil, anında dönmelidir. */
+  const reveal = (node) => node?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
+  const SCENES = { task: 'tasks', note: 'notes', key: 'vault', 'file-text': 'files' };
+
   function empty(iconName, title, text, ...actions) {
-    return el('div.empty', {}, tile(iconName), el('h3', { text: title }), el('p', { text }), actions.length ? el('div.actions', {}, actions) : null);
+    return el('div.empty', {}, SCENES[iconName] ? scene(SCENES[iconName]) : tile(iconName),
+      el('h3', { text: title }), el('p', { text }), actions.length ? el('div.actions', {}, actions) : null);
   }
 
   function toast(message, kind = 'info') {
-    const $toast = el(`div.notification.${kind}`, {}, kind === 'error' && icon('alert'), el('span', { text: message }));
+    const $toast = el(`div.notification.${kind}`, {}, tile(kind === 'error' ? 'alert' : 'check'), el('span', { text: message }));
     // Açık <dialog> en üst katmandadır; bildirim onun içinde değilse arkada kalır.
     const $host = $('dialog[open]').last();
     if ($host.length) $host.append($toast.addClass('in-dialog'));
@@ -183,5 +221,8 @@
     }
   }
 
-  WN.ui = { el, icon, button, iconButton, field, checkbox, select, status, tile, projectIcon, fileIcon, records, empty, toast, reportError, modal, confirm, copy };
+  WN.ui = {
+    el, svg, icon, scene, button, iconButton, field, checkbox, select, status, tile, hueOf, seedOf,
+    projectIcon, projectHue, fileIcon, records, cardHead, reveal, empty, toast, reportError, modal, confirm, copy,
+  };
 })(window.WN, window.jQuery);

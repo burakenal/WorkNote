@@ -13,22 +13,22 @@
   const supported = () => typeof window.showDirectoryPicker === 'function' && !!window.crypto?.subtle;
 
   /** Klasör seçtirir; kullanıcı vazgeçerse null döner. */
-  async function pickDirectory() {
+  async function pickDirectory(options = { id: 'worknote', mode: 'readwrite' }) {
     try {
-      return await window.showDirectoryPicker({ id: 'worknote', mode: 'readwrite' });
+      return await window.showDirectoryPicker(options);
     } catch (error) {
       if (error.name === 'AbortError') return null;
       throw error;
     }
   }
 
-  async function hasPermission(handle) {
-    return (await handle.queryPermission({ mode: 'readwrite' })) === 'granted';
+  async function hasPermission(handle, mode = 'readwrite') {
+    return (await handle.queryPermission({ mode })) === 'granted';
   }
 
   /** Kullanıcı tıklaması içinden çağrılmalıdır; tarayıcı izin penceresini ancak o zaman açar. */
-  async function ensurePermission(handle) {
-    return (await hasPermission(handle)) || (await handle.requestPermission({ mode: 'readwrite' })) === 'granted';
+  async function ensurePermission(handle, mode = 'readwrite') {
+    return (await hasPermission(handle, mode)) || (await handle.requestPermission({ mode })) === 'granted';
   }
 
   /** Alt öğe yoksa null döner, diğer hataları yükseltir. */

@@ -1,8 +1,8 @@
-/* Proje özeti: üstte kullanıcının sıraladığı linkler, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
+/* Proje özeti: üstte kullanıcının sıraladığı linkler, ortamlar, komutlar ve kaynak kod, altında projenin açık işleri, notları, şifre kayıtları ve dosyaları. */
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, tile, records, fileIcon, modal, confirm, reportError } = WN.ui;
+  const { el, icon, button, iconButton, field, tile, records, cardHead, fileIcon, modal, confirm, reportError } = WN.ui;
 
   const ROWS = 6;
   const DRAG_START = 6; // px; daha kısa hareket tıklama sayılır
@@ -16,12 +16,15 @@
 
     $host.addClass('overview').append(
       linkCard(ws, project),
+      project.folder !== '' && WN.environments.card(context),
+      WN.snippets.card(context),
+      WN.source.card(context),
       el('div.overview-grid', {}, el('div.overview-column', {},
         card({
-          title: 'İşler',
+          title: 'İşler', icon: 'task',
           action: iconButton('Yeni iş', 'plus', () => WN.shell.newTask()),
           rows: tasks.map((task) => ({
-            icon: 'task', title: task.title, when: task.due && WN.formatDue(task.due),
+            dot: WN.tasks.statusOf(task.status)[2], title: task.title, when: task.due && WN.formatDue(task.due), late: WN.tasks.isLate(task),
             detail: [WN.tasks.statusOf(task.status)[1], task.status === 'waiting' && task.waiting_for].filter(Boolean).join(' · '),
             click: () => go('tasks', { taskId: task.id }),
           })),
@@ -30,7 +33,7 @@
           empty: 'Bu projede açık iş yok.',
         }),
         card({
-          title: 'Notlar',
+          title: 'Notlar', icon: 'note',
           action: iconButton('Yeni not', 'plus', () => go('notes', { create: true })),
           rows: notes.map((note) => ({
             icon: 'note', title: note.title, detail: note.body.slice(0, 140).replace(/\s+/g, ' '), at: note.updated_at,
@@ -41,7 +44,7 @@
           empty: 'Bu projede henüz not yok.',
         })), el('div.overview-column', {},
         card({
-          title: 'Şifreler',
+          title: 'Şifreler', icon: 'key',
           rows: secrets.map((row) => {
             const [, kind, kindIcon] = WN.views.secrets.kindOf(row.kind);
             return { icon: kindIcon, title: row.title, detail: [kind, row.url].filter(Boolean).join(' · '), click: () => go('secrets', { secretId: row.id }) };
@@ -51,18 +54,19 @@
           empty: 'Bu projede kayıtlı şifre yok.',
         }),
         fileCard(context, go))));
+    $host.find('.highlight')[0]?.scrollIntoView({ block: 'nearest' });
   }
 
-  function card({ title, hint, action, rows, more, showMore, empty }) {
+  function card({ title, icon: iconName, hint, action, rows, more, showMore, empty }) {
     return el('section.card', {},
-      el('header.card-head', {}, el('h2', { text: title }), hint && el('small', { text: hint }), el('span.spacer'), action),
+      cardHead(iconName, title, hint && el('small', { text: hint }), el('span.spacer'), action),
       rows.length ? records(rows.slice(0, ROWS)) : el('p.card-empty', { text: empty }),
       more && el('footer.card-foot', {}, el('button.link', { type: 'button', text: more, on: { click: showMore } })));
   }
 
   /** Alt klasörler gezilmez; tarih dosyanın kendisinden okunduğu için büyük projelerde uzun sürerdi. */
   function fileCard({ ws, project, isCurrent }, go) {
-    const options = { title: 'Dosyalar', showMore: () => go('files') };
+    const options = { title: 'Dosyalar', icon: 'file', showMore: () => go('files') };
     const $card = card({ ...options, rows: [], empty: 'Klasör okunuyor…' });
     WN.views.files.entries(ws, project, []).then((entries) => {
       if (!isCurrent()) return;
@@ -104,9 +108,8 @@
     function draw() {
       const links = ws.repo.links(project.id);
       const found = foundAddresses(ws, project, links);
-      $card.empty().append(
-        el('header.card-head', {},
-          el('h2', { text: 'Linkler' }),
+      $card.toggleClass('slim', !links.length).empty().append(
+        cardHead('globe', 'Linkler',
           links.length > 1 && el('small', { text: 'sıralamak için sürükleyin' }),
           el('span.spacer'),
           found.length > 0 && button(`Kayıtlardan seç (${found.length})`, {
@@ -116,7 +119,7 @@
         links.length ? sortable(el('ul.quick-links', {}, links.map(item)), (ids) => {
           ws.repo.orderLinks(ids);
           ws.save();
-        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: test ortamı, kod deposu, iş takibi. Proje açılınca burada, istediğiniz sırada dururlar.' }));
+        }) : el('p.card-empty', { text: 'Sık açtığınız adresleri ekleyin: kod deposu, iş takibi, belgeler. Proje açılınca burada, istediğiniz sırada dururlar.' }));
     }
 
     function item(link) {

@@ -2,7 +2,7 @@
 (function (WN) {
   'use strict';
 
-  const { el, icon, button, iconButton, field, select, tile, empty, modal, confirm, copy, reportError } = WN.ui;
+  const { el, icon, scene, button, iconButton, field, select, tile, empty, modal, confirm, copy, reportError } = WN.ui;
 
   const KINDS = [
     ['web', 'Web girişi', 'globe'], ['database', 'Veritabanı', 'database'], ['server', 'Sunucu', 'server'],
@@ -13,7 +13,7 @@
 
   function render($host, context) {
     const { ws } = context;
-    $host.addClass('secrets');
+    $host.addClass('secrets hue-red');
     if (!ws.repo.vaultParams()) renderSetup($host, context);
     else renderList($host, context);
   }
@@ -43,6 +43,7 @@
         },
       },
     },
+    scene('vault'),
     el('h3', { text: 'Şifre kasasını kurun' }),
     el('p', { text: 'Bütün projelerdeki şifreler tek bir ana parolayla şifrelenir. Ana parola hiçbir yere kaydedilmez; unutulursa kayıtlı şifreler geri getirilemez.' }),
     field('Ana parola', $password, `En az ${WN.Vault.MIN_PASSWORD} karakter.`),
@@ -50,7 +51,7 @@
     $error, el('div.actions', {}, $submit)));
   }
 
-  function unlockBar() {
+  function unlockBar(withScene) {
     const $password = el('input.form-control', { type: 'password', placeholder: 'Ana parola', 'aria-label': 'Ana parola', autocomplete: 'off' });
     const $error = el('p.form-error', { role: 'alert' });
     const $submit = button('Kasayı aç', { variant: 'primary', type: 'submit' });
@@ -69,7 +70,7 @@
           }
         },
       },
-    }, tile('lock', true),
+    }, withScene && scene('vault'), // kayıt yoksa aynı çizim aşağıdaki boş durumdadır
     el('div', {}, el('strong', { text: 'Kasa kilitli' }), el('p.hint', { text: 'Şifreleri görmek ve eklemek için açın.' })),
     $password, $submit, $error);
   }
@@ -94,7 +95,7 @@
     }
 
     $host.empty();
-    if (!unlocked) $host.append(unlockBar());
+    if (!unlocked) $host.append(unlockBar(rows.length > 0));
     else {
       $host.append(el('div.secrets-bar', {}, el('h2', { text: rows.length ? `${rows.length} kayıt` : 'Şifreler' }), el('span.spacer'),
         button('Yeni kayıt', { icon: 'plus', variant: 'primary', click: () => edit(context, null) })));
@@ -178,7 +179,7 @@
         el('div.field-row', {}, field('Başlık', $title), field('Tür', $kind)),
         field('Adres veya sunucu', $url, 'Başlık ve adres aranabilsin diye şifrelenmez.'),
         el('fieldset', {},
-          el('legend', {}, icon('lock'), 'Şifreli alanlar'),
+          el('legend.hue-red', {}, icon('lock'), 'Şifreli alanlar'),
           field('Kullanıcı adı', $username),
           el('div.with-button', {}, field('Şifre', $password), toggle),
           field('Ek bilgi', $extra, 'Bağlantı dizesi, API anahtarı, kurtarma kodu gibi.')),

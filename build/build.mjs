@@ -1,6 +1,6 @@
 // src/ ve kütüphaneleri tek bir dağıtım dosyasında birleştirir: dist/WorkNote.html
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from './icons.mjs';
@@ -15,16 +15,17 @@ const { version } = JSON.parse(read('package.json'));
 
 const LIBRARIES = ['node_modules/jquery/dist/jquery.min.js', 'node_modules/sql.js/dist/sql-wasm.js'];
 const SOURCES = [
-  'core/util', 'core/vault', 'core/files', 'core/database', 'core/repository', 'core/workspace', 'core/recents',
-  'ui/dom', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/tasks', 'ui/today', 'ui/overview', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings',
+  'core/util', 'core/vault', 'core/files', 'core/database', 'core/repository', 'core/git', 'core/workspace', 'core/handles', 'core/journal',
+  'ui/dom', 'ui/visual', 'ui/logo', 'ui/start', 'ui/shell', 'ui/home', 'ui/tasks', 'ui/today', 'ui/journal', 'ui/source', 'ui/environments', 'ui/snippets', 'ui/overview', 'ui/checklist', 'ui/templates', 'ui/notes', 'ui/secrets', 'ui/files', 'ui/search', 'ui/settings',
   'app',
 ].map((name) => `src/js/${name}.js`);
 
+const theme = text('src/js/theme.js');
 const scripts = [
   ...LIBRARIES.map(text),
   SOURCES.map(text).join('\n').replace('__VERSION__', version),
 ];
-for (const script of scripts) {
+for (const script of [theme, ...scripts]) {
   if (/<\/script|<!--/i.test(script)) throw new Error('Betik, HTML içine gömülemeyecek bir dizi içeriyor.');
 }
 
@@ -46,10 +47,18 @@ const symbols = Object.entries(ICONS).map(([name, source]) => {
   return `  <symbol id="i-${name}" viewBox="0 0 24 24">${shapes}</symbol>`;
 }).join('\n');
 
+// Büyük çizimler; renkleri app.css'teki sınıflardan gelir, koyu temada da uyar.
+const art = readdirSync(join(root, 'src/art')).filter((name) => name.endsWith('.svg')).map((name) => {
+  const drawing = text(`src/art/${name}`);
+  const [, viewBox] = /viewBox="([^"]+)"/.exec(drawing);
+  const shapes = drawing.slice(drawing.indexOf('>') + 1, drawing.lastIndexOf('</svg>')).replace(/\n\s*/g, '');
+  return `  <symbol id="art-${name.slice(0, -4)}" viewBox="${viewBox}">${shapes}</symbol>`;
+}).join('\n');
+
 // Sayfa hiçbir adrese bağlanamaz (connect-src 'none') ve yalnızca aşağıda özeti verilen betikleri çalıştırır.
 const csp = [
   "default-src 'none'",
-  `script-src ${scripts.map(sha256).join(' ')} 'wasm-unsafe-eval'`,
+  `script-src ${[theme, ...scripts].map(sha256).join(' ')} 'wasm-unsafe-eval'`,
   `style-src ${sha256(css)}`,
   'img-src data: blob:',
   'font-src data:',
@@ -62,7 +71,8 @@ const csp = [
 const parts = {
   CSP: csp,
   CSS: css,
-  ICONS: symbols,
+  THEME: theme,
+  ICONS: `${symbols}\n${art}`,
   WASM: read('node_modules/sql.js/dist/sql-wasm.wasm', 'base64'),
   LICENSES: ['jquery/LICENSE.txt', 'sql.js/LICENSE', 'bootstrap/LICENSE', 'lucide-static/LICENSE', '@fontsource-variable/figtree/LICENSE'].map((path) => `${path}\n\n${text(`node_modules/${path}`)}`).join('\n\n'),
   SCRIPTS: scripts.map((script) => `<script>${script}</script>`).join('\n'),

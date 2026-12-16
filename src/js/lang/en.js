@@ -671,6 +671,7 @@ window.WN.english = {
   // ---- Arama
   'Tüm projelerde ara': 'Search all projects',
   'Arşivde': 'Archived',
+  'Projede aç: {title}': 'Open in project: {title}',
   'Dosya adları': 'File names',
   'Kayıtlarda ve dosya adlarında sonuç yok.': 'No results in records or file names.',
   'Dosya adları hâlâ taranıyor; sonuçlar eksik olabilir.': 'File names are still being scanned; results may be incomplete.',

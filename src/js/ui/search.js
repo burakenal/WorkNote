@@ -3,7 +3,7 @@
   'use strict';
 
   const { t } = WN;
-  const { el, icon, button, fileIcon } = WN.ui;
+  const { el, icon, button, iconButton, fileIcon, copy } = WN.ui;
 
   /** Eşleşmenin çevresinden kısa bir parça. */
   function snippet(text, query) {
@@ -16,6 +16,7 @@
 
   function create(ws) {
     let contentSearch = null;
+    let stale = false; // yazılan sorgunun sonucu henüz çizilmedi
     const $input = el('input.form-control', {
       type: 'search', id: 'global-search', placeholder: t('Tüm projelerde ara'), 'aria-label': t('Tüm projelerde ara'), autocomplete: 'off',
     });
@@ -28,6 +29,7 @@
     }
 
     function close() {
+      stale = false;
       stopContentSearch();
       $panel.prop('hidden', true);
     }
@@ -50,12 +52,23 @@
         icon('globe'), el('span.result-text', {}, el('strong', { text: title }), el('small', { text: `${project} · ${WN.shortUrl(url)}` })), icon('external')));
     }
 
+    /** Komut, projeye gitmeden doğrudan kopyalanır; projedeki yerine sağdaki düğme götürür. */
+    function snippetResult({ id, project_id: projectId, title, kind, body, project }, query) {
+      return el('li', {},
+        el('button.result', {
+          type: 'button', title: body.slice(0, WN.snippets.PREVIEW),
+          on: { click: () => { close(); $input.trigger('blur'); copy(body, t('"{title}" kopyalandı.', { title })); } },
+        }, icon(WN.snippets.iconOf(kind)), el('span.result-text', {}, el('strong', { text: title }), el('small', { text: `${project} · ${snippet(body, query)}` })), icon('copy')),
+        iconButton(t('Projede aç: {title}', { title }), 'chevron', () => go(projectId, 'overview', { snippetId: id })));
+    }
+
     function group(title, items) {
       return items.length ? el('section', {}, el('h3', { text: title }), el('ul', {}, items)) : null;
     }
 
     function render() {
       stopContentSearch();
+      stale = false;
       const query = $input.val().trim();
       if (!query) { close(); return; }
       const found = ws.repo.search(query);
@@ -67,7 +80,7 @@
         group(t('Linkler'), found.links.map(linkResult)),
         group(t('Ortamlar'), found.environments.map((row) => result('server', row.name,
           [row.project, row.url && WN.shortUrl(row.url), row.server].filter(Boolean).join(' · '), [row.project_id, 'overview', { environmentId: row.id }]))),
-        group(t('Komutlar'), found.snippets.map((row) => result(WN.snippets.iconOf(row.kind), row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'overview', { snippetId: row.id }]))),
+        group(t('Komutlar'), found.snippets.map((row) => snippetResult(row, query))),
         group(t('Notlar'), found.notes.map((row) => result('note', row.title, `${row.project} · ${snippet(row.body, query)}`, [row.project_id, 'notes', { noteId: row.id }]))),
         group(t('Günlük'), found.entries.map((row) => result('entry', snippet(row.text, query), `${row.project} · ${WN.formatLongDay(WN.fromDayKey(row.day))}`, [null, 'journal', { day: row.day, entryId: row.id }]))),
         group(t('Yayınlar'), found.releases.map((row) => result('release', `${row.version} · ${row.environment}`,
@@ -103,16 +116,20 @@
       if (!controller.signal.aborted) $status.text(count ? t('{count} dosyada bulundu.', { count }) : t('Dosya içeriklerinde sonuç yok.'));
     }
 
-    $input.on('input', WN.debounce(render, 150));
+    const renderSoon = WN.debounce(() => { if (stale) render(); }, 150);
+    $input.on('input', () => { stale = true; renderSoon(); });
     $input.on('focus', () => { if ($input.val().trim() && $panel.prop('hidden')) render(); });
     $root.on('keydown', (event) => {
       if (event.key === 'Escape') { close(); $input.trigger('blur'); return; }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
-        if (event.key === 'Enter' && event.target === $input[0]) $panel.find('.result')[0]?.click();
+        if (event.key === 'Enter' && event.target === $input[0]) {
+          if (stale || $panel.prop('hidden')) render(); // hızlı yazılınca önceki sorgunun sonucu açılmasın
+          $panel.find('.result')[0]?.click();
+        }
         return;
       }
       event.preventDefault();
-      const items = [$input[0], ...$panel.find('button, a').get()];
+      const items = [$input[0], ...$panel.find('.result, .content-search button').get()];
       const next = items.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1);
       items[Math.min(Math.max(next, 0), items.length - 1)].focus();
     });

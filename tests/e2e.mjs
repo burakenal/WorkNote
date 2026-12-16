@@ -1505,10 +1505,19 @@ try {
     await shot('16-komutlar');
   });
 
-  await test('komut aramada bulunur ve özetinde açılır; Genel\'de de eklenebilir, silinince gider', async () => {
+  await test('komut aramadan doğrudan kopyalanır ve özetinde açılır; Genel\'de de eklenebilir, silinince gider', async () => {
     await openProject('Zeta');
     assert.match(await search('uyeler'), /Komutlar.*Üye listesi.*Alfa Portal/);
-    await js("document.querySelector('.search-panel .result').click()");
+    await js("window.copied = null; document.querySelector('.search-panel .result').click()");
+    await until("window.copied === 'SELECT *\\n  FROM Uyeler <b>x</b>'");
+    assert.deepEqual(await js("[T.text('.project-head h1'), document.querySelector('.search-panel').hidden]"), ['Zeta', true], 'kopyalamak projeden çıkarmamalı');
+    // Sonuçlar yenilenmeden basılan Enter önceki sorgunun komutunu kopyalamamalı
+    await js("T.set(document.getElementById('global-search'), 'dotnet run'); document.getElementById('global-search').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
+    await until("window.copied === 'dotnet run'");
+    await new Promise((resolve) => { setTimeout(resolve, 250); });
+    assert.equal(await js("document.querySelector('.search-panel').hidden"), true, 'bekleyen arama paneli yeniden açmamalı');
+    await search('uyeler');
+    await js("T.click('Projede aç: Üye listesi')");
     await until("T.text('.snippets .highlight strong') === 'Üye listesi'");
     await js("T.set(document.getElementById('global-search'), '')");
     await openProject('Genel', 'Özet');
